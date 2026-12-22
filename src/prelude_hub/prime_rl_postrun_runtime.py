@@ -87,18 +87,23 @@ def component_runtime(manifest):
     """Bind component task proofs to the pinned native handoff, including one host."""
     expected = manifest.get("component_plan_sha256")
     attempt = manifest.get("attempt")
-    if expected is None and (attempt is None or str(Path(attempt) / "handoff.json") not in manifest["pins"]):
+    if expected is None and attempt is None:
         return False
-    path = Path(manifest["attempt"]) / "handoff.json"
+    _need(isinstance(attempt, str) and bool(attempt), "Component runtime requires its prepared attempt path.")
+    path = Path(attempt) / "handoff.json"
     _need(path.is_absolute() and path == path.resolve(), "Component handoff path must be canonical.")
     data = path.read_bytes()
     retained = manifest["pins"].get(str(path))
     _need(retained == {"bytes": len(data), "sha256": "sha256:" + hashlib.sha256(data).hexdigest()},
           "Component runtime handoff differs from its retained input pin.")
     handoff = json.loads(data)
+    _need(isinstance(handoff, dict), "Component runtime handoff must be an object.")
     if expected is None:
-        _need(handoff.get("plan", {}).get("layout") != "single_node",
-              "Single-node component runtime needs its pinned plan digest.")
+        if handoff.get("schema_version") == 2:
+            plan = handoff.get("plan")
+            _need(isinstance(plan, dict) and plan.get("layout") != "single_node"
+                  and type(plan.get("nodes")) is int and plan["nodes"] > 1,
+                  "Single-node component runtime needs its pinned plan digest.")
         return False
     _need(handoff.get("schema_version") == 2 and type(handoff["schema_version"]) is int
           and handoff.get("kind") == "prime_rl_component_preparation"
@@ -153,7 +158,8 @@ def preflight_prefix(prefix, stage, interpreter, manifest, stage_directory, reso
 
 
 def _task_identity(environment, resources, allocation, simulation):
-    count = resources["nodes"]
+    count = resources.get("nodes", 1)
+    _need(type(count) is int and count > 0, "Runtime node count must be a positive integer.")
     numbers = {key: environment.get(key, "0" if key == "SLURM_RESTART_COUNT" else "") for key in
                ("SLURM_JOB_ID", "SLURM_STEP_ID", "SLURM_NODEID", "SLURM_PROCID", "SLURM_LOCALID",
                 "SLURM_STEP_NUM_NODES", "SLURM_STEP_NUM_TASKS", "SLURM_RESTART_COUNT", "SLURM_CPUS_PER_TASK")}
@@ -192,7 +198,8 @@ def runtime_step(receipt):
 def verify_task_runtime(report, launch, completed, manifest, task, receipt, terminal):
     """Join a worker's own inner observation to independently collected Slurm facts."""
     resources = receipt["resources"]
-    count = resources["nodes"]
+    count = resources.get("nodes", 1)
+    _need(type(count) is int and count > 0, "Runtime node count must be a positive integer.")
     _need(type(task) is int and 0 <= task < count, "Invalid runtime proof task index.")
     identity = report.get("task_identity")
     fields = {"task", "node", "local_rank", "nodes", "allocation_id", "step_id", "restart_count", "node_name", "hostname"}
@@ -677,13 +684,14 @@ def execute(args, *, dispatch=True):
           "The inner runtime must use the common immutable input manifest.")
     _need(os.environ.get("HUB_POSTRUN_INPUTS_SHA256") == "sha256:" + _sha(inputs), "Generated runtime input manifest changed.")
     manifest = json.loads(inputs.read_text())
+    _need(args.stage != "training" or isinstance(manifest.get("attempt"), str)
+          and stage.parent.parent == Path(manifest["attempt"]),
+          "Task runtime must remain under its common prepared attempt.")
     resources = (training_resources(manifest) if args.stage == "training" else
                  manifest["resolved_resources"] if args.stage == "recovery" else {})
     component_tasks = args.stage == "training" and component_runtime(manifest)
     directories = runtime_directories(stage, resources, component_tasks=component_tasks)
     identity = _task_identity(os.environ, resources, manifest.get("allocation"), manifest["simulation"]) if directories != [stage] else None
-    _need(identity is None or stage.parent.parent == Path(manifest["attempt"]),
-          "Task runtime must remain under its common prepared attempt.")
     task = directories[identity["task"]] if identity is not None else stage
     _need(task.resolve() == task, "Runtime task directory must not follow a symlink.")
     directory = task / "runtime"

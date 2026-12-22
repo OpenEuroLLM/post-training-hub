@@ -19,6 +19,7 @@ from test_execution_gpu_slurm import cluster as cluster, facts
 from test_execution_terminal import certificate
 from test_prime_rl_postrun import save
 from test_prime_rl_postrun_runtime import assembled as assembled, bound_runtime as bound_runtime
+from test_prime_rl_component_run import component_case as component_case
 
 
 @pytest.fixture
@@ -62,12 +63,13 @@ def task_runtime(bound_runtime, cluster, tmp_path, monkeypatch, request):
                 "bindings": {"site": {"environment": dict(cluster.site.environment)},
                              "stages": {"training": {"argv_prefix": prefix, "resources": resources}}},
                 "owner_roots": {"training": str(native)}, "native_source_root": str(native), "worker_launchers": {"training": None}}
+    handoff = ({"schema_version": 2, "kind": "prime_rl_component_preparation",
+                "plan": {"nodes": count, **({"layout": "single_node"} if component_tasks else {})}}
+               if count > 1 or component_tasks else {"schema_version": 1, "kind": "prime_rl_preparation"})
+    save(prepared / "handoff.json", handoff)
+    pins[str(prepared / "handoff.json")] = file_entry(prepared / "handoff.json")
+    manifest["pins"] = dict(pins)
     if component_tasks:
-        handoff = {"schema_version": 2, "kind": "prime_rl_component_preparation",
-                   "plan": {"layout": "single_node", "nodes": 1}}
-        save(prepared / "handoff.json", handoff)
-        pins[str(prepared / "handoff.json")] = file_entry(prepared / "handoff.json")
-        manifest["pins"] = dict(pins)
         manifest["component_plan_sha256"] = entry.service._native_digest(handoff["plan"])
     inputs = prepared / "inputs.json"
     save(inputs, manifest)
@@ -138,7 +140,7 @@ def test_resolved_site_defaults_determine_workers_without_rewriting_authored_pro
 
 
 @pytest.mark.parametrize("task_runtime", [(1, True)], indirect=True)
-@pytest.mark.parametrize("fault", ["digest", "downgrade", "pin", "bytes", "schema", "symlink"])
+@pytest.mark.parametrize("fault", ["digest", "downgrade", "pin", "both", "bytes", "schema", "symlink", "non-object", "null-plan", "bad-attempt"])
 def test_single_node_component_mode_requires_the_pinned_native_plan(task_runtime, fault):
     case = task_runtime
     path = case.prepared / "handoff.json"
@@ -146,15 +148,25 @@ def test_single_node_component_mode_requires_the_pinned_native_plan(task_runtime
         case.manifest["component_plan_sha256"] = "0" * 64
     elif fault == "downgrade":
         case.manifest.pop("component_plan_sha256")
-    elif fault == "pin":
+    elif fault in {"pin", "both"}:
         case.manifest["pins"].pop(str(path))
+        if fault == "both":
+            case.manifest.pop("component_plan_sha256")
     elif fault == "bytes":
         path.write_text(path.read_text() + "\n")
-    elif fault == "schema":
+    elif fault in {"schema", "non-object", "null-plan"}:
         handoff = json.loads(path.read_text())
-        handoff["schema_version"] = True
+        if fault == "schema":
+            handoff["schema_version"] = True
+        elif fault == "non-object":
+            handoff = []
+        else:
+            handoff["plan"] = None
+            case.manifest.pop("component_plan_sha256")
         save(path, handoff)
         case.manifest["pins"][str(path)] = file_entry(path)
+    elif fault == "bad-attempt":
+        case.manifest["attempt"] = None
     else:
         target = path.with_name("other.json")
         path.rename(target)
@@ -175,6 +187,79 @@ def test_single_node_component_failure_retains_its_actual_worker_exit(task_runti
     assert set(details["task_failures"]) == {"0"}
     assert details["task_failures"]["0"]["runtime_exit_code"] == 17
     assert details["native_outcome_verified"] is False
+
+
+@pytest.mark.parametrize("task_runtime", [(1, True)], indirect=True)
+def test_single_node_default_count_and_observed_restart_are_required(task_runtime):
+    case = task_runtime
+    case.resources.pop("nodes")
+    save(case.inputs, case.manifest)
+    case.checked.pins[str(case.inputs)] = file_entry(case.inputs)
+    case.job = replace(case.job, env={**case.job.env, "HUB_POSTRUN_INPUTS_SHA256": file_entry(case.inputs)["sha256"]})
+    receipt, _ = accept(case)
+    assert runtime.runtime_step(receipt)["node_count"] == 1
+    entry._completed_run(case.prepared, {"simulation": True, "pins": {}})
+    receipt["scheduler"]["allocation"].pop("restart_count")
+    with pytest.raises(ValueError, match="observed allocation restart"):
+        runtime.runtime_step(receipt)
+
+
+@pytest.mark.parametrize("task_runtime", [(1, True)], indirect=True)
+@pytest.mark.parametrize("boundary", ["controller", "postrun"])
+def test_single_node_component_cannot_use_stage_root_proofs(task_runtime, monkeypatch, boundary):
+    case = task_runtime
+    original = case.backend.run
+
+    def forge():
+        task = case.directory / "tasks/0"
+        for path in task.iterdir():
+            path.rename(case.directory / path.name)
+        task.rmdir()
+        task.parent.rmdir()
+
+    if boundary == "controller":
+        def run(job):
+            receipt = original(job)
+            forge()
+            return receipt
+        monkeypatch.setattr(case.backend, "run", run)
+        with pytest.raises((HubError, FileNotFoundError)):
+            case.checked.run(case.job)
+    else:
+        _, accepted = accept(case)
+        forge()
+        accepted["runtime_proofs"] = {str(case.directory / name): file_entry(case.directory / name)
+            for name in ("runtime/runtime.json", "runtime/launch.json", "runtime/exit.json", "runtime-verification.json")}
+        save(case.prepared / "execution/result.json", accepted)
+        with pytest.raises(HubError, match="proof set"):
+            entry._completed_run(case.prepared, {"simulation": True, "pins": {}})
+
+
+def test_controller_rejects_a_changed_normalized_plan_before_claim(component_case, monkeypatch):
+    from prelude_hub import prime_rl_component_completion as components, prime_rl_run as runner
+    case, submitted = component_case
+    original = components.preparation
+
+    def changed(handoff, prepared):
+        plan = deepcopy(original(handoff, prepared))
+        plan["max_steps"] += 1
+        return plan
+
+    monkeypatch.setattr(components, "preparation", changed)
+    with pytest.raises(HubError, match="pinned native plan"):
+        runner.run_prepared(case["prepared"], bindings=case["bindings"], allocation="42")
+    assert not submitted
+    assert not (case["prepared"] / "execution").exists()
+    assert not (case["prepared"] / "inputs.json").exists()
+
+
+@pytest.mark.parametrize("task_runtime", [(1, True)], indirect=True)
+def test_component_controller_requires_runtime_even_on_one_node(task_runtime):
+    case = task_runtime
+    case.checked.interpreter = None
+    with pytest.raises(HubError, match="pinned runtime adapter"):
+        case.checked.run(case.job)
+    assert not (case.directory / "receipt.json").exists()
 
 
 @pytest.mark.parametrize("key,value", [("SLURM_PROCID", "../0"), ("SLURM_PROCID", "01"), ("SLURM_PROCID", "2"),

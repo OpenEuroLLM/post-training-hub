@@ -232,6 +232,11 @@ def stage_case(case, role, tmp_path, monkeypatch):
     if role == "training":
         manifest["owner_roots"] = {"training": str(case["native"])}
         manifest["bindings"] = {"stages": {"training": {"resources": {"gpus": 0}}}}
+        manifest["kind"] = "native_prime_run_inputs"
+        manifest["attempt"] = str(directory.parent.parent)
+        handoff = directory.parent.parent / "handoff.json"
+        save(handoff, {"schema_version": 1, "kind": "prime_rl_preparation"})
+        manifest["pins"][str(handoff)] = file_entry(handoff)
     save(directory.parent.parent / "inputs.json", manifest)
     monkeypatch.setenv(
         "HUB_POSTRUN_INPUTS_SHA256", file_entry(directory.parent.parent / "inputs.json")["sha256"]

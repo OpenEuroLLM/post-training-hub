@@ -247,7 +247,7 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
 
 def _runtime_failure(directory, receipt, *, component_tasks=False):
     count = receipt.get("resources", {}).get("nodes", 1)
-    if directory.name == "training" and type(count) is int and (count > 1 or component_tasks):
+    if directory.name == "training" and type(count) is int and count > 0 and (count > 1 or component_tasks):
         failures = {str(task): _runtime_failure(directory / "tasks" / str(task), receipt)[1] for task in range(count)}
         return ("Training runtime failed; preserve every task's runtime/exit.json and worker logs. Native outcome is unverified.",
                 {"adapter_exit_code": receipt.get("exit_code"), "adapter_state": receipt.get("state"),
@@ -311,7 +311,7 @@ class _CheckedBackend:
         location = (f"logs={job.log_directory}" if job.log_directory is not None
                     else f"receipt={self.directory / 'receipt.json'}")
         service._progress(f"{tag} {stage}: verifying inputs before submission; simulation={job.simulation}; {location}")
-        _need(job.resources.get("nodes", 1) == 1 or self.interpreter is not None,
+        _need(job.resources.get("nodes", 1) == 1 and not self.component_tasks or self.interpreter is not None,
               "Multi-task training requires the pinned runtime adapter.", self.directory)
         _verify(self.pins, self.roots)
         _check_allocation_time(self.backend, job)

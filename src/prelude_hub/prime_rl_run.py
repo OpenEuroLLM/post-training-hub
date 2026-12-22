@@ -95,7 +95,7 @@ def _run(prepared, bindings, allocation):
                     and resources["gpus"] == component_plan["gpus_per_node"],
                     "Execution resources differ from the native component layout; correct the site binding before launch.")
         entry._need(site.scheduler == "slurm" and runtime is not None,
-                    "Native component runs require the observed multi-node Slurm runtime.")
+                    "Native component runs require the observed Slurm runtime.")
         from .prime_rl_postrun_runtime import component_rendezvous
         component_rendezvous(site.environment, prefix[boundary + 1:])
         job = replace(job, resources=resources)
@@ -118,7 +118,6 @@ def _run(prepared, bindings, allocation):
                        "Preparation was not claimed. Resolve the allocation check above, then rerun this same PREP "
                        "with an allocation whose remaining time exceeds training.timeout_seconds.") from error
     execution = prepared / "execution"
-    execution.mkdir()  # Atomic ownership: a second controller cannot reuse this preparation.
     manifest = {"kind": "native_prime_run_inputs", "simulation": simulation, "qualification": "unassessed",
                 "attempt": str(prepared), "pins": pins, "source_roots": roots, "allocation": allocation,
                 "bindings": profile, "native_source_root": str(source), "owner_roots": owner_roots,
@@ -126,6 +125,11 @@ def _run(prepared, bindings, allocation):
     if component_plan is not None:
         manifest["resolved_resources"] = resources
         manifest["component_plan_sha256"] = service._native_digest(component_plan)
+    from .prime_rl_postrun_runtime import component_runtime
+    component_tasks = component_runtime(manifest)
+    entry._need(component_tasks is (component_plan is not None),
+                "Runtime task mode must match the pinned native preparation before claiming this attempt.")
+    execution.mkdir()  # Atomic ownership: a second controller cannot reuse this preparation.
     try:
         entry._save(prepared / "inputs.json", manifest)
         manifest_pin = file_entry(prepared / "inputs.json")
@@ -136,7 +140,7 @@ def _run(prepared, bindings, allocation):
         entry._save(execution / "job.json", asdict(job))
         interpreter_hash = prefix[prefix.index("--interpreter-sha256") + 1] if interpreter is not None else None
         checked = entry._CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash, launcher,
-                                        failure_output=execution, component_tasks=component_plan is not None)
+                                        failure_output=execution, component_tasks=component_tasks)
         receipt = checked.run(job)
         entry._save(execution / "receipt.json", receipt)
         terminal_path = None
