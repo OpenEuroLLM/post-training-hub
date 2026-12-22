@@ -184,7 +184,7 @@ def communication(cluster, tmp_path, monkeypatch):
             output.mkdir(parents=True)
             if state["terminal_errors"]:
                 state["terminal_errors"] -= 1
-                raise HubError("ACCOUNTING_PENDING", "Synthetic delayed accounting")
+                raise HubError(state.get("terminal_code", "execution_terminal_pending"), "Synthetic delayed accounting")
             result = deepcopy(terminal)
             if receipt["exit_code"]:
                 result.update(state="FAILED", exit_code={"status": receipt["exit_code"], "signal": 0})
@@ -222,6 +222,8 @@ def test_zero_exit_native_report_status_is_authoritative_and_finish_never_relaun
     completed = service.finish_communication(c.output, "79")
     assert completed["status"] == "passed" and completed["report"] != result["report"]
     assert Path(result["report"]).read_bytes() == old
+    (Path(result["report"]).parent.parent / "result.json").touch()
+    assert service.status_communication(c.output)["status"] == "passed"
     assert [row[:2] for row in c.state["calls"]] == [("prepare", "42"), ("launch", "42"), ("collect", "42"), ("collect", "79")]
 
 
@@ -559,3 +561,132 @@ def test_single_node_lifecycle_preserves_flat_shared_receipt(communication):
     assert receipt["worker_step"] == c.actual["scheduler"]["step"]
     assert "nodes" not in receipt["worker_step"] and "restart_count" not in receipt["worker_step"]
     assert [row[0] for row in c.state["calls"]].count("launch") == 1
+
+
+@pytest.mark.parametrize("fault", [None, "retarget", "escape", "broken", "outside-native", "unlisted", "replaced", "missing", "mutable-run"])
+def test_preparation_inventory_matches_native_confined_symlink_contract(communication, fault):
+    c = communication
+    links = {"megatron/.agents/skills": "../skills", "megatron/.claude/skills": "../skills",
+             "megatron/CLAUDE.md": "AGENTS.md",
+             "megatron/examples/post_training/modelopt/conf/nvidia/NVIDIA-Nemotron-Nano-9B-v2-Base.sh": "NVIDIA-Nemotron-Nano-9B-v2.sh"}
+    for name, target in links.items():
+        path = c.native / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        destination = path.parent / target
+        if path.name == "skills":
+            destination.mkdir(exist_ok=True)
+            (destination / "SKILL.md").write_text("synthetic native source skill")
+        else:
+            destination.write_text("synthetic native source target")
+        path.symlink_to(target)
+    workers = c.handoff / "producer/workflows/components/workers"
+    code = "from pathlib import Path; import json,sys; sys.path.insert(0,sys.argv[1]); import prelude_sft_prepare as n; print(json.dumps(n.inventory(Path(sys.argv[2]), exclude={'preparation.json','run'}, source_links=True)))"
+    files = json.loads(subprocess.check_output([sys.executable, "-B", "-c", code, str(workers), str(c.native)], text=True))
+    prepared = json.loads((c.native / "preparation.json").read_text())
+    prepared["files"] = files
+    prepared["preparation_id"] = digest({k: v for k, v in prepared.items() if k != "preparation_id"})[7:]
+    write(c.native / "preparation.json", prepared)
+    write(c.handoff / "native-preparation.json", prepared)
+    manifest = json.loads((c.handoff / "manifest.json").read_text())
+    manifest["native_preparation_id"] = prepared["preparation_id"]
+    write(c.handoff / "manifest.json", manifest)
+    refresh_handoff(c.handoff)
+    link = c.native / "megatron/.agents/skills"
+    if fault in ("retarget", "escape", "broken", "replaced"):
+        link.unlink()
+        if fault == "replaced":
+            link.write_text("different regular file")
+        else:
+            link.symlink_to({"retarget": "../AGENTS.md", "escape": str(c.handoff), "broken": "../missing"}[fault])
+    elif fault == "outside-native":
+        (c.native / "alias").symlink_to("megatron/AGENTS.md")
+    elif fault == "unlisted":
+        (c.native / "megatron/unlisted.txt").write_text("not prepared")
+    elif fault == "missing":
+        (c.native / "megatron/source.py").unlink()
+    elif fault == "mutable-run":
+        (c.native / "run/untrusted-link").symlink_to(c.handoff)
+        (c.native / "run/live.log").write_text("mutable output must not be inventoried")
+    if fault in (None, "mutable-run"):
+        assert service.run_communication(c.handoff, c.output, "42")["status"] == "passed"
+    else:
+        with pytest.raises((HubError, OSError)):
+            service.run_communication(c.handoff, c.output, "42")
+        assert not c.state["calls"]
+
+
+@pytest.mark.parametrize("fault", ["step", "restart", "permanent", "prepare", "rank-process"])
+def test_recovery_guidance_distinguishes_unrecoverable_identity_and_failure(communication, fault):
+    c = communication
+    if fault == "step":
+        c.actual["scheduler"].update(step=None, step_error="synthetic missing step")
+        c.state["process_failure"] = "launch"
+    elif fault == "restart":
+        del c.actual["scheduler"]["allocation"]["restart_count"]
+    elif fault == "permanent":
+        c.state.update(terminal_errors=1, terminal_code="execution_terminal")
+    elif fault == "prepare":
+        c.state["process_failure"] = "prepare"
+    else:
+        c.state.update(process_failure="launch", status="failed")
+    if fault == "prepare":
+        with pytest.raises(HubError):
+            service.run_communication(c.handoff, c.output, "42")
+        result = service.status_communication(c.output)
+    else:
+        result = service.run_communication(c.handoff, c.output, "42")
+    assert result["status"] != "passed"
+    assert "fresh CHECK" in result["next"] or "resolve the reported error" in result["next"]
+    if fault in ("step", "restart"):
+        assert service.finish_communication(c.output, "79") == result
+        assert not c.state["observed"]
+    if fault == "permanent":
+        assert "execution_terminal" in result["reason"]
+
+
+@pytest.mark.parametrize("fault", ["copied-path", "borrowed-diagnostic", "missing-counts"])
+def test_status_joins_reports_and_does_not_invent_counts(communication, fault):
+    c = communication
+    service.run_communication(c.handoff, c.output, "42")
+    result_path = next((c.output / "collections").glob("*/result.json"))
+    record = service._record(result_path)
+    report = Path(record["report"])
+    data = json.loads(report.read_text())
+    if fault == "copied-path":
+        copied = c.output / "borrowed.json"
+        copied.write_bytes(report.read_bytes())
+        record["report"] = str(copied)
+    else:
+        if fault == "borrowed-diagnostic":
+            data["diagnostic_id"] = "borrowed"
+        else:
+            data.pop("ranks")
+            data.pop("edges")
+        write(report, data)
+        record["report_pin"] = _file_pin(report)
+    write(result_path, record)
+    Path(str(result_path) + ".sha256").write_text(digest(record))
+    if fault == "missing-counts":
+        result = service.status_communication(c.output)
+        assert result["payload_checks"] is None and result["cross_host_edges"] is None
+    else:
+        with pytest.raises(HubError):
+            service.status_communication(c.output)
+
+
+@pytest.mark.parametrize("allocation,monitor", [("invalid", None), ("42", "unsupported-monitor")])
+def test_invalid_launch_options_do_not_consume_check(communication, allocation, monitor):
+    c = communication
+    with pytest.raises(HubError):
+        service.run_communication(c.handoff, c.output, allocation, expected_monitor=monitor)
+    assert not c.output.exists() and not c.state["calls"]
+
+
+def test_reconstruction_isolates_git_overrides_and_status_requires_report_parent(communication, monkeypatch):
+    c = communication
+    monkeypatch.setenv("GIT_DIR", str(c.output.parent / "wrong-git-dir"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(c.native))
+    service.run_communication(c.handoff, c.output, "42")
+    (c.output / "diagnostic/request.json").unlink()
+    with pytest.raises(HubError, match="request is missing"):
+        service.status_communication(c.output)

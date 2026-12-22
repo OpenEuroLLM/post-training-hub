@@ -23,6 +23,27 @@ def verify_files(root, files):
         _need(_file_pin(path) == expected, "Retained communication input changed.", path)
 
 
+def verify_preparation_files(root, expected):
+    """Native inventory contract: confined Megatron links, excluding mutable run."""
+    actual = {}
+    for directory, directories, filenames in root.walk():
+        if directory == root:
+            directories[:] = [name for name in directories if name != "run"]
+            filenames = [name for name in filenames if name not in {"run", "preparation.json"}]
+        for name in filenames:
+            path = directory / name
+            relative = path.relative_to(root)
+            if path.is_symlink():
+                _need(relative.parts[0] == "megatron"
+                      and path.resolve(strict=True).is_relative_to(root / "megatron"),
+                      "Only confined native-source symlinks are supported.", path)
+                actual[relative.as_posix()] = {"symlink": os.readlink(path)}
+            else:
+                pin = _file_pin(path)
+                actual[relative.as_posix()] = {**pin, "sha256": pin["sha256"][7:]}
+    _need(actual == expected, "Native preparation inventory changed.", root)
+
+
 def reconstruct(handoff, output):
     pins = load_mapping(PIN)
     patch = ROOT / pins["patch"]["name"]
@@ -38,7 +59,9 @@ def reconstruct(handoff, output):
         _write(workers / name, _read(original))
     try:
         subprocess.run(["git", "apply", str(output / patch.name)], cwd=source,
-                       check=True, capture_output=True, env={**os.environ, "GIT_CEILING_DIRECTORIES": str(source.parent)})
+                       check=True, capture_output=True,
+                       env={**{key: value for key, value in os.environ.items() if not key.startswith("GIT_")},
+                            "GIT_CEILING_DIRECTORIES": str(source.parent)})
     except subprocess.CalledProcessError as exc:
         _write(output / "source-reconstruction-error.json", {"argv": exc.cmd, "exit_code": exc.returncode,
                "stderr": (exc.stderr or b"").decode("utf-8", errors="replace")})

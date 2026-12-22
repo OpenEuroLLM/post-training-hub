@@ -96,7 +96,8 @@ def parser():
     probe.add_argument("--output", type=Path, required=True, metavar="CHECK")
     probe.add_argument("--exchanges", type=int, default=2)
     probe.add_argument("--observe-monitor", action="store_true")
-    probe.add_argument("--expect-monitor", help="Explicit native selected-monitor expectation; requested environment is not proof")
+    probe.add_argument("--expect-monitor", choices=("memhooks", "userfaultfd", "kdreg2"),
+                       help="Explicit native selected-monitor expectation; requested environment is not proof")
     for name, description in (("status", "Inspect retained communication evidence without site access"),
                               ("finish", "Retry original accounting and collection; never relaunch ranks")):
         check = checks.add_parser(name, help=description)

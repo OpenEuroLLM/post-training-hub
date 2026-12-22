@@ -24,7 +24,7 @@ Optional flags for `run`:
 
 - `--exchanges N`: number of synthetic exchanges (default `2`).
 - `--observe-monitor`: request monitor observation.
-- `--expect-monitor NAME`: explicit monitor expectation; the native check fails if it is not observed.
+- `--expect-monitor NAME`: explicit expectation (`memhooks`, `userfaultfd`, or `kdreg2`); the native check fails if it is not observed.
 
 Setting `FI_MR_CACHE_MONITOR=userfaultfd` is not selected-monitor proof, and monitor observation makes no claim of activation.
 

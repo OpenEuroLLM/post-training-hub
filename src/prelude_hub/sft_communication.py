@@ -1,6 +1,7 @@
 """Optional native communication diagnosis; finish observes and collects only."""
 
 from pathlib import Path
+import re
 import shlex
 from uuid import uuid4
 
@@ -9,7 +10,7 @@ from .execution import JobSpec, SlurmAllocationBackend
 from .execution_evidence import observed_slurm_allocation, validate_terminal_step
 from .identity import digest
 from .native_config_io import load_mapping
-from .sft_communication_source import PIN, reconstruct, verify_files
+from .sft_communication_source import PIN, reconstruct, verify_files, verify_preparation_files
 from .sft_execution import (_file_pin, _lock, _need, _read, _record, _save_record,
                             _site_configuration, _sites, _snapshot_source,
                             _verify_native_site, _verify_source, _wait, _write,
@@ -43,8 +44,7 @@ def _parent(handoff):
           and prepared["python"] == manifest["native_python"]
           and prepared.get("simulation") is manifest.get("simulation"),
           "Native preparation, immutable parent or interpreter differs from its handoff.")
-    verify_files(native, {name: {"sha256": "sha256:" + value["sha256"], "bytes": value["bytes"]}
-                         for name, value in prepared["files"].items()})
+    verify_preparation_files(native, prepared["files"])
     site_path = Path(manifest["local_paths"]["site_config"])
     _need(_file_pin(site_path) == manifest["site_pins"]["configuration"], "Original site binding changed.", site_path)
     site = _site_configuration(site_path)
@@ -117,7 +117,7 @@ def _submit(check, meta, action, allocation, worker, arguments, stage):
 
 
 def _collect(check, meta, allocation):
-    stage = check / "collections" / uuid4().hex
+    stage = check / "collections" / f"{len(list((check / 'collections').glob('*'))):08d}-{uuid4().hex}"
     receipt = _submit(check, meta, "collect", allocation, check / "diagnostic/prelude_sft_communication.py",
         ("collect", "--diagnostic", str(check / "diagnostic"), "--execution-receipt", str(check / "native-execution.json"),
          "--output", str(stage / "native")), stage)
@@ -159,6 +159,8 @@ def _finish(check, allocation):
           and receipt["site_id"] == outer.identity() and receipt["resources"] == outer.resources
           and receipt["simulation"] is (meta["simulation"] is True),
           "Retained rank execution differs from its submitted native command.")
+    if receipt["scheduler"]["step"] is None or "restart_count" not in receipt["scheduler"]["allocation"]:
+        return retained
     if (check / "terminal.json").exists():
         terminal = _record(check / "terminal.json")
     else:
@@ -166,7 +168,8 @@ def _finish(check, allocation):
         try:
             terminal = backend.terminal_from_receipt(receipt, check / "observations" / uuid4().hex)
         except HubError as exc:
-            _save_record(check / "observation-errors" / (uuid4().hex + ".json"), exc.as_dict())
+            errors = check / "observation-errors"
+            _save_record(errors / f"{len(list(errors.glob('*.json'))):08d}-{uuid4().hex}.json", exc.as_dict())
             return status_communication(check)
         _save_record(check / "terminal.json", terminal)
     validate_terminal_step(terminal)
@@ -189,8 +192,10 @@ def _finish(check, allocation):
 
 def run_communication(handoff, output, allocation, *, exchanges=2, observe_monitor=False, expected_monitor=None):
     handoff, check = Path(handoff).resolve(), Path(output).absolute()
-    _need(bool(allocation), "Supply an existing owned Slurm allocation.")
+    _need(isinstance(allocation, str) and re.fullmatch(r"[1-9][0-9]*", allocation) is not None,
+          "Supply an existing owned Slurm allocation with a numeric job ID.")
     _need(type(exchanges) is int and exchanges > 0, "Use a positive exchange count.")
+    _need(expected_monitor in {None, "memhooks", "userfaultfd", "kdreg2"}, "Use a supported native monitor expectation.")
     manifest, prepared, site = _parent(handoff)
     protected = [handoff, Path(manifest["native_prepared"]),
                  *(Path(manifest["local_paths"][key]) for key in ("model_path", "tokenizer_path", "megatron_checkpoint"))]
@@ -235,7 +240,8 @@ def run_communication(handoff, output, allocation, *, exchanges=2, observe_monit
 
 def finish_communication(check, allocation):
     check = Path(check).resolve()
-    _need(bool(allocation), "Supply an existing owned Slurm allocation for collection.")
+    _need(isinstance(allocation, str) and re.fullmatch(r"[1-9][0-9]*", allocation) is not None,
+          "Supply an existing owned Slurm allocation with a numeric job ID for collection.")
     with _lock(check):
         return _finish(check, allocation)
 
@@ -244,13 +250,26 @@ def status_communication(check):
     """Read small retained metadata only; never lock, hash payloads or observe Slurm."""
     check = Path(check).resolve()
     meta = _metadata(check)
+    launch = _record(check / "launch/execution.json") if (check / "launch/execution.json").is_file() else None
     result = {"kind": "native_communication_check", "check": str(check), "status": "incomplete",
         "implementation": meta["implementation"], "native_source": meta["native_source"]["revision"],
         "handoff": meta["handoff"], "site": meta["site"], "simulation": meta["simulation"],
-        "execution_simulation": _record(check / "launch/execution.json")["simulation"] if (check / "launch/execution.json").is_file() else None,
+        "execution_simulation": launch["simulation"] if launch is not None else None,
         "runtime_qualified": False, "model_training_executed": False, "numerical_model_parity": False,
         "performance_qualified": False, "release_eligible": False,
         "next": f"hub sft communication finish {shlex.quote(str(check))} --allocation JOB_ID"}
+    if launch is None:
+        result.update(reason="No retained rank process receipt.",
+                      next="Inspect prepare/launch logs and the owned step; a new rank launch requires a fresh CHECK.")
+    elif launch["scheduler"]["step"] is None or "restart_count" not in launch["scheduler"]["allocation"]:
+        result.update(reason=launch["scheduler"]["step_error"] or "Original allocation restart identity is unavailable.",
+                      next="Inspect the owned step manually; a new rank launch requires a fresh CHECK.")
+    errors = sorted((check / "observation-errors").glob("*.json"))
+    if errors and not (check / "terminal.json").is_file():
+        error = _record(errors[-1])
+        result["reason"] = error["code"] + ": " + error["message"]
+        if error["code"] != "execution_terminal_pending":
+            result["next"] = "Inspect retained accounting observations and the owned step; resolve the reported error before finish."
     request_path = check / "diagnostic/request.json"
     if request_path.is_file():
         request = load_mapping(request_path)
@@ -261,19 +280,27 @@ def status_communication(check):
                       expected_monitor=request["expected_monitor"], unsupported_reasons=request["unsupported_reasons"])
         if request["status"] == "unsupported-layout":
             result.update(status="unsupported-layout", next="Use a supported native layout and a fresh CHECK directory.")
-    reports = sorted((check / "collections").glob("*/result.json"), key=lambda p: p.stat().st_mtime_ns)
+    reports = sorted((check / "collections").glob("*/result.json"))
     if reports:
+        _need(request_path.is_file(), "Retained native diagnostic request is missing.")
         retained = _record(reports[-1])
-        _need(_file_pin(Path(retained["report"])) == retained["report_pin"], "Retained native communication report changed.")
+        _need(Path(retained["report"]) == reports[-1].parent / "native/report.json"
+              and _file_pin(Path(retained["report"])) == retained["report_pin"], "Retained native communication report changed.")
         report = load_mapping(retained["report"])
+        _need(report["diagnostic_id"] == request["diagnostic_id"] and report["simulation"] is meta["simulation"]
+              and report["status"] == retained["status"], "Retained report belongs to a different communication check.")
         result.update(status=retained["status"], report=retained["report"],
-            payload_checks=sum(row["payload_checks"] for row in report.get("ranks", [])),
-            cross_host_edges=sum(edge["cross_host"] for edge in report.get("edges", [])),
+            payload_checks=sum(row["payload_checks"] for row in report["ranks"]) if "ranks" in report else None,
+            cross_host_edges=sum(edge["cross_host"] for edge in report["edges"]) if "edges" in report else None,
             original_step_terminal=report.get("original_step_terminal", False),
             library_identity_status=report.get("library_identity_status", "incomplete"),
             monitor_observations=[row["monitor_observations"] for row in report.get("ranks", [])],
             reason=report.get("reason"))
         if retained["status"] == "passed":
             result["next"] = "Communication payload checks passed; model, runtime and performance qualification remain separate."
+    if (check / "native-execution.json").is_file():
+        execution = _record(check / "native-execution.json")
+        if execution["exit_code"] != 0 or execution["scheduler"]["state"] != "COMPLETED":
+            result["next"] = "Original ranks failed; inspect retained logs. A new rank launch requires a fresh CHECK."
     result["logs"] = str(check)
     return result
