@@ -100,8 +100,11 @@ this snapshot is not a live scheduler observation.
   groups complete 36 exact payload checks; the fourth fails. Independent core
   analysis identifies active libfabric `memhooks` and instruction-level evidence
   consistent with a hook-installation race during `munmap`. A separate control uses the
-  HPE-recommended `FI_MR_CACHE_MONITOR=userfaultfd`; its outcome and subsequent
-  training qualification remain separate.
+  HPE-recommended `FI_MR_CACHE_MONITOR=userfaultfd`. The
+  [independently audited control](../qualification/megatron/lumi-p2p-userfaultfd-control-20261222.json)
+  passes all 48 exact payload checks across 16 ranks and completes teardown,
+  with the same loaded-library hashes. This supports a fresh training attempt;
+  actual monitor selection, race elimination and two-node training remain unqualified.
 
 - **Fresh TRL–Megatron comparison on LUMI (22 December):** the
   [independent review](../qualification/megatron/lumi-matched32-fusion-off-20261222.json)

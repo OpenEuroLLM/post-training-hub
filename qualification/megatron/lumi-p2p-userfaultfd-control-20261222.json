@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "kind": "native_p2p_control_observation",
+  "date": "2026-12-22",
+  "site": "lumi",
+  "status": "independently_accepted_scoped_communication_control",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "baseline": "lumi-p2p-memhooks-failure-20261222.json",
+  "execution": {
+    "cpu_admission": "24638853.115",
+    "diagnostic": "24638853.116",
+    "terminal": "COMPLETED 0:0",
+    "nodes": 2,
+    "devices_per_node": 8,
+    "shape": [
+      512,
+      1,
+      4096
+    ],
+    "dtype": "bfloat16",
+    "microbatches": 2,
+    "TP": 1,
+    "PP": 4,
+    "CP": 1,
+    "DP": 4,
+    "model_or_dataset_loaded": false,
+    "observer_and_numbered_steps_stopped": true
+  },
+  "controlled_change": {
+    "requested_setting": {
+      "FI_MR_CACHE_MONITOR": "userfaultfd"
+    },
+    "all_sixteen_rank_environments_checked": true,
+    "other_observed_environment_differences": [
+      "MASTER_PORT",
+      "SLURM_STEP_ID"
+    ],
+    "original_probe_and_native_communication_preserved": true,
+    "loaded_library_hashes_equal_baseline": true,
+    "actual_selected_monitor": "unobserved"
+  },
+  "results": {
+    "completed_ranks": 16,
+    "completed_pipeline_groups": 4,
+    "ordered_events": 704,
+    "returned_native_calls": 128,
+    "returned_non_noop_native_calls": 96,
+    "exact_payload_checks": 48,
+    "payload_bytes_per_check": 4194304,
+    "all_ranks_completed_teardown": true,
+    "fatal_logs_or_cores_retained": false
+  },
+  "loaded_runtime": {
+    "torch": "2.9.1+rocm6.4",
+    "torch_commit": "5811a8d7da873dd699ff6687092c225caffcf1bb",
+    "hip": "6.4.43484-123eb5128",
+    "rccl_reported_version": "2.22.3-HEAD:7d8d67c",
+    "network_plugin": "aws-ofi-rccl 1.4.0",
+    "network_provider": "cxi",
+    "library_identity_scope": "All 16 ranks retain both post-P2P snapshots; every snapshot contains the same 13 observed library hashes as the baseline. Runtime observations do not establish source correspondence for the RCCL build."
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 2210219,
+      "sha256": "639d7d98c85a164a436f4e0f98c1bf092fff199fdc0951766df03de4edcc7dd8"
+    },
+    "manifest": {
+      "bytes": 64956,
+      "sha256": "dc65901b01a803271f3fd7222175ab690e2dbe68f6ed26cc12627305a6fe9f06"
+    },
+    "retained_files": 327,
+    "independent_review": {
+      "sha256": "4a3a0ba8db31198de0b4409833fed620cebcde2349737c50cce1c5191ae3c8be",
+      "bytes": 20232
+    },
+    "per_rank_library_review": {
+      "sha256": "b0fa32b5cb5c161eefdb6e5fb80cac173b60178441b2461e1962f61bb0f4d1c4",
+      "bytes": 2814
+    },
+    "raw_evidence": "Access-controlled storage; raw logs and private paths omitted."
+  },
+  "limits": [
+    "One successful control supports testing this setting in a fresh training attempt; it does not prove deterministic elimination of the race.",
+    "The requested environment value and successful communication do not establish which libfabric monitor was selected.",
+    "No model, optimizer, checkpoint, full training schedule or export was exercised.",
+    "Original training, communication, directory-permission and collection-interpreter failures remain retained."
+  ],
+  "qualifies": {
+    "declared_communication_probe": true,
+    "selected_monitor": false,
+    "two_node_training": false,
+    "numerical_parity": false,
+    "performance": false,
+    "release": false
+  }
+}
