@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "implementation_commit": "524c1b6b4d5c21182389c161b788ac56427fce1b",
+  "tree": "5963942505a62e58856b1c09f889f12efed3ee85",
+  "scope": "Full CPU suite at this exact commit; no GPU or site runtime qualification.",
+  "tests": 5547,
+  "shards": [
+    {
+      "raw_coverage": {
+        "bytes": 966656,
+        "sha256": "86f63779411e2089ab0751afa0865bc90daf9955839620b3e711bf5b4fd65560"
+      },
+      "seconds": 1227.49,
+      "shard": 0,
+      "tests": 925,
+      "returncode": 0
+    },
+    {
+      "raw_coverage": {
+        "bytes": 966656,
+        "sha256": "0d80bcf7c8555328e3cd508ba469fe2fff09642c486f38d06494e410a012f67d"
+      },
+      "seconds": 931.229,
+      "shard": 1,
+      "tests": 925,
+      "returncode": 0
+    },
+    {
+      "raw_coverage": {
+        "bytes": 970752,
+        "sha256": "dde460c45e535948746484cc89ef5b49bdfe89ba3b73a999157fe703037020cb"
+      },
+      "seconds": 882.956,
+      "shard": 2,
+      "tests": 925,
+      "returncode": 0
+    },
+    {
+      "raw_coverage": {
+        "bytes": 970752,
+        "sha256": "19aa9754b278b84a9e93857ea9119a81c58db523e7755a68f0bc3cde30dcbab4"
+      },
+      "seconds": 861.831,
+      "shard": 3,
+      "tests": 924,
+      "returncode": 0
+    },
+    {
+      "raw_coverage": {
+        "bytes": 970752,
+        "sha256": "33123b3314b25fd583d49819cb03fcaee7bf272aca30b6707914243840875afc"
+      },
+      "seconds": 912.435,
+      "shard": 4,
+      "tests": 924,
+      "returncode": 0
+    },
+    {
+      "raw_coverage": {
+        "bytes": 962560,
+        "sha256": "b632d773a5a44e85a1fe77bbcbb5920fdd8b680dc72f925ad828cd1e826defad"
+      },
+      "seconds": 922.148,
+      "shard": 5,
+      "tests": 924,
+      "returncode": 0
+    }
+  ],
+  "coverage": {
+    "statements": 15721,
+    "branches": 5258,
+    "covered_percent": 100,
+    "missing_lines": 0,
+    "missing_branches": 0,
+    "custom_exclusions": false,
+    "first_party_python_files": 87,
+    "existing_protocol_excluded_lines": 11
+  },
+  "audits": {
+    "each_collected_test_exactly_once": true,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "raw_coverage_retained": true,
+    "source_bytes_unchanged": true,
+    "all_first_party_python_in_coverage": true,
+    "clean_after": true
+  },
+  "evidence": {
+    "collection.txt": {
+      "bytes": 557665,
+      "sha256": "f029a96d1ff93ae09fab82c4dfd37dc359745a8722b8813de1c377912ea19869"
+    },
+    "coverage-source-audit.json": {
+      "bytes": 9391,
+      "sha256": "a1438d75e1d3c820130567b0716090457d442490d6c361264f809ca913cd19f2"
+    },
+    "coverage.json": {
+      "bytes": 1092924,
+      "sha256": "dcd87b649e387530f8811c3e33e32b1e6ba73cf2a66c3b8ff275ad4efa0f7645"
+    },
+    "coverage.txt": {
+      "bytes": 7782,
+      "sha256": "f2092c5e046a040aaba193054f293664da470c2404cb3b0b80c4397d5038b329"
+    },
+    "environment.json": {
+      "bytes": 1659,
+      "sha256": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f"
+    },
+    "junit-audit.json": {
+      "bytes": 1404,
+      "sha256": "851ff853d89ce0b5117030e3e7cb329abe65b5f43934731c0325b9a0da9739d4"
+    },
+    "plan.json": {
+      "bytes": 1205155,
+      "sha256": "8f43c8e78a7cde4582f746dfc2720c9aaa3f27343dfc519e4003289ad76f19fc"
+    },
+    "raw-retention.json": {
+      "bytes": 1026,
+      "sha256": "3ed030d9be0f9a334d021fe29c7a99e17dfa7ee9d24e04251dd0460588b772ec"
+    },
+    "raw-shards.json": {
+      "bytes": 848,
+      "sha256": "60dd2544c910ae5e0b9f543cac4f6aa60839ecec726ddda8ab36bb693825b1df"
+    },
+    "source-after.json": {
+      "bytes": 178773,
+      "sha256": "360f1eebcd60529e9184d1290102b69819c6c469607505e1756efa7ca7b6de14"
+    },
+    "source-before.json": {
+      "bytes": 178773,
+      "sha256": "360f1eebcd60529e9184d1290102b69819c6c469607505e1756efa7ca7b6de14"
+    },
+    "summary.json": {
+      "bytes": 2435,
+      "sha256": "7c1b1e650c3d6a9782edf3a9bd8a08aedef4b33650b87723ba11278c1bd6fce7"
+    },
+    "owner_audit": {
+      "sha256": "5c20bc7b896c6b4e87c57e494e7b33c371a8813d8a3c118b1690245fe09041ec",
+      "bytes": 4934
+    },
+    "independent_review": {
+      "sha256": "d03880f09325b4016d22a45a462a1192ec8faca921e98a4e2f31c445797435b7",
+      "bytes": 11660
+    }
+  },
+  "reproduce": "uv run --locked --offline pytest --cov=prelude_hub --cov-branch --cov-fail-under=100 -q",
+  "started_utc": "2026-12-22T01:01:15.137138+00:00",
+  "finished_utc": "2026-12-22T01:21:54.140968+00:00",
+  "wall_seconds": 1239.00383
+}

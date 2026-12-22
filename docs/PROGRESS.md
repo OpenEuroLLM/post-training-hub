@@ -115,13 +115,14 @@ this snapshot is not a live scheduler observation.
   performance and release qualification remain open. Earlier export/launcher
   failures and teardown warnings are retained.
 
-- **Latest full Hub CPU qualification (21 December, `81ee2f9`):**
-  all 5,542 tests pass, with zero failures, errors or skips and 100% coverage of
-  15,707 statements and 5,250 branches. The [exact-commit ledger](qualifications/81ee2f9.json)
+- **Latest full Hub CPU qualification (22 December, `524c1b6`):**
+  all 5,547 tests pass, with zero failures, errors or skips and 100% coverage of
+  15,721 statements and 5,258 branches. The [exact-commit ledger](qualifications/524c1b6.json)
   retains six-shard results and evidence pins. Every collected test ran once;
   original coverage records are retained, all first-party modules are included,
-  and source bytes were unchanged. This covers the collection-site recovery
-  implementation. Actual cluster recovery, GPU numerics and agent usability
+  and source bytes were unchanged. This includes native multi-node SFT
+  integration and collection-site recovery. The [previous qualification](qualifications/81ee2f9.json)
+  remains retained. Actual cluster execution, GPU numerics and agent usability
   trials have separate acceptance criteria.
 
 - **Fresh node-placement agent trials (21 December):** Terra and Luna each pass
