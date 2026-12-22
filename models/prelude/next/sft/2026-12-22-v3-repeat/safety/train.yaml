@@ -1,0 +1,78 @@
+# Recovered historical scientific settings; see ../README.md before binding.
+method: sft
+backend: trl
+llamafactory: null
+offline: true
+model:
+  attn_implementation: flash_attention_2
+  dtype: bfloat16
+training:
+  max_steps: null
+  num_train_epochs: 1
+  num_training_samples: null
+  num_training_tokens: null
+  learning_rate: 4.0e-06
+  lr_scheduler_type: cosine_with_min_lr
+  lr_scheduler_kwargs:
+    min_lr: 1.0e-06
+  warmup_steps: 0.05
+  weight_decay: 0.0
+  adam_beta1: 0.9
+  adam_beta2: 0.95
+  adam_epsilon: 1e-8
+  effective_batch_size: 64
+  per_device_train_batch_size: 1
+  gradient_checkpointing: true
+  gradient_checkpointing_kwargs:
+    use_reentrant: false
+    determinism_check: default
+    debug: false
+    early_stop: false
+    selective: false
+    selective_save_modules: []
+  use_liger_kernel: true
+  bf16: true
+  seed: 205
+sft:
+  max_seq_length: 32768
+  packing: true
+  dataset_num_proc: 64
+  truncated_span_action: drop
+thinking_conditioning:
+  enable: true
+  default_mode_omission_probability: 0.5
+data:
+  num_proc: 64
+  seed: 205
+deepspeed: null
+fsdp:
+  version: 2
+  sharding_strategy: FULL_SHARD
+  auto_wrap_policy: TRANSFORMER_BASED_WRAP
+  transformer_layer_cls_to_wrap: null
+  state_dict_type: SHARDED_STATE_DICT
+  cpu_ram_efficient_loading: false
+  sync_module_states: true
+accelerate:
+  mixed_precision: bf16
+  use_deepspeed: false
+  deepspeed_multinode_launcher: standard
+  same_network: true
+  rdzv_backend: static
+  dynamo_backend: 'no'
+checkpointing:
+  save_strategy: steps
+  save_steps: 50
+  save_total_limit: 1
+  inference_checkpoint_steps: 150
+  inference_checkpoint_path: inference_checkpoints
+logging:
+  report_to:
+  - tensorboard
+  wandb_project: oellm-sft-v3-stage2
+  logging_steps: 5
+  include_num_input_tokens_seen: non_padding
+debug:
+  enabled: false
+  override_existing: false
+prefetch_assets: false

@@ -50,7 +50,7 @@ def _need(condition, message, location="campaign"):
 
 def _document(path, kind):
     value, pin = load_pinned_mapping(path)
-    _need(type(value.get("schema_version")) is int and (value["schema_version"] == 1 or value["schema_version"] == 2 and kind == "training_plan")
+    _need(type(value.get("schema_version")) is int and (value["schema_version"] == 1 or value["schema_version"] == 2 and kind in {"training_plan", "model"})
           and value.get("kind") == kind, f"Expected a supported schema_version and kind: {kind}.", path)
     return value, pin
 
@@ -133,16 +133,33 @@ def _inventory(root):
 
 
 def _validate_model(model):
-    fields(model, {"schema_version", "kind", "repository", "revision", "tokenizer", "chat_template"},
-           {"schema_version", "kind", "repository", "revision", "tokenizer", "chat_template"}, "model")
+    _need(type(model.get("schema_version")) is int and model["schema_version"] in {1, 2}
+          and model.get("kind") == "model", "Expected model schema_version: 1 or 2 and kind: model.", "model")
+    local = model["schema_version"] == 2
+    names = {"schema_version", "kind", "tokenizer", "chat_template"} | ({"checkpoint"} if local else {"repository", "revision"})
+    fields(model, names, names, "model")
+    if local:
+        fields(model["checkpoint"], {"inventory_sha256"}, {"inventory_sha256"}, "model.checkpoint")
+        pin = model["checkpoint"]["inventory_sha256"]
+        _need(isinstance(pin, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", pin),
+              "Pin the complete local checkpoint inventory as sha256:<64 lowercase hex characters>.", "model.checkpoint")
     fields(model["tokenizer"], {"repository", "revision"}, {"repository", "revision"}, "model.tokenizer")
     fields(model["chat_template"], {"repository", "revision", "path", "sha256"},
            {"repository", "revision", "path", "sha256"}, "model.chat_template")
-    for name, pin in (("model", model), ("tokenizer", model["tokenizer"]), ("chat_template", model["chat_template"])):
+    assets = [("tokenizer", model["tokenizer"]), ("chat_template", model["chat_template"])]
+    if not local:
+        assets.append(("model", model))
+    for name, pin in assets:
         _need(isinstance(pin, dict) and isinstance(pin.get("repository"), str) and pin["repository"]
-              and isinstance(pin.get("revision"), str) and re.fullmatch(r"[0-9a-f]{40}", pin["revision"]), "Each asset needs a repository and immutable 40-character revision.", name)
+              and isinstance(pin.get("revision"), str) and re.fullmatch(r"[0-9a-f]{40}", pin["revision"]), "Each remote asset needs a repository and immutable 40-character revision.", name)
     template = model["chat_template"]
     _need(isinstance(template.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", template["sha256"]), "Pin the upstream chat template SHA256.", "model.chat_template")
+
+
+def _verify_model_inventory(model, inventory):
+    if model["schema_version"] == 2:
+        _need(digest(inventory) == model["checkpoint"]["inventory_sha256"],
+              "Bound model files differ from the declared local checkpoint inventory.", "model.checkpoint")
 
 
 def _native_config(documents):
@@ -340,6 +357,7 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
     _visible_checkout(checkout)
     _need((checkout / "scripts/train.py").is_file() and (checkout / "src/post_training/config.py").is_file(), "The native checkout is incomplete.", checkout)
     model_files, tokenizer_files = _inventory(paths["model_path"]), _inventory(paths["tokenizer_path"])
+    _verify_model_inventory(documents["model"], model_files)
     raw, upstream, effective, prepared, rows = _prepared(paths, config, documents["model"]["chat_template"]["sha256"])
     run_name = authored["name"] + "-" + uuid4().hex[:12]
     run_directory = paths["output_root"] / run_name

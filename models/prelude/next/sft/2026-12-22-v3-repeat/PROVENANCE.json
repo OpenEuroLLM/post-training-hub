@@ -1,0 +1,223 @@
+{
+  "status": "unbound_scientific_authoring_not_launch_ready",
+  "historical_hub_revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+  "historical_training_revision": "491f3a402f610a92889f396e8c5dac6115e4a5ce",
+  "current_supported_training_revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+  "stages": {
+    "stage1": {
+      "run": "stage1/run.yaml",
+      "native_config": "stage1/train.yaml",
+      "historical_config": "models/prelude/v0.1/configs/s1-23b-fp5.yaml",
+      "historical_config_sha256": "3338457eb2e37dfb9b80986d0f4c6de6713fcacf8dd05e09df19fedc2e20ee82",
+      "parent_stage": "base",
+      "parent_checkpoint_bound": false,
+      "merge_weight": null,
+      "removed_binding_fields": {
+        "run_name": "prelude-9b-clean-s1-23b-fp5",
+        "model.name_or_path": null,
+        "model.tokenizer_name_or_path": null,
+        "model.tokenizer_revision": null,
+        "data.datasets": [
+          {
+            "name": "stage1_23b_fp5",
+            "path": null,
+            "split": "train",
+            "weight": 1.0,
+            "transform": "dolci_tool_use"
+          }
+        ],
+        "data.chat_template": "qwen3"
+      },
+      "added_fields": {
+        "prefetch_assets": false
+      },
+      "scientific_sections_equal": [
+        "training",
+        "sft",
+        "thinking_conditioning",
+        "deepspeed",
+        "fsdp",
+        "accelerate",
+        "checkpointing",
+        "logging",
+        "debug"
+      ]
+    },
+    "safety": {
+      "run": "safety/run.yaml",
+      "native_config": "safety/train.yaml",
+      "historical_config": "models/prelude/v0.1/configs/s2-2s-safe.yaml",
+      "historical_config_sha256": "38ba89b306bf6fb32d2ee5fc7d011f2c73f0199e3a0af3483ab1331507329353",
+      "parent_stage": "stage1",
+      "parent_checkpoint_bound": false,
+      "merge_weight": 0.55,
+      "removed_binding_fields": {
+        "run_name": "prelude-sft-v3-s2-2s-safe",
+        "model.name_or_path": null,
+        "model.tokenizer_name_or_path": null,
+        "model.tokenizer_revision": null,
+        "data.datasets": [
+          {
+            "name": "s2_2s_safe_1p1b",
+            "path": null,
+            "split": "train",
+            "weight": 1.0,
+            "transform": "dolci_tool_use"
+          }
+        ],
+        "data.chat_template": "qwen3"
+      },
+      "added_fields": {
+        "prefetch_assets": false
+      },
+      "scientific_sections_equal": [
+        "training",
+        "sft",
+        "thinking_conditioning",
+        "deepspeed",
+        "fsdp",
+        "accelerate",
+        "logging",
+        "debug"
+      ],
+      "explicit_changes": {
+        "checkpointing.save_strategy": {
+          "historical": "no",
+          "new": "steps",
+          "reason": "Periodic interruption recovery plus the native final checkpoint; training hyperparameters unchanged."
+        },
+        "checkpointing.save_steps": {
+          "historical": 500,
+          "new": 50,
+          "reason": "Retain periodic full Trainer checkpoints every 50 updates."
+        }
+      }
+    },
+    "short-think": {
+      "run": "short-think/run.yaml",
+      "native_config": "short-think/train.yaml",
+      "historical_config": "models/prelude/v0.1/configs/s2-4-short-think.yaml",
+      "historical_config_sha256": "673770fe077296a1d4b88cafec870140ec89f96151446c94b2ebc6214d86ac90",
+      "parent_stage": "stage1",
+      "parent_checkpoint_bound": false,
+      "merge_weight": 0.25,
+      "removed_binding_fields": {
+        "run_name": "prelude-sft-v3-s2-4-short-think",
+        "model.name_or_path": null,
+        "model.tokenizer_name_or_path": null,
+        "model.tokenizer_revision": null,
+        "data.datasets": [
+          {
+            "name": "s2_4_short_think_1p1b",
+            "path": null,
+            "split": "train",
+            "weight": 1.0,
+            "transform": "dolci_tool_use"
+          }
+        ],
+        "data.chat_template": "qwen3"
+      },
+      "added_fields": {
+        "prefetch_assets": false
+      },
+      "scientific_sections_equal": [
+        "training",
+        "sft",
+        "thinking_conditioning",
+        "deepspeed",
+        "fsdp",
+        "accelerate",
+        "logging",
+        "debug"
+      ],
+      "explicit_changes": {
+        "checkpointing.save_strategy": {
+          "historical": "no",
+          "new": "steps",
+          "reason": "Periodic interruption recovery plus the native final checkpoint; training hyperparameters unchanged."
+        },
+        "checkpointing.save_steps": {
+          "historical": 500,
+          "new": 50,
+          "reason": "Retain periodic full Trainer checkpoints every 50 updates."
+        }
+      }
+    },
+    "long-context": {
+      "run": "long-context/run.yaml",
+      "native_config": "long-context/train.yaml",
+      "historical_config": "models/prelude/v0.1/configs/s2-lc-specialist.yaml",
+      "historical_config_sha256": "338657508219bd577edadebbe371c91eced98fd525ada1cca3096d875e156144",
+      "parent_stage": "stage1",
+      "parent_checkpoint_bound": false,
+      "merge_weight": 0.2,
+      "removed_binding_fields": {
+        "run_name": "prelude-sft-v3-s2-lc-specialist",
+        "model.name_or_path": null,
+        "model.tokenizer_name_or_path": null,
+        "model.tokenizer_revision": null,
+        "data.datasets": [
+          {
+            "name": "s2_lc_specialist_1p0b",
+            "path": null,
+            "split": "train",
+            "weight": 1.0,
+            "transform": "dolci_tool_use"
+          }
+        ],
+        "data.chat_template": "qwen3"
+      },
+      "added_fields": {
+        "prefetch_assets": false
+      },
+      "scientific_sections_equal": [
+        "training",
+        "sft",
+        "thinking_conditioning",
+        "deepspeed",
+        "fsdp",
+        "accelerate",
+        "logging",
+        "debug"
+      ],
+      "explicit_changes": {
+        "checkpointing.save_strategy": {
+          "historical": "no",
+          "new": "steps",
+          "reason": "Periodic interruption recovery plus the native final checkpoint; training hyperparameters unchanged."
+        },
+        "checkpointing.save_steps": {
+          "historical": 500,
+          "new": 50,
+          "reason": "Retain periodic full Trainer checkpoints every 50 updates."
+        }
+      }
+    }
+  },
+  "source_policy_copied_from": "models/prelude/next/sft/2026-12-18-release-continuation/source.yaml",
+  "source_policy_sha256": "fe520bdbc184b544a0115975bc3e6d095abec4ee26380e78aa34ab01e7546416",
+  "source_policy_scope": "Reviewed Phase 1 Dolci boundary only; full Phase 1 and materialized Phase 2 compatibility remain to verify.",
+  "merge": {
+    "guide": "merge/README.md",
+    "inputs": {
+      "safety": 0.55,
+      "short-think": 0.25,
+      "long-context": 0.2
+    },
+    "input_checkpoints_bound": false,
+    "native_repository": "OpenEuroLLM/post-training-hub",
+    "native_revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+    "native_path": "scripts/stage2/merge_bf16_linear.py",
+    "native_sha256": "283037a652d028772cd204fbbfad7a1c39af3dee8794ee1208ef3da88d0ff96a"
+  },
+  "claim": "Descriptive provenance only. The standalone run files own authoring; this record does not resolve parents, launch jobs, override science or define a new campaign schema.",
+  "local_checkpoint_contract": "schema_version:2 model.checkpoint.inventory_sha256; complete canonical relative-file inventory; no repository upload required",
+  "prefix_controls": {
+    "descriptor": "<stage>/run-prefix-control.yaml",
+    "native_config": "<stage>/train-prefix-control.yaml",
+    "explicit_change": {
+      "thinking_conditioning.enable": false
+    },
+    "scope": "Separate assistant-prefix experiments using the existing adapter; do not satisfy the required thinking-conditioned repeat."
+  }
+}

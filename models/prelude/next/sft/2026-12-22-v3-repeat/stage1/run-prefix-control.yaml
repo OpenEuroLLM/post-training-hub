@@ -1,0 +1,11 @@
+# Explicit control experiment; see ../README.md.
+schema_version: 2
+kind: sft_run
+name: 2026-12-22-v3-repeat-stage1-prefix-control
+implementation: post-training-trl
+model: model.yaml
+owner:
+  repository: OpenEuroLLM/post-training
+  revision: dc94ffcd228bf504d74449dfb1d77ea52f2870c2
+native_config: train-prefix-control.yaml
+source: source.yaml

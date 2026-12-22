@@ -42,8 +42,8 @@ def _run(path):
         targets[key] = resolved
         values[key], pins[resolved.relative_to(path.parent).as_posix()] = load_pinned_mapping(target)
     model = values["model"]
-    _need(type(model.get("schema_version")) is int and model["schema_version"] == 1 and model.get("kind") == "model",
-          "Expected schema_version: 1 and kind: model.", targets["model"])
+    _need(type(model.get("schema_version")) is int and model["schema_version"] in {1, 2} and model.get("kind") == "model",
+          "Expected schema_version: 1 or 2 and kind: model.", targets["model"])
     documents = {
         "model": model,
         "training": {"schema_version": 2, "kind": "training_plan", "owner": authored["owner"],

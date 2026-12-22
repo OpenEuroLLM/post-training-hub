@@ -446,3 +446,49 @@ def test_campaign_also_parses_and_pins_same_bytes(native, monkeypatch, relative)
     assert authored["kind"] == "campaign" and documents["training"]["schema_version"] == 2
     assert pins[relative] == {"sha256": bytes_digest(before), "bytes": len(before)}
     assert file_entry(target) != pins[relative]
+
+
+@pytest.mark.parametrize("mutation", [None, "changed", "added", "removed"])
+def test_local_checkpoint_inventory_pin_is_verified_before_preparation(standalone, tmp_path, mutation):
+    from prelude_hub.identity import digest
+
+    path, binding, output = standalone
+    model_path = path.parent / "model.yaml"
+    model = yaml.safe_load(model_path.read_text())
+    model.pop("repository")
+    model.pop("revision")
+    inventory = campaign._inventory(tmp_path / "model")
+    model.update(schema_version=2, checkpoint={"inventory_sha256": digest(inventory)})
+    write_yaml(model_path, model)
+    assert sft_run.check_sft_run(path)["status"] == "authored_plan"
+    if mutation == "changed":
+        (tmp_path / "model/config.json").write_text('{"changed":true}')
+    elif mutation == "added":
+        (tmp_path / "model/extra.json").write_text('{}')
+    elif mutation == "removed":
+        next((tmp_path / "model").iterdir()).unlink()
+    if mutation:
+        with pytest.raises(HubError, match="checkpoint inventory|nonempty"):
+            sft_run.prepare_sft_run(path, binding, output)
+        assert not output.exists()
+    else:
+        sft_run.prepare_sft_run(path, binding, output)
+        manifest = native_handoff._verify_handoff(output)
+        assert manifest["declared_model"] == model
+        assert manifest["local_model_files"] == inventory
+        assert "repository" not in model and "revision" not in model
+
+
+@pytest.mark.parametrize("checkpoint", [None, {}, {"inventory_sha256": None},
+    {"inventory_sha256": "a" * 64}, {"inventory_sha256": "sha256:" + "A" * 64},
+    {"inventory_sha256": "sha256:" + "a" * 64, "path": "/unbound"}])
+def test_local_checkpoint_descriptor_rejects_missing_or_ambiguous_identity(standalone, checkpoint):
+    path, _, _ = standalone
+    model_path = path.parent / "model.yaml"
+    model = yaml.safe_load(model_path.read_text())
+    model.pop("repository")
+    model.pop("revision")
+    model.update(schema_version=2, checkpoint=checkpoint)
+    write_yaml(model_path, model)
+    with pytest.raises(HubError):
+        sft_run.check_sft_run(path)

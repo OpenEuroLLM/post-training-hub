@@ -915,3 +915,100 @@ def test_malformed_checkpoint_index_is_retained_without_completion(prepared):
     assert (
         output / "native/checkpoints/checkpoint-2/model.safetensors.index.json"
     ).read_text() == "{interrupted"
+
+
+@pytest.mark.parametrize("change,completed", [
+    (None, True), ("fractional", True), ("missing-target", False),
+    ("bool-target", False), ("early-checkpoint", False), ("early-epoch", False),
+    ("excess-epoch", False), ("bool-epoch", False), ("missing-request", False),
+    ("zero-request", False), ("nan-request", False), ("bool-request", False),
+    ("negative-steps", False), ("missing-state-epochs", False),
+    ("different-state-epochs", False), ("missing-metric-epoch", False),
+    ("different-metric-epoch", False), ("bool-metric-epoch", False),
+    ("inference-only", False), ("incomplete-checkpoint", False),
+])
+def test_epoch_completion_joins_actual_trainer_horizon_and_terminal_epoch(prepared, change, completed):
+    handoff, run, output = prepared
+    checkpoint = write_run(handoff, run)
+    submitted = yaml.safe_load((run / "config.yaml").read_text())
+    submitted["training"].update(max_steps=None, num_train_epochs=1)
+    state = {"global_step": 2, "max_steps": 2, "epoch": 1.0, "num_train_epochs": 1}
+    metrics = {"train_loss": 1.5, "epoch": 1.0}
+    if change == "fractional":
+        submitted["training"]["num_train_epochs"] = 0.5
+        state["epoch"] = metrics["epoch"] = 0.6  # Native rounds to whole updates.
+    elif change == "missing-target":
+        state.pop("max_steps")
+    elif change == "bool-target":
+        state["max_steps"] = True
+    elif change == "early-checkpoint":
+        state["max_steps"] = 3
+    elif change == "early-epoch":
+        state["epoch"] = metrics["epoch"] = 0.5
+    elif change == "excess-epoch":
+        state["epoch"] = metrics["epoch"] = 2.0
+    elif change == "bool-epoch":
+        state["epoch"] = True
+    elif change == "missing-request":
+        submitted["training"].pop("num_train_epochs")
+    elif change in {"zero-request", "nan-request", "bool-request"}:
+        submitted["training"]["num_train_epochs"] = {"zero-request": 0, "nan-request": float("nan"), "bool-request": True}[change]
+    elif change == "negative-steps":
+        submitted["training"]["max_steps"] = -1
+    elif change == "missing-state-epochs":
+        state.pop("num_train_epochs")
+    elif change == "different-state-epochs":
+        state["num_train_epochs"] = 2
+    elif change == "missing-metric-epoch":
+        metrics.pop("epoch")
+    elif change == "different-metric-epoch":
+        metrics["epoch"] = 0.9
+    elif change == "bool-metric-epoch":
+        metrics["epoch"] = True
+    elif change == "inference-only":
+        destination = run / "inference_checkpoints/step-2"
+        destination.parent.mkdir()
+        checkpoint.rename(destination)
+        checkpoint = destination
+    elif change == "incomplete-checkpoint":
+        (checkpoint / "model.safetensors").unlink()
+    write_json(checkpoint / "trainer_state.json", state)
+    write_json(run / "checkpoints/train_results.json", metrics)
+    (run / "config.yaml").write_text(yaml.safe_dump(submitted))
+    manifest = native._json(handoff / "manifest.json")
+    result = native._report(handoff, manifest, run, submitted, native._inventory(run), run,
+                            native._json(run / "process-result.json"))
+    assert result["status"] == ("completed" if completed else "partial")
+    assert result["requested_steps"] is None or change == "negative-steps"
+    assert result["runtime_qualified"] is result["release_eligible"] is False
+
+
+def test_native_final_checkpoint_completes_epoch_between_periodic_saves(prepared):
+    from types import SimpleNamespace
+    from transformers.trainer_callback import DefaultFlowCallback, TrainerControl, TrainerState
+    from transformers.trainer_utils import IntervalStrategy, SaveStrategy
+
+    # Exercise the real native Trainer callback rather than assume that an
+    # authored interval divides an epoch's data-dependent update horizon.
+    state = TrainerState(global_step=123, max_steps=123, num_train_epochs=1, epoch=1.0,
+                         save_steps=50)
+    args = SimpleNamespace(logging_first_step=False, logging_strategy=IntervalStrategy.NO,
+                           eval_strategy=IntervalStrategy.NO, save_strategy=SaveStrategy.STEPS)
+    control = DefaultFlowCallback().on_step_end(args, state, TrainerControl())
+    assert 123 % 50 != 0 and control.should_save and control.should_training_stop
+    handoff, run, _ = prepared
+    checkpoint = write_run(handoff, run, step=123)
+    write_json(checkpoint / "trainer_state.json", {
+        "global_step": state.global_step, "max_steps": state.max_steps,
+        "epoch": state.epoch, "num_train_epochs": state.num_train_epochs})
+    write_json(run / "checkpoints/train_results.json", {"epoch": 1.0, "train_loss": 0.5})
+    submitted = yaml.safe_load((run / "config.yaml").read_text())
+    submitted["training"].update(max_steps=None, num_train_epochs=1)
+    submitted["checkpointing"].update(save_strategy="steps", save_steps=50)
+    (run / "config.yaml").write_text(yaml.safe_dump(submitted))
+    manifest = native._json(handoff / "manifest.json")
+    result = native._report(handoff, manifest, run, submitted, native._inventory(run), run,
+                            native._json(run / "process-result.json"))
+    assert result["status"] == "completed"
+    assert result["requested_steps"] is None and result["requested_epochs"] == 1
+    assert result["consumption"]["max_observed_global_step"] == 123

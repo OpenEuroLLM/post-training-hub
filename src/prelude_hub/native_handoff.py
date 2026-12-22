@@ -150,7 +150,7 @@ def validate_sft_profile(config):
 def prepare_native_sft(authored_inputs, bindings, output):
     """Prepare one SFT run from pinned authored inputs, regardless of its index."""
     from .native_training import _run_lock
-    from .campaign import REVISION, _git, _inventory, _native_config, _visible_checkout
+    from .campaign import REVISION, _git, _inventory, _native_config, _visible_checkout, _verify_model_inventory
     from .native_data import prepare_data
 
     output = Path(output).absolute()
@@ -174,6 +174,7 @@ def prepare_native_sft(authored_inputs, bindings, output):
     env_path = Path(site["container"].get("env_file", ""))
     _need(image_path.is_absolute() and image_path.is_file() and env_path.is_absolute() and env_path.is_file(), "Bind existing absolute container.image and container.env_file paths.")
     model_files, tokenizer_files = _inventory(paths["model_path"]), _inventory(paths["tokenizer_path"])
+    _verify_model_inventory(documents["model"], model_files)
     site_pins = {"configuration": file_entry(paths["site_config"]), "image": file_entry(image_path), "environment": file_entry(env_path)}
     patch_bytes = _read_regular(PATCH)
     patch_pin = {"bytes": len(patch_bytes), "sha256": bytes_digest(patch_bytes)}

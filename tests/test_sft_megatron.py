@@ -837,3 +837,25 @@ def test_common_source_cannot_change_during_native_collection(megatron, tmp_path
     with pytest.raises(HubError):
         sft_run.collect_sft(output, collected, execution_receipt=receipt(output, tmp_path / "process.json"))
     assert not (collected / "report.json").exists()
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_megatron_preparation_checks_local_parent_inventory(megatron, tmp_path, changed):
+    from prelude_hub.campaign import _inventory
+
+    path, _, output, _ = megatron
+    model_path = path.parent / "model.yaml"
+    model = yaml.safe_load(model_path.read_text())
+    model.pop("repository")
+    model.pop("revision")
+    inventory = _inventory(tmp_path / "model")
+    model.update(schema_version=2, checkpoint={"inventory_sha256": digest(inventory)})
+    write_yaml(model_path, model)
+    if changed:
+        (tmp_path / "model/config.json").write_text('{"changed":true}')
+        with pytest.raises(HubError, match="checkpoint inventory"):
+            prepare(megatron)
+        assert not output.exists()
+    else:
+        prepare(megatron)
+        assert _verify_handoff(output)["declared_model"] == model

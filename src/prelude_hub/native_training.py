@@ -413,6 +413,24 @@ def _attempt_workers(manifest, submitted, process):
     return {"expected_nodes": nodes, "scheduler_step": step, "nodes": records, "all_nodes_completed": bool(complete), "terminal_step_verified": terminal, "claim": "Guarded node starts/exits plus terminal scheduler evidence; model/runtime provenance remains separate."}
 
 
+def _completed_horizon(training, checkpoint, metrics):
+    """Use the producer's resolved epoch target, never a historical step count."""
+    if checkpoint["kind"] != "trainer" or not checkpoint["required_files_observed"]:
+        return False
+    steps = training.get("max_steps")
+    if type(steps) is int and steps > 0:
+        return checkpoint["trainer_global_step"] == steps
+    epochs = training.get("num_train_epochs")
+    if steps is not None or type(epochs) not in (int, float) or not math.isfinite(epochs) or epochs <= 0:
+        return False
+    state = checkpoint["trainer_state"]
+    target, observed = state.get("max_steps"), state.get("epoch")
+    return (type(target) is int and target > 0 and checkpoint["trainer_global_step"] == target
+            and type(state.get("num_train_epochs")) is int and state["num_train_epochs"] == math.ceil(epochs)
+            and type(observed) in (int, float) and epochs <= observed <= math.ceil(epochs)
+            and type(metrics.get("epoch")) in (int, float) and metrics["epoch"] == observed)
+
+
 def _report(handoff, manifest, run, submitted, files, retained_run, process):
     issues = []
     attempt_workers = _attempt_workers(manifest, submitted, process)
@@ -448,9 +466,7 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
         and effective is not None
         and metrics is not None
         and any(
-            item["kind"] == "trainer"
-            and item["required_files_observed"]
-            and item["trainer_global_step"] == submitted["training"]["max_steps"]
+            _completed_horizon(submitted["training"], item, metrics)
             for item in checkpoints
         )
     )
@@ -487,7 +503,8 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
         "model_provenance": None,
         "execution": process,
         "native_training_returned": metrics is not None,
-        "requested_steps": submitted["training"]["max_steps"],
+        "requested_steps": submitted["training"].get("max_steps"),
+        "requested_epochs": submitted["training"].get("num_train_epochs"),
         "consumption": {
             "granularity": "checkpoint_step_only",
             "rows": None,

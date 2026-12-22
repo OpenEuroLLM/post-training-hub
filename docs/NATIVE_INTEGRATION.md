@@ -41,6 +41,37 @@ Execute that command through one owned scheduler step with the declared node cou
 
 The native input adapter streams JSONL, canonical records, assistant-prefix exports and exact token/mask references. It has no fixed source-byte or row-count ceiling. A disk-backed index preserves global row identity and duplicate-ID checks. The version 2 preparation reference names a pinned JSONL sidecar; the native consumer compares exact token/mask sequences and duplicate multiplicities on disk before updates. Multi-assistant/tool supervision is preserved; context length remains a scientific setting. Legacy inline references remain readable. Native batch sizes, packing, and one-node multi-GPU strategies are accepted by the producer; each runtime/strategy still needs its own qualification. The [bounded two-node LUMI trial](../qualification/lumi/two_node/RESULTS.md) passed actual native training, interruption/continuation, checkpoint checks and native evaluation. A separate two-host shim test qualified shared locks and duplicate rejection. Full-corpus/release readiness, large-model performance and exact RNG/sampler restoration remain separate.
 
+## Local checkpoint content pins
+
+Remote models keep the existing schema-1 `model.yaml` repository/revision
+contract. A local training export may instead use model schema 2:
+
+```yaml
+schema_version: 2
+kind: model
+checkpoint:
+  inventory_sha256: sha256:<64 lowercase hexadecimal characters>
+tokenizer:
+  repository: <tokenizer repository>
+  revision: <immutable 40-character revision>
+chat_template:
+  repository: <template repository>
+  revision: <immutable 40-character revision>
+  path: <repository-relative template file>
+  sha256: <64 lowercase hexadecimal characters>
+```
+
+`inventory_sha256` is `digest(campaign._inventory(export_directory))`: SHA256
+of canonical JSON mapping every relative file path to its byte count and SHA256.
+Use an accepted, immutable inference export as the directory, and keep its path
+in private bindings as `model_path`. Both native TRL and Megatron preparation
+verify the complete inventory before data preparation. A changed, added or removed
+file requires a new descriptor pin and fresh run; uploading the model or inventing
+a remote revision is unnecessary. This identifies serialized bytes and does not
+qualify model loadability, configuration fidelity or checkpoint ancestry.
+See the [v3 authoring example](../models/prelude/next/sft/2026-12-22-v3-repeat/README.md)
+for the exact inventory command and independent cooldown-parent bindings.
+
 ## Resume and collect
 
 A **run** owns its native configuration and inputs; an **attempt** is one execution.
@@ -60,6 +91,13 @@ uv run hub sft collect /path/to/fresh-handoff \
 (`hub campaign collect` calls the same collector. Collected checkpoints are evaluated independently by `oellm-eval`; `hub campaign collect-eval` remains supported.)
 
 The controller's version 3 process result binds the handoff, run, exit code, and terminal scheduler observation. After `backend.wait(job_id)`, call `backend.terminal_step(job_id)` and retain its observation as `scheduler` in the process result. This explicitly checks the step's end, exit status, restart, hosts, and qualified `proctrack/cgroup` setting. If accounting is delayed, repeat the observation; do not launch the job again.
+
+For an epoch recipe (`training.max_steps: null`), collection joins the final
+Trainer checkpoint's resolved positive `max_steps` to its `global_step`, verifies
+its `num_train_epochs` and final epoch against the authored epoch budget, and
+requires the final training metric epoch to agree. Missing or earlier Trainer
+state remains partial even when an inference export exists. This adds no data
+consumption or resume qualification claim; fixed-step completion is unchanged.
 
 Collection compares that observation with each node's recorded start and exit. All nodes and the step must complete successfully before it reports completion. Missing terminal evidence cannot unlock a continuation. A terminal failed-step collection does unlock a new attempt, preserving the failure. Retain the full scheduler receipt and observations alongside the compact process result. User-authored receipts provide integrity checks, not authenticated proof.
 
