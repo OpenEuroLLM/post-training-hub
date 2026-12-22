@@ -98,6 +98,14 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Fresh two-node Megatron control (22 December):** the corrected observer's
+  new run passes [independent objective and dispatch review](../qualification/megatron/lumi-cp1-objective-dispatch-20261222.json)
+  on all 16 ranks and three updates. Exact supervision totals and the original
+  gradient-normalization limits pass. Actual native forward/backward dispatch
+  and pipeline communication Work are observed; direct C ProcessGroup calls and
+  orderly process-group destruction are not established. Its own checkpoint
+  readback and the context-parallel comparison remain separate checks.
+
 - **Instrumented two-node Megatron control (22 December):** training completed
   three updates on 16 ranks, but both unchanged verification readers failed.
   The [independent audit](../qualification/megatron/lumi-cp1-observation-failure-20261222.json)

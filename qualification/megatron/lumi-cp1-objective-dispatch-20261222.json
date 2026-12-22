@@ -1,0 +1,36 @@
+{
+  "cp4_admitted": false,
+  "date": "2026-12-22",
+  "evidence_manifest_sha256": "8afdcd28078c7a9bd86000b42c04c08580645c065b4485140f0dcb6db4632cf7",
+  "execution_simulation": false,
+  "finite_export_accepted": false,
+  "independent_review": {
+    "bytes": 12075,
+    "sha256": "9675891f2dbbe2619a25d4fe634aeedcc0860a67bf737eda19699151edf8444b"
+  },
+  "input_lineage_simulation": null,
+  "kind": "megatron_cp1_objective_dispatch_qualification",
+  "metrics": {
+    "destroy_process_group_warnings": 16,
+    "native_work_witnesses": 264,
+    "observed_c_processgroup_calls": 0,
+    "rank_update_checks": 48,
+    "ranks": 16,
+    "scaling_relative_tolerance": 1e-06,
+    "supervised_tokens_per_update": 2280,
+    "updates": 3
+  },
+  "objective_and_dispatch_accepted": true,
+  "packet_manifest_sha256": "ea60f2df425ad6b701422ddb8693460c6fbdbbe7b5970f977e518cfd90099f0e",
+  "release_eligible": false,
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "scope": [
+    "Actual shifted labels, supervised-token accounting, FP32 loss division, gradient normalization and native forward/backward dispatch pass the unchanged checks.",
+    "Observed Work witnesses come from pipeline communication; no direct C ProcessGroup visibility or data-parallel-gradient Work claim.",
+    "Scheduler completion and cgroup tracking are retained alongside shutdown warnings. Orderly destroy calls and selected memory-registration monitor remain unproven.",
+    "Finite checkpoint export/readback, CP4, 64K capacity, framework numerical parity, optimizer/RNG resume and performance remain separate. Original v1 diagnostic failure is unchanged."
+  ],
+  "status": "accepted_actual_v2_cp1_objective_and_dispatch_only",
+  "step": "24638853.141"
+}
