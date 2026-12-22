@@ -1459,9 +1459,18 @@ retain `PREP/execution/failure.json` alongside raw logs, receipts and any native
 without successful completion. Retrying training preserves the failed `PREP`,
 fixes inputs and prepares a brand-new `PREP`; attempted bundles cannot be reused.
 `run` streams progress to stderr and supports `--json` without altering evidence.
+`hub prime-rl status PREP [--json]` is an offline retained-metadata query requiring
+no bindings, native dependencies or scheduler access. It separates Hub acceptance
+from native completion and provisional snapshots, verifies the accepted result's
+small completion/input/receipt pins, and leaves current liveness unknown. It reads
+no model/data payloads and does not requalify runtime or numerical claims. Exact
+unambiguous retained scheduler handles yield a copyable read-only accounting query;
+missing, malformed or conflicting evidence cannot authorize recovery. Status never
+claims, modifies, resumes, cancels or relaunches an attempt. Native RL restore remains
+unsupported; a fresh preparation requires confirmed shutdown and resolved failures.
 Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`,
 `tests/test_prime_rl_run_acceptance.py`, `tests/test_prime_rl_run_preflight.py`,
-`tests/test_prime_rl_prepared_trial.py`, `tests/test_prime_rl_completion_status.py`
+`tests/test_prime_rl_prepared_trial.py`, `tests/test_prime_rl_completion_status.py`, `tests/test_prime_rl_status.py`
 and `tests/test_native_cli.py`. The
 schema-2 extension is covered by `tests/test_prime_rl_component_completion.py`,
 `tests/test_prime_rl_component_run.py` and `tests/test_prime_rl_runtime_tasks.py`.

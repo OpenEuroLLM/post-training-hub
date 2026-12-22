@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "kind": "native_prime_rl_status_review",
+  "decision": "accepted_local_cpu_candidate",
+  "base_commit": "df7b60a67ae05f1e827c423761b26488975d6274",
+  "native_contract_revision": "e53f624e1e73a75088caaa29812d31212245d22b",
+  "scope": "Offline retained-metadata status and CLI; CPU fixture execution and real shared Slurm writer contracts with synthetic scheduler ports. No live scheduler or GPU qualification.",
+  "source_files": {
+    "src/prelude_hub/prime_rl_status.py": {
+      "sha256": "d11c3a42853b38b004ef5e0c0c734689b9db1be29aea9eb49e459b4070e14468",
+      "bytes": 10400
+    },
+    "src/prelude_hub/native_cli.py": {
+      "sha256": "385a7be9e1ca5d0eb0a2be3ba41e2958308b1ffa963add19c7d677fec4a69022",
+      "bytes": 18472
+    },
+    "tests/test_prime_rl_status.py": {
+      "sha256": "950b6d393b394eac05a611bcead5a79bf3137e5720aebc9a13226626e5453bc0",
+      "bytes": 15359
+    },
+    "docs/PRIME_RL_POSTRUN.md": {
+      "sha256": "0858bcf9fe8e5cc7020a39610a00383abe4579f575bc0a464677e0e496c3e22c",
+      "bytes": 10786
+    },
+    "src/prelude_hub/prime_rl_run.py": {
+      "sha256": "8e2ee3e3f31ef6d397e4563163abf565dbebbf8c2e88bd6b44ee7ec907111034",
+      "bytes": 12813
+    },
+    "src/prelude_hub/execution.py": {
+      "sha256": "1a1b56e7da996af35faa2756a0d7db9a91f78245dad7d064905c6b23f0972d3c",
+      "bytes": 55847
+    }
+  },
+  "focused": {
+    "tests": 315,
+    "duration_seconds": 72.64,
+    "statements": 313,
+    "branches": 134,
+    "statement_coverage_percent": 100,
+    "branch_coverage_percent": 100,
+    "ruff_passed": true,
+    "diff_check_passed": true,
+    "stdout": {
+      "sha256": "a500dbcdee7769f2fcf22bb4b3785e2b9da814969104a6c81c1828bd71062e55",
+      "bytes": 1244
+    },
+    "coverage": {
+      "sha256": "7ff28b3a6288c4255b69aaae5304f7b3101f1402a4fd213638652f6e13fb736e",
+      "bytes": 21504
+    }
+  },
+  "full_integrated_cpu_qualification": "separate integration check; not claimed by this local slice",
+  "actual_model_reviews": {
+    "opus-02": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "reviewer_executed_checks": false,
+      "receipt": {
+        "sha256": "09523b629d03cb96390f5a103a11f94e7afbb20b7ddda64cab286850a74f85aa",
+        "bytes": 1121
+      },
+      "review": {
+        "sha256": "536a1fde65afa8599a27d7dec8572274d0e9d91d1736adb9470df6543162b5e8",
+        "bytes": 4656
+      }
+    },
+    "neon-02": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "finish_reason": "stop",
+      "reviewer_executed_checks": false,
+      "receipt": {
+        "sha256": "ef948c4c9b93b76ad5b3ed70db05719857cdba432f59560a2ee1074e24389c3b",
+        "bytes": 1071
+      },
+      "review": {
+        "sha256": "7f943480b9778ed215f74fb1b168365b387c9c0e457f7e2527de0d0f612f6510",
+        "bytes": 3059
+      }
+    }
+  },
+  "review_dispositions": [
+    "Opus R1: separate scheduler notes from retained acceptance and unrelated control notes from query availability; regression tests preserve both independent facts.",
+    "Opus R2: consume actual shared SlurmAllocationBackend submit/wait/terminal_step files under synthetic scheduler ports; only one training submission is made by prime_rl_postrun_entrypoint._CheckedBackend.run, while prime_rl_postrun_runtime.preflight_prefix validates files without launching.",
+    "Opus F1: prime_rl_run.py:120-127 writes allocation directly from the CLI string; execution._allocation_id requires that string before a Slurm manifest can be written. Local runs retain null.",
+    "Opus F2: prime_rl_run.py:16 resolves PREP before constructing all execution/result paths; execution.py:553 resolves the capture root and the submission writer resolves cwd. Compatibility symlinks therefore resolve to the same retained paths.",
+    "Capture shape follows single/multinode suffix; conflicting restart counts, manifest allocation and simulation lineage remain visible. Human output includes retained shutdown and process receipts; handoff read failures preserve diagnostics.",
+    "Both reviewers leave optional polish nonblocking: a special wait-for-Hub-acceptance hint, stricter missing simulation flags, restart counts in human output, fresh-preparation no-query wording, and malformed or extra scheduler records outside the normal single-submission writer contract. These do not change current liveness or qualification claims.",
+    "Initial Neon consultation returned no answer with finish_reason length; retained as an incomplete consultation, not an approval. The second consultation completed and approved subject to focused and integrated CPU checks. Focused checks passed; integrated checks remain separate."
+  ]
+}

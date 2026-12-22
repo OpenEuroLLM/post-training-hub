@@ -57,6 +57,30 @@ For FP32 trainer configs, run preflight derives and validates `PREP/final-readba
 
 Wait for `run` to return successfully before starting `postrun`. A native `status: incomplete` snapshot does not establish whether the run is still active. Older producers write provisional `status: failed` with both `failure` and `lifecycle` null; that snapshot does not establish a terminal failure either. Inspect the owning process, native lifecycle, and exact scheduler step before deciding recovery. Keep confirmed failed attempts; confirm that the owning process and scheduler step have stopped, then resolve the failure and prepare a fresh directory.
 
+To inspect an existing preparation, including while its `run` command is still busy:
+
+```bash
+./hub prime-rl status /abs/PREP
+./hub prime-rl status /abs/PREP --json
+```
+
+Status needs no bindings, allocation, native installation or site access. It shows
+retained Hub acceptance, native completion, failure details and log locations.
+`prepared` means no execution markers were found; `incomplete` means acceptance is
+missing or inconsistent, and can include active workers. `failed` reports retained
+failure evidence and does not prove that workers stopped. `completed` requires a
+Hub result whose completion, input and receipt metadata still match their pins;
+it does not recheck model/data payloads, runtime proofs or scientific qualification.
+
+Current liveness always remains `unknown`. When retained records identify one
+unambiguous Slurm step, status prints a copyable `sacct` query to run on the
+original cluster. Inspect its exact step and restart history; an old receipt or
+accounting row is not a fresh observation of worker ownership. Missing or
+conflicting records leave the query unavailable. Status never runs that command,
+changes evidence, cancels workers or relaunches training. **Native RL resume is
+unavailable:** preserve a claimed PREP and confirm shutdown before planning a
+fresh preparation. SFT's separate `resume` command does not apply to RL.
+
 ## 3. Audit and evaluate (Hub checkout)
 
 ```bash

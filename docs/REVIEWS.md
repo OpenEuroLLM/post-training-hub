@@ -1,5 +1,13 @@
 # Independent reviews
 
+The [offline Prime-RL status review](reviews/prime-rl-status-20261222.json)
+records actual Opus 5.5 high and Gemini 4 Neon high review of the retained-evidence
+query and operator guide. All 315 focused CPU checks pass with 100% statement and
+branch coverage across the changed modules, including the shared Slurm writer
+under synthetic scheduler ports. Scheduler ambiguity and retained Hub acceptance
+remain separate; current liveness stays unknown. Full integrated qualification
+is a separate check, and this query adds no launch or native resume capability.
+
 The [optional SFT communication review](reviews/sft-communication-20261222.json)
 records native source reconstruction, immutable prepared inputs, single/multinode
 receipt contracts and collection-only recovery. Candidate `5907536` passed all

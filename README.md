@@ -41,7 +41,7 @@ assets, reserves allocations, or uploads outputs.
 - **Choose TRL or explore Megatron:** [SFT implementations](docs/SFT_IMPLEMENTATIONS.md)
 - **Full Stage 1 SFT recipe:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
 - **Native Prime-RL recipe (unqualified):** [Ordinary BF16 IFEval RL](models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md)
-- **Native Prime-RL CLI (`./hub prime-rl run` / `postrun`):** [Running native Prime-RL](docs/PRIME_RL_POSTRUN.md)
+- **Native Prime-RL CLI (`./hub prime-rl run` / `status` / `postrun`):** [Running native Prime-RL](docs/PRIME_RL_POSTRUN.md). Inspect an existing preparation with `./hub prime-rl status <prep-dir>`; this reads saved evidence without site access or relaunching workers.
 - **First time on a cluster:** [Cluster setup](docs/CLUSTER_SETUP.md)
 - **Offline CPU fixtures and tiny tests:** [CPU workflow](docs/CPU_WORKFLOW.md)
 - **PR and evidence workflow:** [Collaboration](docs/COLLABORATION.md)

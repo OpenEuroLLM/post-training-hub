@@ -108,6 +108,10 @@ def parser():
         epilog="For Slurm, supply --allocation JOB_ID. A claimed preparation is single-use; keep failed attempts and prepare a fresh directory to retry. Allocation refusals before claim leave PREP reusable. Leave training.timeout_seconds - training.native_timeout_seconds for source and parent hashing, final checkpoint/export hashing, and cleanup.")
     run.add_argument("path", type=Path, metavar="PREP", help="Fresh native preparation with its selected parent pinned")
     run.add_argument("--bindings", type=Path, required=True, help="Operator's runtime/site profile, including a training stage")
+    status = prime_actions.add_parser("status", help="Inspect retained run evidence without site access",
+        description="Read retained Hub/native results, logs and exact scheduler handles. Current liveness remains unknown; no scheduler commands run.",
+        epilog="No bindings or allocation needed. Status never resumes, relaunches, cancels or modifies a preparation.")
+    status.add_argument("path", type=Path, metavar="PREP", help="Existing native preparation printed by prepare/run")
     postrun = prime_actions.add_parser("postrun", help="Audit, reload and evaluate the explicitly selected final export",
         epilog="For Slurm, supply --allocation JOB_ID anywhere. Uses a completed prepared run or retained diagnostic attempt; never trains or resumes. Keep failed outputs and choose a fresh --output to retry.")
     postrun.add_argument("path", type=Path, metavar="ATTEMPT", help="Completed prepared run or retained diagnostic attempt")
@@ -119,6 +123,24 @@ def parser():
 
 
 def summary(result):
+    if result.get("kind") == "native_prime_status":
+        lines = [f"Prime-RL run: {result['status']}", f"Prepared run: {result['prepared']}",
+                 f"Hub acceptance: {result['hub_acceptance']} (retained metadata)",
+                 f"Native completion: {result['native_completion']}",
+                 "Current liveness: unknown (offline status)",
+                 f"Native shutdown recorded: {result['native_owned_processes_stopped_recorded']}",
+                 f"Process receipts (retained): {json.dumps(result['process_records'])}",
+                 f"Recorded terminal states: {result['terminal_states_recorded']}",
+                 f"Simulation: {json.dumps(result['simulation'])}; qualification: {result['qualification']}",
+                 f"Logs: {', '.join(result['logs'])}"]
+        if result.get("failure"):
+            lines.append(f"Recorded failure: {result['failure']}")
+        if result["scheduler"]["query_command"]:
+            lines.append("Read-only query on the original cluster: " + result["scheduler"]["query_command"])
+        else:
+            lines.append("Scheduler query: unavailable; inspect the retained submission/receipt records.")
+        lines.extend("Evidence note: " + note for note in result["notes"])
+        return "\n".join([*lines, "Next: " + result["next"]])
     if result.get("kind") == "native_communication_check":
         site = result.get("site", {})
         monitors = sorted({json.dumps({key: observation.get(key) for key in ("observation", "selected")}, sort_keys=True)
@@ -192,6 +214,10 @@ def main(argv=None):
                 from .prime_rl_run import run_prepared
                 result = run_prepared(args.workspace / args.path, bindings=args.workspace / args.bindings,
                                       allocation=args.allocation)
+            elif args.action == "status":
+                from .prime_rl_status import status_prepared
+                result = status_prepared(args.workspace / args.path)
+                result = {**result, "next": command_text(result["next"])}
             else:
                 from .prime_rl_postrun_entrypoint import run_native_postrun
                 result = run_native_postrun(args.workspace / args.path,
@@ -240,7 +266,9 @@ def main(argv=None):
         print(json.dumps({"ok": False, "error": exc.as_dict()}) if machine else str(exc))
         return 2
     except (OSError, ValueError, TypeError, KeyError) as exc:
-        hint = ("Retain failed outputs and inspect stage logs; use a fresh --output to retry. Run hub prime-rl postrun --help."
+        hint = ("Inspect the retained preparation and logs. Run hub prime-rl status --help; no evidence was changed."
+                if "prime-rl" in values and "status" in values else
+                "Retain failed outputs and inspect stage logs; use a fresh --output to retry. Run hub prime-rl postrun --help."
                 if "prime-rl" in values else
                 "Inspect retained logs with hub sft communication status CHECK; finish retries accounting and collection only."
                 if "communication" in values else "Inspect the retained attempt with hub sft status ATTEMPT.")
