@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "status": "accepted_independent_default_cpu_suite_evidence",
+  "date": "2026-12-22",
+  "implementation_commit": "a966adc2b4868c5d5b7469ef08db31a7b8e3b4f2",
+  "scope": "Complete default CPU suite and first-party core Python coverage at the exact implementation commit, including simulated integration fixtures.",
+  "execution": {
+    "command": "python -m pytest -q --cov=prelude_hub --cov-report=term-missing --cov-report=json:COVERAGE_JSON --cov-fail-under=100 --junitxml=JUNIT_XML",
+    "test_selection_overrides": false,
+    "exit_code": 0,
+    "passed": 5913,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "warnings": 6,
+    "duration_seconds": 4498.52
+  },
+  "coverage": {
+    "core_python_modules": 92,
+    "statements": 16489,
+    "covered_statements": 16489,
+    "branches": 5530,
+    "covered_branches": 5530,
+    "missing_lines": 0,
+    "missing_branches": 0,
+    "partial_branches": 0,
+    "percent": 100,
+    "excluded_lines": 11,
+    "custom_exclusions": false,
+    "exclusion_assessment": "Default coverage rules exclude five Protocol ellipsis method declarations and six adjacent blank lines in EvaluationAdapter, ExecutionBackend and TrainingAdapter. No implementation body is excluded."
+  },
+  "independent_audit": {
+    "checks": 127,
+    "tracked_files": 1500,
+    "source_before_after_exact_git_export": true,
+    "unique_junit_cases_join_raw_terminal_summary": true,
+    "raw_sqlite_integrity_verified": true,
+    "all_per_file_coverage_and_totals_regenerated_from_raw_arcs": true,
+    "original_evidence_unchanged": true,
+    "tests_rerun": false,
+    "independent_collect_only_rerun": false,
+    "report_sha256": "476f374274fb095ba2618615bcd4d74df8315768467eb691533523dc96ac53f3",
+    "delivery_sha256": "c3eb85b6d79b8a29c11b0b1be368217453e4f8f1af7e72d0f09b51c6b28d190d",
+    "auditor_sha256": "41d12f5f2d68b0d7d6a25e0b386115f9244ddfb9942a5ce1a56321eb86f824b0"
+  },
+  "retained_evidence_sha256": {
+    "source_before": "433176b772da70514b65bfe2a7b849b4bfde51f08a51044f74143bd6a835ee9a",
+    "source_after": "433176b772da70514b65bfe2a7b849b4bfde51f08a51044f74143bd6a835ee9a",
+    "coverage_json": "18226500cc61c831eadb28151315b1bda9612385e12237fe77ac9e5e24462176",
+    "raw_coverage_sqlite": "dd2b467904518b07c64b02babfcd70372aa2c8a3969ca26b41e22f14503e5bb9",
+    "junit_xml": "51e7472821a5ade52d47b6089e10e88118b5b230a144a3746d65a1d818b125ae",
+    "pytest_log": "f8991c22d2007d0cdcd601b3d1d0475597f404c6201c07cedd743f2eafc30b0b",
+    "process_exit": "a6caa2acfba6e2a8bcb1d4557b6d3d10a533f79143cdc5cf39a6c9a2bb3fb84f"
+  },
+  "limits": [
+    "The observed default invocation and unique retained JUnit cases establish the suite population; the independent audit did not rerun pytest or collection.",
+    "This report does not qualify later commits, including the runtime-profile helper successor.",
+    "Native domain runtime, connected GPU/site execution, numerical behavior, recovery, performance and release eligibility remain separate."
+  ]
+}

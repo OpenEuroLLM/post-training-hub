@@ -7,6 +7,14 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 
 ## Delivery focus, 22 December
 
+The [complete default CPU suite at `a966adc`](reviews/hub-full-cpu-a966adc-20261222.json)
+passed all 5,913 tests with 100% statement and branch coverage of the 92
+first-party core modules (16,489 statements and 5,530 branches). Independent
+audit matched all 1,500 tracked files before and after execution to the exact
+Git export and regenerated the full coverage report from retained raw arcs.
+This qualifies that commit's CPU implementation only; later commits and
+native/GPU execution, numerical results, recovery and release remain separate.
+
 Jonathan's current priority is a reusable real Prelude SFT v3 → RL run on both
 sites, with repeatable validation when the environment changes. Optional evaluator
 and sandbox expansion is deferred. Existing bounded TRL and BF16 Prime-RL passes
