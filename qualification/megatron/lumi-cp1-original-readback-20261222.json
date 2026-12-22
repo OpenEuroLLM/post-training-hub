@@ -1,0 +1,49 @@
+{
+  "actual_steps": [
+    "24638853.136",
+    "24638853.137"
+  ],
+  "collected_members": 119,
+  "cp4_admitted": false,
+  "date": "2026-12-22",
+  "evidence_manifest": {
+    "bytes": 22274,
+    "sha256": "6da37d0beaa084d63e0f10e9e92a46a83a2c595308a93fbdb29a8e827bddac8f"
+  },
+  "execution_simulation": false,
+  "independent_checks": 1917,
+  "independent_review": {
+    "bytes": 4763,
+    "sha256": "ee47d14adcfddba2b06415b13824aca88c6e9a1f75c079ebf02252548a780d3d"
+  },
+  "input_lineage_simulation": null,
+  "kind": "original_cp1_serialized_finite_readback",
+  "limits": [
+    "399 repeated serialized tensor hashes/bits, complete repeated configuration and sidecars agree; 335 parent weights changed and 1,197 finiteness observations pass.",
+    "The original CP1 objective/dispatch readers remain failed. This readback neither repairs those failures nor qualifies the fresh v2 CP1 checkpoint.",
+    "No model forward/gradient/trajectory, optimizer/RNG resume, selected monitor, mapped-library, performance or release qualification."
+  ],
+  "metrics": {
+    "changed_from_parent": 335,
+    "finite_checks": 1197,
+    "first_exports": 1,
+    "iteration": 3,
+    "physical_vocabulary": 262145,
+    "repeat_exports": 1,
+    "repeated_exact": 399,
+    "saved_config_checks_per_export": 117,
+    "tensor_keys": 399,
+    "unchanged_from_parent": 64
+  },
+  "native_runtime": {
+    "cuda": null,
+    "device": "AMD Instinct MI250X",
+    "hip": "6.4.43484-123eb5128",
+    "torch": "2.9.1+rocm6.4"
+  },
+  "original_cp1_objective_and_dispatch_accepted": false,
+  "schema_version": 1,
+  "status": "accepted_for_serialized_weights_only",
+  "tensor_payloads": "retained onsite; authenticated native-verifier observations independently audited",
+  "v2_successor_cp1_accepted": false
+}

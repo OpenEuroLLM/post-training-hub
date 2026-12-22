@@ -5,6 +5,23 @@ completion. **Updated 2026-12-22; tested commits are identified below.** Complet
 chronological history, superseded baselines, and earlier audit ledgers are
 preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HISTORY_20261220.md).
 
+## Delivery focus, 22 December
+
+Jonathan's current priority is a reusable real Prelude SFT v3 → RL run on both
+sites, with repeatable validation when the environment changes. Optional evaluator
+and sandbox expansion is deferred. Existing bounded TRL and BF16 Prime-RL passes
+on both clusters establish useful building blocks; they do not establish the
+full historical campaign.
+
+Full SFT v3 includes Stage 1, three independent cooldown arms and the 55/25/20
+merge. The current scale candidate is a Stage 1 derivative: full corpus bindings,
+historical FinePDFs supervision and conditioning differences remain explicit.
+Final historical RL Run 3d continues Run 2 global step 300; its nine-arm reward
+mix, judge, multiple rollout endpoints, NCCL transfer and resume exceed the
+current ordinary seven-update IFEval launch scope. These are concrete replay
+limits, not evidence that the bounded runs failed. Native implementations own
+the missing execution capabilities; the Hub retains recipes and their evidence.
+
 ## Execution status
 
 **Jonathan explicitly resumed LUMI on 20 December 2026.** The root agent owns
@@ -88,6 +105,10 @@ this snapshot is not a live scheduler observation.
   source-identity error. The retained attention and arithmetic observations do
   not supersede those failures. A corrected diagnostic must pass a fresh run
   before the context-parallel comparison; export verification is separate.
+  The original checkpoint's [separate repeated readback](../qualification/megatron/lumi-cp1-original-readback-20261222.json)
+  passes: all 399 exported tensors agree, 335 changed from the parent, and
+  1,197 finiteness observations pass. This does not qualify the corrected
+  diagnostic's new checkpoint or repair the original observation failure.
 
 - **LiveCodeBench across CPU and GPU hosts (22 December):** the
   [native portable-stage implementation](reviews/lcb-native-stages-20261222.json)

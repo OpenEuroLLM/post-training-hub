@@ -1,5 +1,20 @@
 # North star
 
+**22 December delivery focus:** enable another researcher to repeat the Prelude
+SFT v3 and RL workflow on LUMI or TensorWave, with TRL as the current SFT path
+and the Prelude Megatron fork as an explicit alternative. Finish this path before
+expanding optional evaluation or tooling. Judge delivery by three outcomes:
+reliable, predictable and reproducible execution; an approachable researcher
+workflow; and rapid independent experiments with comparable results.
+
+The acceptance exercise is to choose a pinned recipe and site, validate the
+affected framework/model/environment combination, train, recover an interrupted
+run, audit its export, continue into RL, and compare retained results. Historical
+recipes, corrected repeats and short engineering checks must remain distinct.
+Reuse valid evidence within its tested scope and rerun the affected checks when
+inputs, runtime or parallelism change. Keep the normal launch and recovery path
+short; detailed receipts support that path without becoming the user's workflow.
+
 **Live execution status, 20 December 2026: Jonathan explicitly resumed LUMI.**
 The root agent coordinates site access and owns bounded allocations;
 local implementation and review agents continue their assigned local work.
