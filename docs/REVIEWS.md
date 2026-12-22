@@ -350,3 +350,10 @@ GPU qualification remains open.
   Native preparation/decoding and retained CPU journals pass independent checks;
   the five-update recipe was not executed. GPU, numerical, site and resume
   qualification remain separate.
+
+- 22 December: actual native Opus 5.5 high and Hub Gemini 4 Neon high accept the
+  [NCCL services recipe pin](reviews/prime-rl-nccl-services-recipe-20261222.json).
+  All six patches reconstruct its exact native tree; 174 native configuration
+  tests and the actual native-to-Hub preparation checks pass. Runtime source is
+  unchanged. Three hosts reserve four devices each for a 4/2/1 role layout;
+  five updates are authored, with model fit and GPU behavior still unqualified.

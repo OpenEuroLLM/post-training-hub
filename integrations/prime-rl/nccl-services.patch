@@ -1,0 +1,525 @@
+diff --git a/configs/prelude/run3-services/README.md b/configs/prelude/run3-services/README.md
+index 139bef56..93e407e5 100644
+--- a/configs/prelude/run3-services/README.md
++++ b/configs/prelude/run3-services/README.md
+@@ -9,6 +9,7 @@ nodes, download data or qualify a new model/runtime/layout.
+ | --- | --- | --- |
+ | `bounded-test/` | Service/runtime test, not a learning result | 3 hosts with 2 assigned GPUs each: 2 trainer ranks, 2 policies on one host, one TP1/DP1 judge. Two updates, context 2048, batch 16/group 4; English math and thinking judge arms only. |
+ | `nccl-policy-test/` | NCCL transport qualification input | 3 hosts with one assigned GPU each: one trainer rank and two TP1/DP1 policies. Five updates, context 2048, batch 16/group 4, reverse-text environment; no judge. |
++| `nccl-services-test/` | NCCL services/runtime qualification input | 3 hosts with 4 assigned GPUs each: 4 trainer ranks, 2 policies on one host, one TP1/DP1 judge. Five updates, context 2048, batch 16/group 4; English math and thinking judge arms. |
+ | `full-fresh-filesystem/` | Proposed full reward-mix experiment, not a historical replay | 6 hosts with 8 assigned GPUs each: 8 trainer ranks, 32 policies on 4 hosts, one TP1/DP8 judge. Run 3d's 150 updates, context 32768, batch 1024/group 8 and nine reward arms. |
+ 
+ The full example explicitly replaces historical NCCL with filesystem
+@@ -25,8 +26,30 @@ per policy engine, and the authored trainer/orchestrator rendezvous and exact
+ policy count. `nccl-policy-test` is a new transport experiment, not Run 3d's
+ reward recipe or recovered optimizer state. Resume remains unsupported here.
+ Passing CPU preparation does not establish GPU transfer support, 32K fit or
+-numerical parity. Qualify the policy-only NCCL case before adding the judge or
+-extending the replica count.
++numerical parity. The two NCCL examples are separate qualification inputs:
++the policy-only example uses a model that fits one trainer device, while the
++Prelude9B services candidate intentionally combines four-way trainer sharding
++and the judge. Success on the smaller model does not qualify Prelude9B services.
++
++`nccl-services-test` provides the four-rank ordinary AdamW trainer layout for
++the bounded Prelude9B services candidate. It retains BF16 compute, FP32 optimizer
++and reduction defaults, activation checkpointing and no CPU optimizer offload.
++The one-rank transport example is for models that fit that smaller trainer; it
++is not a Prelude9B full-training memory recommendation. Four ranks provide the
++intended sharding layout, while actual model memory fit, transfer and arithmetic
++still require the selected GPU/runtime qualification. `PROVENANCE.json` beside
++the new recipe records its exact changes from `bounded-test`.
++
++The current prepared deployment requires distinct physical trainer, policy and
++judge hosts, with one Slurm task per host and the same assigned device count.
++For `nccl-services-test`, the trainer uses four devices, the policy host uses two
++isolated one-device engines, and the judge uses one device. Its three hosts
++therefore reserve twelve devices and use seven for GPU roles. A larger allocation
++can provide a step selecting exactly three of its allocated hosts and assigning
++four devices on each. The current launcher cannot put trainer
++and policy roles on one eight-device host through disjoint GPU bindings; a
++trainer/policy layout needs at least two hosts, and adding the judge needs three.
++This is the present launcher capability, not an NCCL or hardware restriction.
+ 
+ The five-update NCCL horizon leaves the ordinary dispatch gate closed after
+ batch two until policy v1 arrives; the final-batch exception does not apply yet.
+diff --git a/configs/prelude/run3-services/nccl-services-test/PROVENANCE.json b/configs/prelude/run3-services/nccl-services-test/PROVENANCE.json
+new file mode 100644
+index 00000000..c1803a28
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/PROVENANCE.json
+@@ -0,0 +1,38 @@
++{
++  "schema_version": 1,
++  "purpose": "New native NCCL bounded services experiment",
++  "derived_from": "configs/prelude/run3-services/bounded-test",
++  "parent_selection": "Explicit POLICY_MODEL binding; no automatic historical ancestry or optimizer recovery",
++  "simulation": null,
++  "historical_replay": false,
++  "gpu_execution_qualified": false,
++  "numerical_qualification": "unassessed",
++  "recipe": {
++    "updates": 5,
++    "trainer_ranks": 4,
++    "policy_replicas": 2,
++    "policy_tp": 1,
++    "policy_dp": 1,
++    "judge_tp": 1,
++    "judge_dp": 1,
++    "environment_arms": [
++      "english-math",
++      "judge-eu31-think"
++    ],
++    "role_hosts": 3,
++    "assigned_gpus_per_host": 4
++  },
++  "explicit_changes": [
++    "Four assigned GPUs on each of three hosts instead of two, preserving the distinct trainer/policy/judge host layout",
++    "Four trainer ranks instead of two; matched orchestrator worker count",
++    "Five updates instead of two, retaining the original batch/group/context settings",
++    "Matching explicit unquantized NCCL transport instead of filesystem policy weights",
++    "Omit unconsumed inference launcher GPU/router/backend declarations; retain its standalone single_node server entrypoint",
++    "New experiment name and explicit trainer-zero rendezvous binding"
++  ],
++  "placement_limits": [
++    "One task per distinct physical host; trainer/policy/judge roles cannot share a host",
++    "Homogeneous four-device reservation; trainer uses four, policy host uses two, judge uses one",
++    "Ordinary AdamW has no CPU offload; actual model memory fit remains a runtime qualification"
++  ]
++}
+diff --git a/configs/prelude/run3-services/nccl-services-test/bindings.example.json b/configs/prelude/run3-services/nccl-services-test/bindings.example.json
+new file mode 100644
+index 00000000..87da1696
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/bindings.example.json
+@@ -0,0 +1,19 @@
++{
++  "DATA_EU_THINK": "REPLACE_DATA_EU_THINK",
++  "DATA_MATH_EN": "REPLACE_DATA_MATH_EN",
++  "EXCLUDE_TASKS_PATH": "REPLACE_EXCLUDE_TASKS_PATH",
++  "FASTTEXT_LID_PATH": "REPLACE_FASTTEXT_LID_PATH",
++  "GLOO_SOCKET_IFNAME": "REPLACE_GLOO_SOCKET_IFNAME",
++  "JUDGE_MODEL": "REPLACE_JUDGE_MODEL",
++  "JUDGE_URL": "REPLACE_JUDGE_URL",
++  "NATIVE_INTERFACE_SHA256": "REPLACE_NATIVE_INTERFACE_SHA256",
++  "NATIVE_PROVIDER_SHA256": "REPLACE_NATIVE_PROVIDER_SHA256",
++  "NATIVE_SAMPLER_RUNTIME_SHA256": "REPLACE_NATIVE_SAMPLER_RUNTIME_SHA256",
++  "NATIVE_TRAINER_RUNTIME_SHA256": "REPLACE_NATIVE_TRAINER_RUNTIME_SHA256",
++  "NCCL_SOCKET_IFNAME": "REPLACE_NCCL_SOCKET_IFNAME",
++  "NLTK_DATA": "REPLACE_NLTK_DATA",
++  "POLICY_MODEL": "REPLACE_POLICY_MODEL",
++  "ROLLOUT_URL_01": "REPLACE_ROLLOUT_URL_01",
++  "ROLLOUT_URL_02": "REPLACE_ROLLOUT_URL_02",
++  "TRAINER_ZERO_HOST": "REPLACE_TRAINER_ZERO_HOST"
++}
+diff --git a/configs/prelude/run3-services/nccl-services-test/deployment.toml b/configs/prelude/run3-services/nccl-services-test/deployment.toml
+new file mode 100644
+index 00000000..4c9c96d2
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/deployment.toml
+@@ -0,0 +1,8 @@
++# Five-update NCCL services experiment; see ../README.md.
++type = "multi_node"
++num_train_nodes = 1
++gpus_per_node = 4
++num_infer_nodes = 1
++num_infer_replicas = 2
++policy_replicas_per_node = 2
++orchestrator_on_inference = true
+diff --git a/configs/prelude/run3-services/nccl-services-test/inference.toml b/configs/prelude/run3-services/nccl-services-test/inference.toml
+new file mode 100644
+index 00000000..a141fc9e
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/inference.toml
+@@ -0,0 +1,84 @@
++# Five-update NCCL services experiment; see ../README.md.
++enable_lora = false
++max_loras = 8
++max_cpu_loras = 100
++enable_prefix_caching = false
++gpu_memory_utilization = 0.8
++api_server_count = 1
++data_parallel_rpc_port = 13361
++seed = 0
++enable_expert_parallel = false
++all2all_backend = "allgather_reducescatter"
++enable_eplb = false
++enable_dbo = false
++use_deep_gemm = false
++weight_update_consistency = "request_drain"
++request_drain_timeout_s = 300.0
++use_pd_kv_transfer = false
++enable_return_routed_experts = false
++enable_fp32_lm_head = true
++enable_fp32_router_logits = true
++enable_hf_qwen3_rms_norm = false
++preserve_hf_qwen3_ops = true
++dry_run = false
++
++[server]
++host = "0.0.0.0"
++port = 8000
++liveness_timeout_seconds = 30.0
++
++[model]
++name = "${POLICY_MODEL}"
++trust_remote_code = false
++dtype = "bfloat16"
++max_model_len = 2048
++enforce_eager = true
++tool_call_parser = "None"
++reasoning_parser = "None"
++
++[parallel]
++tp = 1
++dp = 1
++
++[log]
++level = "debug"
++vf_level = "info"
++json_logging = false
++log_data = false
++interval = 10.0
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
++
++[weight_broadcast]
++type = "nccl"
++
++[native_bf16]
++provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
++interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
++trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
++sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
++blas_preference = "cublas"
++sampler_linear = "torch"
++
++[vllm_extra]
++model_impl = "transformers"
++attention_backend = "TRITON_ATTN"
++enable_chunked_prefill = false
++logprobs_mode = "raw_logprobs"
++generation_config = "vllm"
++
++[vllm_extra.override_generation_config]
++eos_token_id = [
++    4,
++]
++
++[deployment]
++# Standalone policy server; the separate deployment.toml assigns devices.
++type = "single_node"
+diff --git a/configs/prelude/run3-services/nccl-services-test/judge.toml b/configs/prelude/run3-services/nccl-services-test/judge.toml
+new file mode 100644
+index 00000000..8001de60
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/judge.toml
+@@ -0,0 +1,16 @@
++# Five-update NCCL services experiment; see ../README.md.
++api_server_count = 1
++gpu_memory_utilization = 0.85
++
++[model]
++dtype = "bfloat16"
++name = "${JUDGE_MODEL}"
++max_model_len = 4096
++
++[server]
++host = "0.0.0.0"
++port = 8100
++
++[parallel]
++tp = 1
++dp = 1
+diff --git a/configs/prelude/run3-services/nccl-services-test/orchestrator.toml b/configs/prelude/run3-services/nccl-services-test/orchestrator.toml
+new file mode 100644
+index 00000000..87b54073
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/orchestrator.toml
+@@ -0,0 +1,125 @@
++# Five-update NCCL services experiment; see ../README.md.
++batch_size = 16
++group_size = 4
++max_steps = 5
++max_off_policy_steps = 1
++seq_len = 2048
++oversampling_factor = 2.0
++seed = 301
++exclude_tasks_path = "${EXCLUDE_TASKS_PATH}"
++pre_batch_filters = [
++    { type = "gibberish", enforce = false },
++    { type = "repetition", enforce = false },
++    { type = "zero_advantage", enforce = true },
++]
++num_train_workers = 4
++
++[sample_mixer]
++enabled = true
++inflight_headroom = 1.25
++batch_slack = 0.0
++
++[algo]
++type = "grpo"
++
++[algo.length_penalty]
++type = "linear"
++num_output_tokens_weight = 0.05
++num_input_tokens_weight = 0.0
++num_turns_weight = 0.0
++think_end_token_id = 17
++
++[algo.think_format_penalty]
++mode = "think"
++think_start_token_id = 18
++think_end_token_id = 17
++eos_token_ids = [
++    4,
++]
++prefill_think = false
++require_non_empty_answer = true
++zero_reward_on_violation = true
++
++[model]
++name = "${POLICY_MODEL}"
++
++[model.client]
++request_drain_replicas = 2
++dp_rank_count = 1
++base_url = [
++    "${ROLLOUT_URL_01}",
++    "${ROLLOUT_URL_02}",
++]
++weight_update_consistency = "request_drain"
++request_drain_timeout_s = 300.0
++
++[wandb]
++project = "prelude-9b-rl"
++name = "run3-nccl-services-test"
++offline = true
++
++[wandb.log_extras]
++samples = false
++
++[train.sampling]
++temperature = 1.0
++max_completion_tokens = 768
++
++[[train.env]]
++id = "math-env"
++name = "english-math"
++ratio = 0.5
++
++[train.env.args]
++dataset_name = "${DATA_MATH_EN}"
++dataset_subset = "default"
++question_key = "problem"
++answer_key = "answer"
++math_verify_max_workers = 64
++math_verify_timeout = 60
++
++[[train.env]]
++id = "rubric-judge-env"
++name = "judge-eu31-think"
++ratio = 0.5
++
++[train.env.args]
++custom_rm = true
++judge_model_path = "${JUDGE_MODEL}"
++rm_server_url = "${JUDGE_URL}"
++judge_prompt_style = "legacy"
++max_judge_tokens = 256
++dataset_path = "${DATA_EU_THINK}"
++use_finnish = false
++system_prompt = ""
++language_reward_weight = 0.3
++language_reward_scope = "answer"
++
++[renderer]
++name = "default"
++reasoning_parser = "think"
++tool_parser = "qwen3"
++enable_thinking = true
++
++[ckpt]
++interval = 10
++keep_last = 3
++resume_step = "None"
++wait_for_weights_timeout = 1800
++
++[weight_broadcast]
++type = "nccl"
++host = "${TRAINER_ZERO_HOST}"
++port = 29501
++inference_world_size = 2
++timeout = 1200
++quantize_in_weight_transfer = false
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+diff --git a/configs/prelude/run3-services/nccl-services-test/trainer.toml b/configs/prelude/run3-services/nccl-services-test/trainer.toml
+new file mode 100644
+index 00000000..e0012338
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/trainer.toml
+@@ -0,0 +1,69 @@
++# Five-update NCCL services experiment; see ../README.md.
++max_steps = 5
++matmul_precision = "highest"
++enable_token_export = true
++
++[model]
++name = "${POLICY_MODEL}"
++seq_len = 2048
++optim_cpu_offload = false
++compile = "None"
++impl = "hf"
++attn = "flash_attention_2"
++ep = 1
++
++[model.ac]
++freq = 1
++
++[wandb]
++project = "prelude-9b-rl"
++name = "run3-nccl-services-test"
++offline = true
++
++[ckpt]
++interval = 10
++keep_last = 3
++keep_interval = 50
++weights_only = false
++resume_step = "None"
++
++[loss]
++type = "default"
++kl_tau = 0.003
++dppo_mask_low = 0.2
++dppo_mask_high = 0.2
++adv_tau = 1.0
++
++[optim]
++lr = 4e-07
++max_norm = 0.5
++
++[scheduler]
++type = "cosine"
++warmup_steps = 0
++min_lr = 1.5e-07
++
++[weight_broadcast]
++type = "nccl"
++host = "${TRAINER_ZERO_HOST}"
++port = 29501
++inference_world_size = 2
++timeout = 1200
++quantize_in_weight_transfer = false
++
++[native_bf16]
++provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
++interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
++trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
++sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
++blas_preference = "cublas"
++sampler_linear = "torch"
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index 9c3d9302..8e742351 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -459,5 +459,15 @@ and sampler profiles, an unquantized trainer/orchestrator transfer contract and
+ client transport from `orchestrator.weight_broadcast`; do not add a second knob.
+ Bind the same trainer-zero host and port in both components. Each TP1 engine
+ sees one GPU at local device zero and owns receiver rank `replica_index + 1`.
+-Start with `run3-services/nccl-policy-test` before adding the judge or scaling.
++Use `run3-services/nccl-policy-test` for a model that fits one trainer device.
++`run3-services/nccl-services-test` authors four trainer ranks, two isolated
++policy engines and a TP1/DP1 judge with five updates for the bounded Prelude9B
++candidate. It needs three distinct hosts assigned four devices each; unused
++devices on the policy/judge hosts do not become trainer devices. The present
++launcher rejects colocating trainer, policy and judge roles on the same host,
++even when explicit disjoint devices would fit. Policy replicas may share their
++policy host. These are separate qualification inputs: the services candidate
++intentionally combines four-way trainer sharding and the judge, and success on
++the small policy-only model does not qualify it. Preparation does not establish
++full-model memory fit.
+ CPU preparation and stream tests do not qualify an actual GPU runtime.
+diff --git a/tests/unit/test_component_plan.py b/tests/unit/test_component_plan.py
+index 547b4187..d8f4e854 100644
+--- a/tests/unit/test_component_plan.py
++++ b/tests/unit/test_component_plan.py
+@@ -194,12 +194,21 @@ def test_prepared_nccl_requires_explicit_matched_transport_and_native_profile(na
+         assert effective["trainer"]["model"]["reduce_dtype"] == "float32"
+ 
+ 
+-def test_actual_nccl_example_prepares_two_receivers_without_a_judge(tmp_path):
+-    example = Path(__file__).parents[2] / "configs/prelude/run3-services/nccl-policy-test"
++@pytest.mark.parametrize("example_name,trainer_ranks", [("nccl-policy-test", 1), ("nccl-services-test", 4)])
++def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trainer_ranks):
++    example = Path(__file__).parents[2] / "configs/prelude/run3-services" / example_name
+     bindings = json.loads((example / "bindings.example.json").read_text())
+     for key in bindings:
+         if key.endswith("_SHA256"):
+             bindings[key] = "a" * 64
++    bindings.update(POLICY_MODEL="/models/policy", TRAINER_ZERO_HOST="trainer")
++    if trainer_ranks == 4:
++        bindings.update(
++            JUDGE_MODEL="/models/judge",
++            JUDGE_URL="http://judge:8100",
++            ROLLOUT_URL_01="http://policy:8000/v1",
++            ROLLOUT_URL_02="http://policy:8001/v1",
++        )
+     paths = tmp_path / "paths.json"
+     paths.write_text(json.dumps(bindings))
+     output = tmp_path / "prepared"
+@@ -207,11 +216,28 @@ def test_actual_nccl_example_prepares_two_receivers_without_a_judge(tmp_path):
+         **{name: example / (name + ".toml") for name in ("trainer", "orchestrator", "inference", "deployment")},
+         bindings=paths,
+         output=output,
++        **({"judge": example / "judge.toml"} if trainer_ranks == 4 else {}),
+     )
+     plan = report["plan"]
+     assert plan["nccl"]["inference_world_size"] == 2
+-    assert plan["max_steps"] == 5 and "judge" not in plan
++    assert plan["max_steps"] == 5 and ("judge" in plan) == (trainer_ranks == 4)
++    assert plan["trainer_world_size"] == plan["gpus_per_node"] == trainer_ranks
++    assert plan["nodes"] == 3
+     assert len(plan["policies"]) == 2
++    files = {name: (output / name).read_bytes() for name in report["files"]}
++    assert decode_plan(report, files, output, expected_producer=producer_context()) == plan
++    if trainer_ranks == 4:
++        assert plan["tasks"][0]["trainer_ranks"] == [0, 1, 2, 3]
++        assert [policy["task"] for policy in plan["policies"]] == [1, 1]
++        assert [policy["gpu"] for policy in plan["policies"]] == [0, 1]
++        assert [policy["port"] for policy in plan["policies"]] == [8000, 8001]
++        assert plan["judge"]["task"] == 2 and plan["judge"]["gpus"] == 1
++        effective = tomllib.loads(files["trainer.effective.toml"].decode())
++        assert effective["model"]["optimization_dtype"] == effective["model"]["reduce_dtype"] == "float32"
++        assert effective["model"]["optim_cpu_offload"] is False
++        assert effective["model"]["compute_dtype"] == "bfloat16"
++        assert effective["model"]["ac"]["freq"] == 1
++        assert effective["optim"]["type"] == "adamw"
+     assert json.loads((example / "PROVENANCE.json").read_text())["simulation"] is None
+ 
+ 

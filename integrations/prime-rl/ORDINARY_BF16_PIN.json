@@ -38,6 +38,13 @@
       "native_tree": "14d7445b6edf355c1df315e1eea7cacb1c0573f5",
       "sha256": "cc8229c557dc7744c22b29a25d927ff1c08dc34c6c16f8340fb5a9579c7d6637",
       "bytes": 204858
+    },
+    "nccl-services.patch": {
+      "base_commit": "7826ca86c87c061d905d1fd9f9c7fa942d79e81c",
+      "native_commit": "f8f614c668e41f7ea27578d725a01bf8a2524afc",
+      "native_tree": "5443d6c96a094d300b3a27e5ac2df8701ad19da2",
+      "sha256": "49481fcd563dcec665523473e622b31096e553e58b0be5e41e5a455dd56f3114",
+      "bytes": 19609
     }
   },
   "submodules": {
@@ -74,5 +81,9 @@
   "nccl_scope": {
     "review": "../../docs/reviews/prime-rl-nccl-handoff-20261222.json",
     "qualification": "Schema-2 source support and CPU metadata/protocol checks only. No GPU, numerical, site, resume, historical optimizer recovery or combined-route NCCL qualification. Filesystem execution pins retain their original scope."
+  },
+  "nccl_services_recipe_scope": {
+    "review": "../../docs/reviews/prime-rl-nccl-services-recipe-20261222.json",
+    "qualification": "Recipe/configuration CPU checks only; runtime source unchanged. Three distinct hosts assigned four devices each: four trainer ranks, two isolated policy receivers on one host, one TP1/DP1 judge. Five updates; no actual model fit, GPU, numerical, site or recovery qualification."
   }
 }

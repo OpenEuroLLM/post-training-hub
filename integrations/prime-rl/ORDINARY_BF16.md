@@ -87,6 +87,26 @@ completion records cannot add lineage assertions absent from the prepared
 parent record. CPU protocol fixtures do not establish a completed native
 training run.
 
+For the separate **NCCL services recipe**, apply `nccl-services.patch` after
+`nccl.patch`. This adds configuration and documentation; runtime code is unchanged:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/nccl-services.patch"
+test "$(git write-tree)" = 5443d6c96a094d300b3a27e5ac2df8701ad19da2
+```
+
+The native `configs/prelude/run3-services/nccl-services-test/` example authors
+five updates with four trainer ranks, two isolated policy receivers on one host,
+and a TP1/DP1 judge on another host. The current launcher requires three distinct
+physical hosts assigned four GPUs each: twelve reserved, seven used (4/2/1).
+Trainer and policy roles cannot share a host in this launcher. The observed step
+must select exactly those three hosts with four assigned devices each.
+The [recipe review](../../docs/reviews/prime-rl-nccl-services-recipe-20261222.json)
+records CPU preparation, decoding and placement checks. Actual Prelude 9B memory
+fit, co-hosted receiver transport, judge capacity and numerical behavior still
+require runtime qualification. The policy-only and services examples are separate
+qualification inputs; small-model success does not qualify Prelude 9B services.
+
 Initialize the pinned native dependencies, including their version tags:
 
 ```bash

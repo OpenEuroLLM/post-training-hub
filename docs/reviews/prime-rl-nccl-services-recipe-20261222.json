@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "kind": "native_nccl_services_recipe_pin",
+  "decision": "accepted_for_local_cpu_configuration_integration",
+  "native_commit": "f8f614c668e41f7ea27578d725a01bf8a2524afc",
+  "native_tree": "5443d6c96a094d300b3a27e5ac2df8701ad19da2",
+  "base": "7826ca86c87c061d905d1fd9f9c7fa942d79e81c",
+  "patch": {
+    "sha256": "49481fcd563dcec665523473e622b31096e553e58b0be5e41e5a455dd56f3114",
+    "bytes": 19609
+  },
+  "runtime_source_changes": false,
+  "recipe": "configs/prelude/run3-services/nccl-services-test",
+  "layout": {
+    "physical_hosts": 3,
+    "assigned_devices_per_host": 4,
+    "reserved_devices": 12,
+    "used_devices": 7,
+    "trainer_ranks": 4,
+    "policy_receivers_on_one_host": 2,
+    "judge_tp": 1,
+    "judge_dp": 1,
+    "updates": 5
+  },
+  "scope": {
+    "cpu_preparation_and_placement": true,
+    "execution_started": false,
+    "gpu": false,
+    "numerical": false,
+    "memory_fit": false,
+    "site": false,
+    "recovery": false,
+    "lineage_simulation": null
+  },
+  "validation": {
+    "native_regression": {
+      "result": "174 passed on frozen native source",
+      "log": {
+        "sha256": "a0dd7ee165c5d5608eac37c8848449c324e1dc2eba1b8615b13eada15381b1f2",
+        "bytes": 1011
+      }
+    },
+    "native_preparation": {
+      "sha256": "fab40600a39ec8cf3913f32719469c502745958b364c6bd03c1b556a39290c99",
+      "bytes": 4283
+    },
+    "hub_configurations": {
+      "result": "Actual native pin-parent preparation accepted by unchanged Hub configuration consumer; all seven component configurations retained.",
+      "receipt": {
+        "sha256": "2c6cc87fd0ed675aa7222ccb1bbcc077491e9b80346de8ae5b8459feb051da0a",
+        "bytes": 654
+      }
+    },
+    "six_patch_reconstruction": {
+      "sha256": "64d846afe38bfe39f167223fdb17da2b86999a7a276006bd816f56f7100461b5",
+      "bytes": 1381
+    },
+    "reviewed_source_and_provenance_checks": {
+      "sha256": "0efcfd7284bc67d0ddef9b5004097f6823cba483696a9f9dd18b9921dc60955d",
+      "bytes": 1171
+    }
+  },
+  "actual_correctness_review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "decision": "ACCEPT",
+    "review": {
+      "sha256": "a50ca4f62da06cd0ef0ff225f17d9e9c01ad0debb4070011e1534c7e54bf1175",
+      "bytes": 4783
+    },
+    "receipt": {
+      "sha256": "5da39b552a9bad97b8bbf7e2694b7271feb7d78449e39735fde0881e375acd1c",
+      "bytes": 4165
+    },
+    "prior_review": {
+      "sha256": "906cb0e175064a020ecf5d1ffa8f0a9f7d4622eaba5f594859eb8352d67767ec",
+      "bytes": 7316
+    },
+    "prior_receipt": {
+      "sha256": "5cb686a216f8bed5b5f7b4ac586cb1a07e9ed873255b2a0b045d2640a794e3c8",
+      "bytes": 4134
+    }
+  },
+  "dispositions": [
+    "Native prior review corrections: explicitly record homogeneous four-device reservation and remove a small-model-before-Prelude ordering requirement. Both resolved in final accepted source.",
+    "Final review imports confirmed by 174 passing tests. Independent comparison confirms native_bf16 and network interface bindings already existed in bounded-test, so no omitted provenance delta.",
+    "Sharding defaults and shared DP1 RPC port remain explicit runtime qualification considerations; world-size/configuration checks do not establish memory fit or co-hosted NCCL operation.",
+    "Hub guide phrases three-host selection as a requirement on the observed step, not as a newly tested allocation capability."
+  ],
+  "limits": [
+    "Current schema-2 launcher forbids trainer-policy physical-host colocation.",
+    "Actual Prelude 9B fit, two co-hosted NCCL receivers, judge capacity and numerical parity require runtime qualification.",
+    "Policy-only and services examples are separate qualification inputs; small-model success does not qualify Prelude 9B services.",
+    "No runtime recovery source or unpublished recovery changes are included."
+  ],
+  "actual_accessibility_review": {
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "decision": "ACCEPT",
+    "review": {
+      "sha256": "6d2b88ce91c71a99bd16461e682fd0686a17b7f0c7de9e1eeac6bda95a3d6ac1",
+      "bytes": 3348
+    },
+    "receipt": {
+      "sha256": "e57bc1a4b70a38ec99d92b25af63755010ad925883d7d3b41755ab5dca0edc64",
+      "bytes": 1167
+    },
+    "request": {
+      "sha256": "c9889524fff1a52216d9d8d7ba441fe2cccaef310d6449b4ff9c75acd84fdbb2",
+      "bytes": 30537
+    },
+    "response": {
+      "sha256": "32838d8b682ddded5443448b0c93ea35d75cb16662dcf38854f384c37064ec17",
+      "bytes": 7955
+    }
+  }
+}
