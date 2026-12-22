@@ -4,7 +4,7 @@ from copy import deepcopy
 from urllib.parse import urlsplit
 
 from . import prime_rl_postrun as service
-from .prime_rl_component_services import policies, selected_devices, service_roster
+from .prime_rl_component_services import loopback, policies, selected_devices, service_roster, single_node
 
 _COMPONENTS = {"trainer", "orchestrator", "inference", "deployment"}
 
@@ -37,9 +37,12 @@ def preparation(handoff, prepared):
 def _layout(plan):
     need = service._need
     need(all(type(plan.get(key)) is int and plan[key] > 0
-             for key in ("trainer_nodes", "gpus_per_node", "nodes", "trainer_world_size", "max_steps"))
-         and plan["trainer_world_size"] == plan["trainer_nodes"] * plan["gpus_per_node"],
+             for key in ("trainer_nodes", "gpus_per_node", "nodes", "trainer_world_size", "max_steps")),
          "Native component layout has inconsistent node or trainer-rank counts.")
+    if single_node(plan):
+        return _single_node_layout(plan)
+    need(plan["trainer_world_size"] == plan["trainer_nodes"] * plan["gpus_per_node"],
+         "Native component layout has inconsistent trainer-rank counts.")
     policy_tasks = sorted({row["task"] for row in policies(plan)})
     need(policy_tasks == list(range(plan["trainer_nodes"], plan["trainer_nodes"] + len(policy_tasks)))
          and plan["nodes"] == plan["trainer_nodes"] + len(policy_tasks) + int("judge" in plan),
@@ -62,6 +65,72 @@ def _layout(plan):
     return plan
 
 
+def _single_node_layout(plan):
+    need = service._need
+    required = {"layout", "coordinator_task", "trainer_nodes", "gpus_per_node", "nodes", "trainer_world_size",
+                "max_steps", "parent_directory", "policy_endpoint", "tasks", "policies"}
+    need(required <= set(plan) <= required | {"judge", "nccl", "recovery", "observation_timeout_seconds"}
+         and plan["nodes"] == plan["trainer_nodes"] == 1
+         and type(plan["coordinator_task"]) is int and plan["coordinator_task"] == 0,
+         "Single-node native layout must identify its sole coordinator and fixed fields.")
+    rows = policies(plan)
+    count = plan["trainer_world_size"]
+    need(all(row["gpu"] == count + index for index, row in enumerate(rows)),
+         "Single-node policy slots must follow the trainer slice.")
+    devices = {"trainer": list(range(count)), **{row["name"]: [row["gpu"]] for row in rows}, "orchestrator": []}
+    used = count + len(rows)
+    if "judge" in plan:
+        judge = plan["judge"]
+        need(isinstance(judge, dict) and set(judge) == {"task", "endpoint", "model", "gpus"}
+             and type(judge["task"]) is type(judge["gpus"]) is int and judge["task"] == 0
+             and judge["gpus"] > 0 and isinstance(judge["endpoint"], str)
+             and loopback(urlsplit(judge["endpoint"]).hostname) and Path(judge["model"]).is_absolute(),
+             "Single-node judge must use its own local device slice and pinned model.")
+        devices["judge"] = list(range(used, used + judge["gpus"]))
+        used += judge["gpus"]
+    expected = [{"task": 0, "role": "colocated", "trainer_ranks": list(range(count)), "component_devices": devices}]
+    need(used <= plan["gpus_per_node"] and service._native_digest(plan["tasks"]) == service._native_digest(expected),
+         "Single-node native task must retain exact disjoint component slices and trainer ranks.")
+    return plan
+
+
+def _single_node_configuration(plan, configs, submitted):
+    need = service._need
+    deploy, authored = configs["deployment"], submitted["deployment"]
+    fields = {"gpus_per_node", "num_train_gpus", "num_infer_gpus"}
+    if "judge" in plan:
+        fields.add("num_rm_gpus")
+    need(all(type(doc.get(key)) is int and doc[key] > 0 for doc in (authored, deploy) for key in fields)
+         and all(authored[key] == deploy[key] for key in fields)
+         and authored.get("type") == deploy.get("type") == "single_node"
+         and set(authored) <= fields | {"type", "observation_timeout_seconds"}
+         and set(deploy) <= fields | {"type", "num_rm_gpus", "observation_timeout_seconds"}
+         and deploy["gpus_per_node"] == plan["gpus_per_node"]
+         and deploy["num_train_gpus"] == plan["trainer_world_size"]
+         and deploy["num_infer_gpus"] == len(policies(plan))
+         and (deploy["num_rm_gpus"] == plan["judge"]["gpus"] if "judge" in plan
+              else deploy.get("num_rm_gpus") in (None, "None")),
+         "Single-node deployment counts differ from its authored native role slices.")
+    inference = configs["inference"]
+    need(inference["server"].get("host") in (None, "None", "0.0.0.0", "::") or loopback(inference["server"]["host"]),
+         "Single-node policy must listen on loopback or wildcard.")
+    ports = []
+    for index, row in enumerate(policies(plan)):
+        need(type(inference["server"]["port"]) is int and row["port"] == inference["server"]["port"] + index,
+             "Single-node policy port must follow its replica index.")
+        ports.extend((row["port"], configs[row["name"]]["data_parallel_rpc_port"]))
+    if "judge" in plan:
+        judge = configs["judge"]
+        need(judge["server"].get("host") in (None, "None", "0.0.0.0", "::") or loopback(judge["server"]["host"]),
+             "Single-node judge must listen on loopback or wildcard.")
+        ports.extend((judge["server"]["port"], judge["data_parallel_rpc_port"]))
+    if "nccl" in plan:
+        ports.append(plan["nccl"]["port"])
+    need(all(type(port) is int and 1024 <= port <= 65535 for port in ports) and len(ports) == len(set(ports)),
+         "Single-node component listener ports overlap or are invalid.")
+    return ports
+
+
 def configurations(prepared, bundle, handoff, pinned):
     """Return a read-only component view; the audit consumes the native trainer TOML."""
     plan = preparation(handoff, prepared)
@@ -77,7 +146,10 @@ def configurations(prepared, bundle, handoff, pinned):
                           "Native component configuration path differs.")
             target[name] = pinned(record[key], toml=True)
     deploy = configs["deployment"]
-    service._need(all(type(deploy[key]) is int for key in
+    if single_node(plan):
+        _single_node_configuration(plan, configs, submitted)
+    else:
+        service._need(all(type(deploy[key]) is int for key in
                       ("num_train_nodes", "gpus_per_node", "num_infer_nodes", "num_infer_replicas"))
                   and deploy["type"] == "multi_node"
                   and deploy["num_train_nodes"] == plan["trainer_nodes"]
@@ -85,8 +157,8 @@ def configurations(prepared, bundle, handoff, pinned):
                   and deploy["num_infer_nodes"] == 1 and deploy["num_infer_replicas"] == len(policies(plan))
                   and deploy["orchestrator_on_inference"] is True,
                   "Native component configuration and prepared layout disagree.")
-    per_node = deploy.get("policy_replicas_per_node", 1)
-    service._need(type(per_node) is int and 0 < per_node <= plan["gpus_per_node"]
+        per_node = deploy.get("policy_replicas_per_node", 1)
+        service._need(type(per_node) is int and 0 < per_node <= plan["gpus_per_node"]
                   and all(row["task"] == plan["trainer_nodes"] + index // per_node and row["gpu"] == index % per_node
                           for index, row in enumerate(policies(plan))),
                   "Native policy placement differs from the authored replicas per node.")
@@ -105,13 +177,17 @@ def configurations(prepared, bundle, handoff, pinned):
                       and judge["parallel"]["tp"] > 0 and judge["parallel"]["dp"] > 0
                       and judge["parallel"]["tp"] * judge["parallel"]["dp"] == plan["judge"]["gpus"],
                       "Native judge configuration differs from its prepared model or parallelism.")
-    for policy in plan.get("policies", []):
+    for index, policy in enumerate(plan.get("policies", [])):
         for documents in (submitted, configs):
             expected = deepcopy(documents["inference"])
             expected.setdefault("server", {})["port"] = policy["port"]
             expected["output_dir"] = str(prepared / "run" / policy["name"])
+            if single_node(plan):
+                base = configs["inference"]["data_parallel_rpc_port"]
+                service._need(type(base) is int, "Native inference RPC port must be an integer.")
+                expected["data_parallel_rpc_port"] = base + index
             service._need(documents[policy["name"]] == expected,
-                          "Native replica config must preserve the policy with only its port and output changed.")
+                          "Native replica config differs outside its explicit port and output bindings.")
     if "policies" in plan:
         parallel = configs["inference"].get("parallel", {})
         service._need(type(parallel.get("tp")) is type(parallel.get("dp")) is int
@@ -164,9 +240,10 @@ def lifecycle(completion, prepared, pinned, receipt, terminal, read_runtime):
          and bootstrap["readback_config"] == completion["readback_config"],
          "Native component bootstrap source, parent or readback differs.")
     need(receipt["backend"] == "slurm-allocation" and terminal is not None,
-         "Native multi-node completion requires independently retained Slurm evidence.")
-    step = receipt["scheduler"]["step"]
-    need(receipt["resources"]["nodes"] == plan["nodes"]
+         "Native component completion requires independently retained Slurm evidence.")
+    from .prime_rl_postrun_runtime import runtime_step
+    step = runtime_step(receipt)
+    need(receipt["resources"].get("nodes", 1) == plan["nodes"]
          and receipt["resources"]["gpus"] == plan["gpus_per_node"]
          and step["node_count"] == plan["nodes"]
          and sorted(terminal["node_names"]) == sorted(node["node_name"] for node in step["nodes"]),
@@ -184,6 +261,13 @@ def lifecycle(completion, prepared, pinned, receipt, terminal, read_runtime):
     endpoint = f"{step['nodes'][0]['node_name']}:{port}"
     need(1024 <= port <= 65535 and launch["rdzv_endpoint"] == endpoint,
          "Native trainer rendezvous differs from its observed task-zero node or port.")
+    if single_node(plan):
+        configs, submitted = {}, {}
+        for name, record in bundle["components"].items():
+            configs[name] = pinned(record["effective_config"], toml=True)
+            submitted[name] = pinned(record["submitted_config"], toml=True)
+        need(port not in _single_node_configuration(plan, configs, submitted),
+             "Trainer rendezvous port overlaps a colocated component listener.")
     tasks = completion["task_receipts"]
     need(len(tasks) == len(launch["tasks"]) == plan["nodes"]
          and all(type(row["task"]) is int for row in tasks)
@@ -256,7 +340,7 @@ def lifecycle(completion, prepared, pinned, receipt, terminal, read_runtime):
                 module = ("prime_rl.trainer.rl.train" if name == "trainer" else
                           "prime_rl.entrypoints.inference" if is_service else "prime_rl.entrypoints.orchestrator")
                 arguments = (["-m", "torch.distributed.run", f"--nnodes={plan['trainer_nodes']}",
-                              f"--nproc-per-node={plan['gpus_per_node']}", f"--node-rank={index}",
+                              f"--nproc-per-node={len(plan['tasks'][index]['trainer_ranks'])}", f"--node-rank={index}",
                               "--rdzv-backend=static", f"--rdzv-endpoint={endpoint}",
                               f"--rdzv-id={completion['observation_id']}", "--max-restarts=0"]
                              if name == "trainer" else [])

@@ -72,6 +72,16 @@ def retain_recovery(completion, handoff, prepared, read):
              and isinstance(restore["source"].get("directory"), str) and Path(restore["source"]["directory"]).is_absolute()
              and restore["source"]["native_source_sha256"] == completion["source"]["content_sha256"],
              "Native restore selected another step, manifest or source.")
+        plan = handoff["plan"]
+        if plan.get("layout") == "single_node":
+            topology = {key: plan[key] for key in ("layout", "coordinator_task", "nodes", "trainer_nodes",
+                                                  "gpus_per_node", "trainer_world_size", "tasks")}
+            topology["policies"] = [{key: row[key] for key in ("name", "task", "gpu")} for row in plan["policies"]]
+            topology["judge"] = {key: plan["judge"][key] for key in ("task", "gpus")} if "judge" in plan else None
+            need(service._native_digest(restore.get("topology")) == service._native_digest(topology),
+                 "Native restore topology differs from its prepared component roster.")
+        else:
+            need("topology" not in restore, "Separated native recovery cannot author single-node topology.")
         receipts = observed.get("restore_receipts")
         need(isinstance(receipts, list) and len(receipts) == len(completion["configured"]["trainer_ranks"]) + 1
              and all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) for value in receipts)
