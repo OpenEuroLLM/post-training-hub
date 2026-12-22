@@ -204,6 +204,33 @@ def test_single_node_default_count_and_observed_restart_are_required(task_runtim
         runtime.runtime_step(receipt)
 
 
+def test_nontraining_manifest_keeps_stage_proofs_but_cannot_launch_training(bound_runtime, tmp_path, monkeypatch):
+    from test_prime_rl_postrun_runtime import stage_case
+
+    args, _, directory = stage_case(bound_runtime, "readback", tmp_path, monkeypatch)
+    manifest = json.loads((directory.parent.parent / "inputs.json").read_text())
+    assert "attempt" not in manifest and "component_plan_sha256" not in manifest
+    assert runtime.component_runtime(manifest) is False
+    assert runtime.runtime_directories(directory, {}, component_tasks=False) == [directory]
+    original_argv = list(sys.argv)
+    try:
+        assert runtime.execute(args) == 0
+    finally:
+        sys.argv = original_argv
+    report = json.loads((directory / "runtime/runtime.json").read_text())
+    assert report["simulation"] is True and "task_identity" not in report
+    assert not (directory / "tasks").exists()
+
+    training = directory.with_name("training")
+    training.mkdir()
+    training_args = SimpleNamespace(**{**vars(args), "stage": "training", "stage_directory": str(training),
+        "argv": ["--", "-m", "prime_rl.utils.run_prepared", str(training.parent.parent), "--timeout-seconds", "30"]})
+    with pytest.raises(ValueError, match="common prepared attempt"):
+        runtime.execute(training_args)
+    assert not (training / "runtime").exists() and not (training / "tasks").exists()
+    assert not (training.parent.parent / "native-started.json").exists()
+
+
 @pytest.mark.parametrize("task_runtime", [(1, True)], indirect=True)
 @pytest.mark.parametrize("boundary", ["controller", "postrun"])
 def test_single_node_component_cannot_use_stage_root_proofs(task_runtime, monkeypatch, boundary):
