@@ -1,0 +1,67 @@
+{
+  "actual_steps": [
+    "24638853.142",
+    "24638853.143"
+  ],
+  "collected_members": 109,
+  "cp4_training_qualified": false,
+  "date": "2026-12-22",
+  "evidence_manifest": {
+    "bytes": 20028,
+    "sha256": "b1880a0f57414a2f42007fd515f82f13a389afdab9dd7ccacf499faaf6d495ef"
+  },
+  "execution_simulation": false,
+  "finite_export_accepted": true,
+  "independent_checks": 1887,
+  "independent_review": {
+    "bytes": 4949,
+    "sha256": "0f7a9d56f01facd2f64bed92c0aa23fa62a3f128e6fb37dc95d4f88463513a40"
+  },
+  "input_lineage_simulation": null,
+  "kind": "megatron_cp1_v2_serialized_finite_readback",
+  "limits": [
+    "399 repeated tensors, complete repeated configuration and sidecars agree; 333 tensors changed from the released parent and 1,197 finiteness observations pass.",
+    "This is the fresh v2 CP1 checkpoint. Original v1 failures remain separate; the earlier v1 readback cannot substitute.",
+    "Root accepted these objective/dispatch and finite-readback prerequisites for a fresh CP4 experiment. CP4 training and its own export are not qualified by this record.",
+    "No model forward/gradient/trajectory, optimizer/RNG resume, selected monitor, mapped-library, 64K capacity, performance or release qualification."
+  ],
+  "metrics": {
+    "changed_from_parent": 333,
+    "finite_checks": 1197,
+    "first_exports": 1,
+    "iteration": 3,
+    "physical_vocabulary": 262145,
+    "repeat_exports": 1,
+    "repeated_exact": 399,
+    "saved_config_checks_per_export": 117,
+    "tensor_keys": 399,
+    "unchanged_from_parent": 66
+  },
+  "native_preparation_id": "4e294217ea092248a29e231f31c6ec4147671458aa0cf00a03b840f0046fd4f1",
+  "native_runtime": {
+    "cuda": null,
+    "device": "AMD Instinct MI250X",
+    "hip": "6.4.43484-123eb5128",
+    "torch": "2.9.1+rocm6.4"
+  },
+  "objective_and_dispatch_accepted": true,
+  "objective_review": {
+    "bytes": 12075,
+    "sha256": "9675891f2dbbe2619a25d4fe634aeedcc0860a67bf737eda19699151edf8444b"
+  },
+  "related_evidence": {
+    "objective_and_dispatch": "lumi-cp1-objective-dispatch-20261222.json",
+    "original_v1_readback": "lumi-cp1-original-readback-20261222.json"
+  },
+  "release_eligible": false,
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "status": "accepted_for_serialized_weights_only",
+  "tensor_payloads": "Retained onsite; authenticated native-verifier observations independently audited.",
+  "training_manifest": {
+    "bytes": 26559,
+    "sha256": "8afdcd28078c7a9bd86000b42c04c08580645c065b4485140f0dcb6db4632cf7"
+  },
+  "training_step": "24638853.141",
+  "whole_file_equality_observed": true
+}

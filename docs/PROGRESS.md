@@ -98,6 +98,21 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+The fresh CP1 checkpoint's [finite readback](../qualification/megatron/lumi-cp1-v2-readback-20261222.json)
+passes independent review: all 399 tensors match across two exports, 333 changed
+from the released parent, and all 1,197 finiteness observations pass. Both exports
+retain the same full configuration and tokenizer sidecars. Together with the
+separate accepted objective/dispatch result, this admits the next CP4 experiment;
+it does not establish CP4 correctness, 64K capacity, resume or performance.
+
+The [v3 repeat recipes](../models/prelude/next/sft/2026-12-22-v3-repeat/README.md)
+now support local checkpoint content pins and epoch-based completion. Opus
+reviewed the implementation and Neon rewrote the human guide. Real schema samples
+from all four retained SFT stages and FinePDFs exposed a mismatched source policy;
+the corrected policy accepts all 15 sampled rows and preserves repeated original
+IDs as separate training occurrences. Full corpus admission, producer-owned
+thinking conditioning and native shard ingestion remain separate requirements.
+
 - **Fresh two-node Megatron control (22 December):** the corrected observer's
   new run passes [independent objective and dispatch review](../qualification/megatron/lumi-cp1-objective-dispatch-20261222.json)
   on all 16 ranks and three updates. Exact supervision totals and the original
