@@ -151,3 +151,32 @@ packages the workers, retaining old pins for existing checks. Native algorithm
 changes belong in the owner repository. Local CPU contract validation does not
 qualify the new front door on a real site or transfer earlier runtime acceptance
 to this source revision.
+
+## Frozen original-occurrence thinking conditioning
+
+Enabled thinking conditioning uses the offline freezer from the pinned native
+producer exported with the packaged local integration patch (not yet merged upstream).
+It applies the native source transform to retained raw original rows, excludes empty
+transformed messages, and samples reasoning occurrences with the historical policy
+(`round(count * (1-p))`, `Random(data.seed).sample`). The supported handoff represents
+one dataset entry; ordinary native multi-entry sampling still uses seed + entry index.
+This happens **before assistant-prefix expansion**, length filtering, weighting and
+shuffle. Every prefix variant inherits its original occurrence's realized `think`,
+`no_think` or omitted instruction. Duplicate original IDs are never deduplicated.
+
+The handoff retains pinned identity and decision JSONL files and a conditioning
+manifest with source, policy, counts and native helper pins. Hub rendering checks
+Jinja target offsets independently of tokenizer masks with those exact kwargs.
+Native loading verifies ordered inheritance before filtering, then the existing
+trainer/collator check requires the exact rendered token/mask/label population,
+including packing boundaries. Resume and collection retain the same frozen evidence.
+Enabled conditioning permits the pinned external template only on this verified
+path, after a system-prompt probe proves that think/no_think and omission render
+distinctly with the native instruction behavior. Native verification also re-derives
+the seeded sample from retained original-row classes and checks its counts. Disabled conditioning retains the previous handoff representation.
+
+The preserved claim is original-row conditioning choice, **not historical exposure
+equivalence**: assistant-prefix expansion still differs from full-conversation SFT.
+A canonical occurrence dropped by the native transform stops preparation for source
+reconciliation. This interface accepts OpenAI or Dolci JSONL; original Parquet and
+sharded ingestion is separate. CPU checks do not qualify site runtime or FSDP2.

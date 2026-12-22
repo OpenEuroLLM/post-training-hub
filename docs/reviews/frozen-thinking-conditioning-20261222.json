@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_implementation_review",
+  "date": "2026-12-22",
+  "scope": "Producer-owned frozen original-occurrence thinking conditioning and independent Hub rendering/native verification. No optimizer updates, packed-attention, full CPU suite, GPU/runtime, corpus admission or release qualification.",
+  "native_upstream": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+  "native_integration_baseline": "0ade81c95dd6931b15c02164f4a91860380c876e",
+  "native_conditioning_commit": "045a221797f4bfeddb986f38cb235df7ed2f6b15",
+  "integration_patch_sha256": "93b77fbe645213fd6d35cef23a02a22f29b9fdcdf2a5f97b3953545af49935ef",
+  "reviewed_hub_source_sha256": {
+    "src/prelude_hub/consumer.py": "b10356adbee85b3b3480fab9406663bd58889f8d3f5d8e5fc881b0637f8c919b",
+    "src/prelude_hub/native_data.py": "b8362b22136d3aa7be7a7d692ea475fea47b01f2527ea70439d38f27a8d19c14",
+    "src/prelude_hub/native_handoff.py": "78c6d98a3e8570e91f660903fbfda05ab96ceed544b7d92a9d33944910538151",
+    "src/prelude_hub/native_training.py": "4889907049ba5c53deedf0d84a4fb86c803f8a280b8fda1c4cfb20a004c812de"
+  },
+  "review_results": [
+    {
+      "round": "opus-high-01",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "request_sha256": "4c393fb0f733e78d7fcb2588fdb41fa5f6291fa2726efb0905c740b829cefdf6",
+      "packet_sha256": "d6ed1d7f54e9c868934378acc7a52bd146a7c454696af03a31fb268060c2b916",
+      "response_sha256": "d8863dd5d97d23f6e6619838fd6ade97b1ca90332adc70a6ca69b111ee2a92c0",
+      "review_sha256": "d207ff391e5c6adee99e36c12cfc837b59caa36363536017cade4630497fca5e"
+    },
+    {
+      "round": "neon-high-01",
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "actual_model": "gemini-4-neon",
+      "complete": true,
+      "stop_reason": "stop",
+      "request_sha256": "2d575cfd65df4cc1d3429f9e46e789e9e2f4c5c2111e84e7ac7d533f80c67d9a",
+      "packet_sha256": "53bd6cbe6452e7adfcb4ba80cd37d6cf7df1c8d2b4e5b8f657e8e0e1272326f5",
+      "response_sha256": "19d596eee1e8b74fba051da2b07b90fcf272ea54af7edd5a984fceb545483588",
+      "review_sha256": "86d508560f61d6113c76978d304b89876d0b59f44b8481820f474901179f77e3"
+    },
+    {
+      "round": "opus-high-02",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "request_sha256": "af03cc120cee4870dad108c88f4269899ae41409b9c008fd982dc8f019425ff9",
+      "packet_sha256": "b6dfd432d9093eaef04023d3af223bbe167c96257ed8857ad167d5a6cb183cf7",
+      "response_sha256": "06f076028f76d6a6bd84038651386cdff6a05aca405408e78c21bbc6f11570c8",
+      "review_sha256": "61770ba94a12e5417fbe306b588b5bf8e6edff79377141ae2e15592ef81e99b8"
+    },
+    {
+      "round": "neon-high-02",
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "actual_model": "gemini-4-neon",
+      "complete": true,
+      "stop_reason": "stop",
+      "request_sha256": "6efec53705a9400c0a5d2fb12773cd9e2e00310c153f4f30187d15759a230242",
+      "packet_sha256": "8669e3697cdc04fb0a7fb7af7855deb0d9457502f4299d62439b95e467be32e1",
+      "response_sha256": "4f3ebf578b6df26eb35221d9bc52a18e725dd7390262f4629fee6ef159056830",
+      "review_sha256": "784207a60648768f9cc2b0a23f164b666728039bfdb3debd96c84a94ab7fb287"
+    },
+    {
+      "round": "opus-high-03",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "request_sha256": "ce495007af70aaafd08953a5040c4b78ac0b3594ed17fdb3e5dcec0d7fa33bdf",
+      "packet_sha256": "784dd978c5d7b0c4e2d415c12dcce710a21be499ce90e67c2005635c6ffc0406",
+      "response_sha256": "bd9a7cddbe4e3099966703c1f36db3100a5bea81ce8d47df1a61dfa3e54ff2b2",
+      "review_sha256": "584444451da2e2d445250089c7a24c6556c05c374cf66d45e0c9284d921900d4"
+    }
+  ],
+  "verdicts": {
+    "opus_initial": "WITHHOLD",
+    "opus_corrected": "ACCEPT",
+    "opus_tools_probe": "ACCEPT",
+    "neon_initial": "CHANGES REQUESTED",
+    "neon_corrected": "ACCEPT"
+  },
+  "dispositions": [
+    {
+      "finding": "Pinned template can ignore a kwarg even when independent token/mask proofs agree.",
+      "resolution": "Enabled preparation probes think/no_think/omission with and without an existing system message and declared tools. Requires native system instruction insertion and byte-identical remaining rendering; ignored/outside-system/tools-only omission regressions fail."
+    },
+    {
+      "finding": "Sampling and counts should be rechecked natively rather than only attested by producer output.",
+      "resolution": "Native training verifier re-derives the seeded sample from retained original-row reasoning classes and validates all decisions/counts. Classification remains attested by the producer transform/freezer and exact source pins; native_messages_sha256 is provenance, not a runtime reclassification proof."
+    },
+    {
+      "finding": "Removing frozen mode could cause prefix-population resampling.",
+      "resolution": "Backend rejects enabled conditioning with a preparation reference without frozen mode; preparation verifier rejects conditioned receipts without the flag even if enable is also removed."
+    },
+    {
+      "finding": "Guide could imply upstream already ships the freezer, and its CPU evidence scope was unclear.",
+      "resolution": "Guide/provenance identify the retained local integration patch on dc94 and explicitly scope validation to tiny CPU tokenization/collation without updates."
+    }
+  ],
+  "validation": {
+    "native_tests": {
+      "passed": 108,
+      "junit_sha256": "db3db83684444e0117846a34d5bd8cf66675099081fb201a94b92ba36e560360",
+      "coverage_sha256": "c87fab134d5d7678bd455624ee999e645a82e68e5ec4a7635fb1bc8f7609ed5a",
+      "new_modules": [
+        "post_training.data.thinking",
+        "post_training.data.frozen_conditioning"
+      ],
+      "statements": 170,
+      "branches": 76,
+      "statement_percent": 100,
+      "branch_percent": 100
+    },
+    "hub_tests": {
+      "passed": 481,
+      "junit_sha256": "f7096c459222a23527d4b3831ad613d44de8e99de93ca26b481ff441ef7b403c",
+      "coverage_sha256": "9513808356a5716f561828ad8a2bc2cd21c3dca980bb27e9e15614fd8a9f5cf2",
+      "modules": [
+        "src/prelude_hub/consumer.py",
+        "src/prelude_hub/native_data.py",
+        "src/prelude_hub/native_handoff.py",
+        "src/prelude_hub/native_training.py"
+      ],
+      "statements": 922,
+      "branches": 280,
+      "statement_percent": 100,
+      "branch_percent": 100
+    },
+    "actual_native_cpu": {
+      "original_occurrences": 9,
+      "prefix_variants": 11,
+      "tools": true,
+      "packed_and_unpacked": true,
+      "exact_tokens_masks_labels": true,
+      "optimizer_updates": 0,
+      "result_pins": {
+        "False": "77920199a734dd541d5b9816b51f0b30446fbc35d28855d4dada289d28beff75",
+        "True": "de88ed6ec21b78546d2a7a7be802905a88fea8a5743253f5ae97e71da65cb7b1"
+      },
+      "script_sha256": "d989d05013264897d95456368d193f811ebc4642e8940807cc8bec970cd26f44",
+      "versions": {
+        "accelerate": "1.12.0",
+        "datasets": "5.0.0",
+        "torch": "2.10.0+cpu",
+        "transformers": "5.2.0",
+        "trl": "0.29.0"
+      }
+    }
+  },
+  "scientific_boundary": {
+    "policy": "original-transformed-nonempty-occurrences-before-prefix-expansion@1",
+    "seed": "Single original entry uses data.seed; ordinary native multi-entry path retains seed + entry index.",
+    "duplicates": "Intentional repeated original IDs remain distinct occurrences.",
+    "historical_exposure_equivalent": false,
+    "difference": "All prefixes inherit the original full-conversation classification/choice, including earlier reasoning targets under no_think or earlier empty-reasoning targets under think.",
+    "native_drops": "A native-dropped canonical occurrence fails preparation for explicit source reconciliation.",
+    "ingestion": "Single JSONL; original Parquet/sharded ingestion is separate."
+  }
+}

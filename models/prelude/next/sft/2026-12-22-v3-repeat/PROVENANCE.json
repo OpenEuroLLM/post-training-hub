@@ -240,5 +240,15 @@
       "synthetic_repeated_id_regressions": 4,
       "retained_screen_sha256": "b8089baf580646561fb93dbacd84c8cc31be1da80f2da19d14f80d9a1e9e2a36"
     }
+  },
+  "frozen_thinking_conditioning": {
+    "owner": "OpenEuroLLM/post-training (via retained local Hub integration patch on dc94; not yet merged upstream)",
+    "boundary": "original-transformed-nonempty-occurrences-before-prefix-expansion@1",
+    "population": "Each original materialized row occurrence, in input order, after the native source transform and empty-message filtering. Historical stages have one dataset entry; sampling uses data.seed, Python round and Random.sample before length filtering, weighting or shuffle.",
+    "preserved": "One realized think/no_think/omitted choice per original occurrence, inherited by all assistant-prefix variants. Repeated source IDs remain distinct occurrences.",
+    "historical_exposure_equivalent": false,
+    "exposure_difference": "Assistant-prefix expansion and its history stripping remain the corrected Hub exposure policy, not the historical full-conversation target population.",
+    "verification": "Independent Hub Jinja offsets and tokenizer rendering; native ordered inheritance verification before filtering; native exact token/mask/label multiset and collator verification before updates. Currently verified on tiny local CPU model (unpacked and packed) without optimizer updates or GPU/FSDP2 runtime qualification.",
+    "ingestion_limit": "Single JSONL source; original Parquet/sharded ingestion remains a separate capability. Native-dropped canonical occurrences fail closed rather than silently changing the population."
   }
 }

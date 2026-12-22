@@ -13,12 +13,12 @@ for the unchanged historical record, and
 
 ## Status: primary repeat vs. prefix controls
 
-- **Primary repeat (`run.yaml` / `train.yaml`) — blocked:** Preserves 1-epoch
-  BF16 FSDP2 settings and enabled thinking conditioning (`0.5` omission). Blocked
-  pending producer-owned frozen thinking-conditioning support (currently fails
-  native validation because `thinking_conditioning` requires `data.chat_template: qwen3`
-  while the adapter binds external templates). Do not disable checks or launch
-  primary recipes through the current fixed-reference adapter.
+- **Primary repeat (`run.yaml` / `train.yaml`) — conditioning implemented:**
+  Preserves 1-epoch BF16 FSDP2 settings and enabled conditioning (`0.5` omission).
+  The native producer freezes each original occurrence's choice before prefix
+  expansion; every prefix inherits that choice. This preserves original-row
+  conditioning, while assistant-prefix exposure remains an explicit difference
+  from historical full-conversation training. Assets and runtime remain unbound.
 - **Prefix controls (`run-prefix-control.yaml` / `train-prefix-control.yaml`) —
   explicit changed experiments:** Identical settings except
   `thinking_conditioning.enable: false`, using the tested assistant-prefix
@@ -74,7 +74,7 @@ Hashing pins bytes only; it does not establish admission or original ancestry.
 intentionally fails while pins are null. Explicit run commands (per stage):
 
 ```bash
-# Primary repeat (only after thinking-conditioning support lands and pins are bound)
+# Primary repeat (after assets, pins and runtime are qualified)
 ./hub sft run models/prelude/next/sft/2026-12-22-v3-repeat/stage1/run.yaml \
   --bindings /private/stage1-site.json --allocation JOB_ID
 
@@ -85,8 +85,9 @@ intentionally fails while pins are null. Explicit run commands (per stage):
 
 ## Current blockers
 
-1. **Primary thinking conditioning:** Producer-owned frozen conditioning and
-   consumer token/mask verification are not yet implemented.
+1. **Full source ingestion and admission:** The adapter accepts one JSONL input.
+   Original Parquet/sharded ingestion is a separate capability; inspect, retain
+   and pin the original materialized occurrence order before preparing it.
 2. **Null parent pins:** Audit and pin the Stage 1 base inventory (preserving the
    [RMSNorm epsilon discrepancy](../../../../../qualification/prime_rl/lumi/PRETRAINING_CONTRACT_20261218.md);
    `90cf5a0` and `prelude-base@d179f87` are not proven original ancestry), then

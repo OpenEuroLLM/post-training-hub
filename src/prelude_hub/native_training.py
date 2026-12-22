@@ -646,6 +646,23 @@ def collect_training(
                     name,
                 )
                 retained["handoff/" + name] = pin
+            conditioning = preparation.get("receipt", {}).get("conditioning")
+            if conditioning is not None:
+                _need(conditioning == {"file": "conditioning-reference.json",
+                    "pin": manifest["files"].get("conditioning-reference.json")},
+                    "Conditioning reference must match the retained handoff content pin.", handoff)
+                frozen = _json(handoff / "conditioning-reference.json")
+                _need(frozen.get("source") == manifest["files"].get("source.jsonl")
+                    and frozen.get("identities") == manifest["files"].get("conditioning-identities.jsonl")
+                    and frozen.get("decisions") == {"file": "conditioning-decisions.jsonl",
+                        "pin": manifest["files"].get("conditioning-decisions.jsonl")},
+                    "Conditioning source/identity/decision pins differ from the retained handoff.", handoff)
+                for name in ("conditioning-reference.json", "conditioning-identities.jsonl", "conditioning-decisions.jsonl"):
+                    copied = _file_metadata(handoff / name, stage / "handoff" / name)
+                    pin = manifest["files"][name]
+                    _need(copied == {"sha256": pin["sha256"], "size": pin["bytes"]},
+                          "Copied native conditioning differs from its content pin.", name)
+                    retained["handoff/" + name] = pin
             source_files = {"source-provenance.json", "source-policy.json", "source-records.jsonl"}
             _need(not source_files.intersection(manifest["files"]) or source_files <= manifest["files"].keys(),
                   "Source provenance requires its policy, records and control file together.", handoff)

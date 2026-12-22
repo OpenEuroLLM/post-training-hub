@@ -98,8 +98,60 @@ def validate_source_policy(value):
     return json.loads(canonical_json(policy))
 
 
+def _conditioned_records(rows, current, root, source, source_metadata, config, policy, freezer):
+    conditioning = config.get("thinking_conditioning", {})
+    if conditioning.get("enable", False) is not True:
+        for record in rows:
+            yield record, None
+        return
+    if freezer is None:
+        raise HubError("SFT_CONDITIONING", "Enabled thinking conditioning requires the pinned native producer freezer.")
+    adapter = policy["adapter"] if policy is not None else "openai"
+    if adapter not in {"openai", "dolci"}:
+        raise HubError("SFT_CONDITIONING", "Freeze the original native source transform explicitly; this handoff supports openai and dolci source rows.")
+    canonical = root / "canonical-records.pending.jsonl"
+    identities = root / "conditioning-identities.jsonl"
+    with canonical.open("xb") as records, identities.open("xb") as names:
+        for record in rows:
+            records.write(canonical_json(record) + b"\n")
+            names.write(canonical_json({"source_row": record["source_locator"]["row"],
+                "record_id": record["record_id"], "raw_row_digest": current["digest"]}) + b"\n")
+    output = root / "frozen-conditioning"
+    seed = config.get("data", {}).get("seed", 42)
+    probability = conditioning.get("default_mode_omission_probability", 0.5)
+    transform = "dolci_tool_use" if adapter == "dolci" else None
+    freezer(source, identities, output, seed=seed, omission_probability=probability, transform=transform)
+    manifest = json.loads(_read_regular(output / "conditioning-reference.json"), object_pairs_hook=_pairs)
+    if (not isinstance(manifest, dict) or type(manifest.get("schema_version")) is not int
+            or manifest["schema_version"] != 1 or manifest.get("kind") != "native_frozen_thinking_conditioning"
+            or manifest.get("policy_boundary") != "original-transformed-nonempty-occurrences-before-prefix-expansion@1"
+            or manifest.get("source") != {"sha256": source_metadata["sha256"], "bytes": source_metadata["size"]}
+            or manifest.get("identities") != file_entry(identities)
+            or manifest.get("seed") != seed or manifest.get("omission_probability") != probability
+            or manifest.get("transform") != transform
+            or manifest.get("decisions") != {"file": "conditioning-decisions.jsonl",
+                "pin": file_entry(output / "conditioning-decisions.jsonl")}):
+        raise HubError("SFT_CONDITIONING", "The native frozen choices do not bind the original source, identities and authored policy.")
+    for name in ("conditioning-reference.json", "conditioning-decisions.jsonl"):
+        (output / name).rename(root / name)
+    output.rmdir()
+    count = 0
+    for count, (record, decision) in enumerate(zip(_rows(canonical, source),
+            _rows(root / "conditioning-decisions.jsonl", source), strict=True), 1):
+        if (decision.get("source_row") != count or record["source_locator"]["row"] != count
+                or decision.get("record_id") != record["record_id"]
+                or decision.get("retained_for_conditioning") is not True
+                or decision.get("thinking_instruction") not in (None, "think", "no_think")):
+            raise HubError("SFT_CONDITIONING", "Original native occurrence identity/eligibility differs; resolve the source transform before expanding prefixes.")
+        current["digest"] = decision["raw_row_digest"]
+        yield record, {"thinking_instruction": decision["thinking_instruction"]}
+    if count != manifest["source_rows"] or count != manifest["conditioning_rows"]:
+        raise HubError("SFT_CONDITIONING", "Native choices do not cover every original occurrence.")
+    canonical.unlink()
+
+
 @contextmanager
-def prepare_data(paths, config, template_hash, *, source_policy=None):
+def prepare_data(paths, config, template_hash, *, source_policy=None, conditioning_freezer=None):
     """Retain exact source/export/reference bytes; keep only one conversation in RAM."""
     try:
         from transformers import AutoTokenizer
@@ -116,7 +168,8 @@ def prepare_data(paths, config, template_hash, *, source_policy=None):
         if bytes_digest(upstream) != "sha256:" + template_hash:
             raise HubError("CAMPAIGN_CONFIG", "The retained upstream template differs from its declared SHA256.", "chat_template")
         tokenizer = AutoTokenizer.from_pretrained(str(paths["tokenizer_path"]), local_files_only=True, trust_remote_code=False)
-        binding = bind_prelude(tokenizer, upstream.decode("utf-8"))
+        binding = bind_prelude(tokenizer, upstream.decode("utf-8"),
+            thinking_conditioning=config.get("thinking_conditioning", {}).get("enable", False))
         records, examples = ArrayDigest(), ArrayDigest()
         input_tokens = supervised_tokens = 0
         connection = sqlite3.connect(root / "record-ids.sqlite")
@@ -126,8 +179,7 @@ def prepare_data(paths, config, template_hash, *, source_policy=None):
 
             def source_rows():
                 for row in _rows(source, paths["train_data"]):
-                    if policy is not None:
-                        current["digest"] = digest(row)
+                    current["digest"] = digest(row)
                     yield row
 
             rows = iter_canonicalize(source_rows(),
@@ -136,11 +188,12 @@ def prepare_data(paths, config, template_hash, *, source_policy=None):
                     "identity_fields": policy["identity_fields"]} if policy is not None else {}))
             provenance_context = (root / "source-records.jsonl").open("xb") if policy is not None else nullcontext()
             with (root / "prepared.jsonl").open("xb") as exported, (root / "preparation-examples.jsonl").open("xb") as references, provenance_context as provenance:
-                for record in rows:
+                for record, rendering in _conditioned_records(rows, current, root, source, source_metadata,
+                        config, policy, conditioning_freezer):
                     records.add(record)
                     start = examples.count
                     for example in iter_prelude_examples((record,), tokenizer, binding,
-                            max_tokens=config["sft"].get("max_seq_length")):
+                            max_tokens=config["sft"].get("max_seq_length"), chat_template_kwargs=rendering):
                         row = export_prelude_example(record, example, tokenizer)
                         exported.write(canonical_json(row) + b"\n")
                         references.write(canonical_json(example) + b"\n")
@@ -163,6 +216,9 @@ def prepare_data(paths, config, template_hash, *, source_policy=None):
         receipt = prelude_receipt(tokenizer, binding, input_digest=records.identity(),
             examples_digest=examples.identity(), example_count=examples.count,
             input_tokens=input_tokens, supervised_tokens=supervised_tokens)
+        if (root / "conditioning-reference.json").is_file():
+            receipt["conditioning"] = {"file": "conditioning-reference.json",
+                "pin": file_entry(root / "conditioning-reference.json")}
         reference = {"schema_version": 2, "kind": "native_preparation_reference",
             "examples_file": "preparation-examples.jsonl",
             "examples_pin": file_entry(root / "preparation-examples.jsonl"),

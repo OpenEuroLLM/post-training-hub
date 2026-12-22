@@ -1,5 +1,15 @@
 # Independent reviews
 
+The [frozen thinking-conditioning review](reviews/frozen-thinking-conditioning-20261222.json)
+records actual Opus 5.5 high and Gemini 4 Neon high acceptance after template-probe,
+seeded-sample and provenance corrections. All 481 related Hub checks pass at 100%
+statement/branch coverage across four affected modules; 108 native checks pass,
+with both new native policy modules at 100%. Actual tiny-model CPU preparation
+passes packed and unpacked native token/mask/collator checks, including tools.
+Choices are preserved per original occurrence before prefix expansion; historical
+full-conversation exposure equivalence, Parquet ingestion and site qualification
+remain separate.
+
 The [offline Prime-RL status review](reviews/prime-rl-status-20261222.json)
 records actual Opus 5.5 high and Gemini 4 Neon high review of the retained-evidence
 query and operator guide. All 315 focused CPU checks pass with 100% statement and
@@ -12,9 +22,9 @@ The [v3 repeat authoring review](reviews/prelude-v3-repeat-20261222.json)
 records local checkpoint inventory pins, epoch completion and independent stage
 authoring. Actual Opus 5.5 high accepted the corrected source, and Gemini 4 Neon
 high supplied the concise human guide. The 734 related CPU tests cover all five
-affected modules at 100% statement and branch coverage. Primary thinking
-conditioning remains blocked on its producer-owned freeze/export correction;
-GPU execution, data admission and release are separate.
+affected modules at 100% statement and branch coverage. That slice left primary thinking conditioning pending; the follow-up below
+implements its producer-owned freeze/export boundary. GPU execution, data
+admission and release are separate.
 
 The [optional SFT communication review](reviews/sft-communication-20261222.json)
 records native source reconstruction, immutable prepared inputs, single/multinode

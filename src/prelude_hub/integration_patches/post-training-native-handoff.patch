@@ -1,3 +1,43 @@
+diff --git a/scripts/freeze_sft_conditioning.py b/scripts/freeze_sft_conditioning.py
+new file mode 100644
+index 0000000..94ef97e
+--- /dev/null
++++ b/scripts/freeze_sft_conditioning.py
+@@ -0,0 +1,34 @@
++"""Freeze native thinking choices on retained original source row occurrences."""
++
++import argparse
++import json
++import sys
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
++
++from post_training.data.frozen_conditioning import freeze_conditioning
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--source", type=Path, required=True)
++    parser.add_argument("--identities", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--seed", type=int, required=True)
++    parser.add_argument("--omission-probability", type=float, required=True)
++    parser.add_argument("--transform")
++    args = parser.parse_args()
++    result = freeze_conditioning(
++        args.source,
++        args.identities,
++        args.output,
++        seed=args.seed,
++        omission_probability=args.omission_probability,
++        transform=args.transform,
++    )
++    print("FROZEN_CONDITIONING_RESULT " + json.dumps(result, sort_keys=True))
++
++
++if __name__ == "__main__":
++    main()
 diff --git a/scripts/prepare_run.py b/scripts/prepare_run.py
 index 3e421aa..8d32c88 100644
 --- a/scripts/prepare_run.py
@@ -141,10 +181,31 @@ index 68d29e9..167401f 100644
  
  if __name__ == "__main__":
 diff --git a/src/post_training/backend.py b/src/post_training/backend.py
-index 028f341..c4a76e6 100644
+index 028f341..e5ac9ff 100644
 --- a/src/post_training/backend.py
 +++ b/src/post_training/backend.py
-@@ -191,6 +191,24 @@ class TRLBackend(Backend):
+@@ -181,9 +181,19 @@ class TRLBackend(Backend):
+         if conditioning.enable:
+             if config.method != "sft":
+                 raise ValueError("thinking_conditioning requires method=sft.")
+-            if config.data.chat_template != "qwen3":
++            if config.data.preparation_reference and not config.data.frozen_thinking_conditioning:
++                raise ValueError("Thinking conditioning with a preparation reference requires frozen_thinking_conditioning.")
++            if config.data.chat_template != "qwen3" and not config.data.frozen_thinking_conditioning:
+                 raise ValueError("thinking_conditioning requires data.chat_template=qwen3.")
+ 
++        if config.data.frozen_thinking_conditioning:
++            if not (conditioning.enable and config.data.preparation_reference
++                    and config.data.chat_template_path):
++                raise ValueError("Frozen thinking conditioning requires enabled conditioning, an external template and a pinned preparation reference.")
++            entries = config.data.datasets
++            if len(entries) != 1 or entries[0].weight != 1.0 or entries[0].transform is not None:
++                raise ValueError("Frozen thinking conditioning requires one already prepared dataset, weight 1 and no repeated transform.")
++
+         if isinstance(config.deepspeed, dict) and "config_path" in config.deepspeed:
+             raise ValueError(
+                 "deepspeed.config_path is no longer supported. Inline the DeepSpeed "
+@@ -191,6 +201,24 @@ class TRLBackend(Backend):
                  "for an example), or set `deepspeed: null` to disable DeepSpeed."
              )
  
@@ -466,10 +527,10 @@ index a6ba479..995273d 100644
          for line in problems[:20]:
              logger.error("resume_check rank %d: %s", args.process_index, line)
 diff --git a/src/post_training/config.py b/src/post_training/config.py
-index 3c7775e..5603beb 100644
+index 3c7775e..4b2c21f 100644
 --- a/src/post_training/config.py
 +++ b/src/post_training/config.py
-@@ -224,6 +224,12 @@ class DataConfig:
+@@ -224,6 +224,13 @@ class DataConfig:
      """Dataset mixing and chat template selection."""
  
      chat_template: str = "default"
@@ -479,10 +540,11 @@ index 3c7775e..5603beb 100644
 +    chat_template_sha256: str | None = None
 +    preparation_reference: str | None = None
 +    preparation_sha256: str | None = None
++    frozen_thinking_conditioning: bool = False
      num_proc: int | None = None  # None = auto (capped at 32)
      seed: int = 42  # Deterministic seed used for dataset resampling and shuffling.
      datasets: list[DatasetEntry] = field(default_factory=list)
-@@ -293,6 +299,8 @@ class ContainerConfig:
+@@ -293,6 +300,8 @@ class ContainerConfig:
      """Singularity / Apptainer container settings."""
  
      image: str | None = None
@@ -491,7 +553,7 @@ index 3c7775e..5603beb 100644
      bind_mounts: list[str] = field(default_factory=list)
      env_file: str | None = None
      path: str = "/usr/local/bin:/usr/bin:/bin"
-@@ -328,6 +336,8 @@ class DebugConfig:
+@@ -328,6 +337,8 @@ class DebugConfig:
      # Fingerprint weights + optimizer state at each save and verify them after a
      # resume (see post_training/callbacks/resume_check.py).
      resume_check: bool = False
@@ -500,12 +562,317 @@ index 3c7775e..5603beb 100644
  
  
  @dataclass
+diff --git a/src/post_training/data/frozen_conditioning.py b/src/post_training/data/frozen_conditioning.py
+new file mode 100644
+index 0000000..3919dc3
+--- /dev/null
++++ b/src/post_training/data/frozen_conditioning.py
+@@ -0,0 +1,299 @@
++"""Freeze native original-occurrence choices; verify their inherited SFT variants.
++
++This is an offline producer boundary, not a trainer or a replacement sampler.
++Original rows are transformed before classification. Empty transformed messages
++do not enter the policy population, exactly as in the ordinary native filter.
++Prefix expansion, tokenization, length filtering, resampling and shuffling are
++all later operations. No original source ID is deduplicated.
++"""
++
++import hashlib
++import json
++import os
++import re
++import stat
++from contextlib import closing
++from pathlib import Path
++
++from .preparation_check import _json, _rows, pinned_bytes
++from .thinking import _has_supervised_reasoning, thinking_instructions
++from .transforms import get_transform
++
++
++def _canonical(value):
++    return json.dumps(
++        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
++    ).encode()
++
++
++def _pin(path):
++    with Path(path).open("rb") as stream:
++        return {
++            "bytes": Path(path).stat().st_size,
++            "sha256": "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest(),
++        }
++
++
++def _objects(path, observed, expected=None):
++    path = Path(path)
++    if path.is_symlink():
++        raise ValueError("Conditioning inputs must be regular retained files.")
++    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
++    with os.fdopen(descriptor, "rb") as stream:
++        before = os.fstat(stream.fileno())
++        if not stat.S_ISREG(before.st_mode):
++            raise ValueError("Conditioning inputs must be regular retained files.")
++        total, digest = 0, hashlib.sha256()
++        for raw in stream:
++            total += len(raw)
++            digest.update(raw)
++            if raw.strip():
++                row = _json(raw)
++                if not isinstance(row, dict):
++                    raise ValueError("Conditioning JSONL rows must be objects.")
++                yield row
++        after = os.fstat(stream.fileno())
++        current = path.stat(follow_symlinks=False)
++
++        def stamp(value):
++            return value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns
++
++        if stamp(before) != stamp(after) or stamp(after) != stamp(current):
++            raise ValueError("Conditioning input changed while it was read.")
++        observed.update(bytes=total, sha256="sha256:" + digest.hexdigest())
++        if expected is not None and observed != expected:
++            raise ValueError("Frozen conditioning bytes differ from their content pin.")
++
++
++def freeze_conditioning(source, identities, output, *, seed, omission_probability, transform=None):
++    """Retain one decision per original occurrence, before assistant-prefix expansion."""
++    if (
++        type(seed) is not int
++        or seed < 0
++        or type(omission_probability) not in (int, float)
++        or not 0 <= omission_probability <= 1
++    ):
++        raise ValueError("Use a nonnegative integer seed and finite omission probability in [0,1].")
++    source, identities, output = Path(source), Path(identities), Path(output)
++    if output.exists():
++        raise ValueError("Choose a new frozen-conditioning directory.")
++    transform_row = get_transform(transform) if transform is not None else lambda row: row
++    output.mkdir(parents=True)
++    classification = output / "classification.pending.jsonl"
++    source_pin, identity_pin, reasoning = {}, {}, []
++    count = 0
++    # Only the existing native policy's boolean population and selected indices
++    # are materialized. Conversation text and identity rows stay on disk.
++    with (
++        closing(_objects(source, source_pin)) as rows,
++        closing(_objects(identities, identity_pin)) as names,
++        classification.open("xb") as classified,
++    ):
++        for count, (row, identity) in enumerate(zip(rows, names, strict=True), 1):
++            if (
++                set(identity) != {"source_row", "record_id", "raw_row_digest"}
++                or type(identity["source_row"]) is not int
++                or identity["source_row"] != count
++                or not isinstance(identity["record_id"], str)
++                or not identity["record_id"]
++                or identity["raw_row_digest"]
++                != "sha256:" + hashlib.sha256(_canonical(row)).hexdigest()
++            ):
++                raise ValueError("Source occurrence identity does not match its original row.")
++            transformed = transform_row(row)
++            messages = transformed["messages"]
++            if not isinstance(messages, list):
++                raise ValueError("The native source transform must produce a messages list.")
++            retained = bool(messages)
++            has_reasoning = _has_supervised_reasoning(messages) if retained else False
++            if retained:
++                reasoning.append(has_reasoning)
++            classified.write(
++                _canonical(
++                    {
++                        **identity,
++                        "retained_for_conditioning": retained,
++                        "has_reasoning": has_reasoning,
++                        "native_messages_sha256": "sha256:"
++                        + hashlib.sha256(_canonical(messages)).hexdigest(),
++                    }
++                )
++                + b"\n"
++            )
++    if not reasoning:
++        raise ValueError(
++            "No nonempty original occurrences enter the native conditioning population."
++        )
++    decisions = output / "conditioning-decisions.jsonl"
++    choices = thinking_instructions(reasoning, omission_probability, seed)
++    counts = {"think": 0, "omitted": 0, "no_think": 0, "empty": 0}
++    with decisions.open("xb") as stream:
++        for item in _objects(classification, {}):
++            choice = next(choices) if item["retained_for_conditioning"] else None
++            label = (
++                ("omitted" if choice is None else choice)
++                if item["retained_for_conditioning"]
++                else "empty"
++            )
++            counts[label] += 1
++            stream.write(_canonical({**item, "thinking_instruction": choice}) + b"\n")
++    classification.unlink()
++    manifest = {
++        "schema_version": 1,
++        "kind": "native_frozen_thinking_conditioning",
++        "policy_boundary": "original-transformed-nonempty-occurrences-before-prefix-expansion@1",
++        "source": source_pin,
++        "identities": identity_pin,
++        "decisions": {"file": decisions.name, "pin": _pin(decisions)},
++        "source_rows": count,
++        "conditioning_rows": len(reasoning),
++        "counts": counts,
++        "seed": seed,
++        "omission_probability": omission_probability,
++        "transform": transform,
++        "source_files": {
++            name: _pin(Path(__file__).with_name(name))
++            for name in ("thinking.py", "transforms.py", "frozen_conditioning.py")
++        },
++        "claim": "Native choices on original occurrences only; prefix exposure, tokenization, data admission and training remain separate.",
++    }
++    (output / "conditioning-reference.json").write_bytes(_canonical(manifest) + b"\n")
++    return manifest
++
++
++def _artifact(parent, entry, expected_name):
++    if (
++        not isinstance(entry, dict)
++        or set(entry) != {"file", "pin"}
++        or entry["file"] != expected_name
++    ):
++        raise ValueError("Use the named pinned frozen-conditioning artifact.")
++    path = Path(parent) / expected_name
++    if path.is_symlink():
++        raise ValueError("Frozen-conditioning artifacts cannot be symbolic links.")
++    pin = entry["pin"]
++    if (
++        not isinstance(pin, dict)
++        or set(pin) != {"bytes", "sha256"}
++        or type(pin["bytes"]) is not int
++        or pin["bytes"] < 1
++        or not isinstance(pin["sha256"], str)
++        or re.fullmatch(r"sha256:[0-9a-f]{64}", pin["sha256"]) is None
++    ):
++        raise ValueError("Frozen-conditioning artifacts need byte counts and SHA256 pins.")
++    return path, pin
++
++
++def _decisions(path, pin, manifest):
++    """Re-derive the seeded sample from the retained original-row classification."""
++    reasoning = []
++    for row in _objects(path, {}, pin):
++        if type(row.get("has_reasoning")) is not bool:
++            raise ValueError("Frozen decisions require boolean original-row reasoning classes.")
++        reasoning.append(row["has_reasoning"])
++    if len(reasoning) != manifest["source_rows"]:
++        raise ValueError("Frozen decisions must cover the original source population.")
++    choices = thinking_instructions(reasoning, manifest["omission_probability"], manifest["seed"])
++    counts = {"think": 0, "omitted": 0, "no_think": 0, "empty": 0}
++    with closing(_objects(path, {}, pin)) as rows:
++        for row, expected in zip(rows, choices, strict=True):
++            if row.get("thinking_instruction", object()) != expected:
++                raise ValueError(
++                    "Frozen choice differs from the native seeded original-occurrence sample."
++                )
++            counts["omitted" if expected is None else expected] += 1
++            yield row
++    if manifest.get("counts") != counts:
++        raise ValueError("Frozen conditioning counts differ from the native sampled choices.")
++
++
++def verify_frozen_conditioning(dataset, data_config, thinking_config):
++    """Check each original decision is inherited by every ordered prepared variant.
++
++    This runs before native filtering, resampling, shuffle and TRL packing. The
++    existing post-tokenization multiset/collator verification still runs too.
++    """
++    parent = Path(data_config.preparation_reference).parent
++    reference = _json(
++        pinned_bytes(data_config.preparation_reference, data_config.preparation_sha256)
++    )
++    if not isinstance(reference, dict) or not isinstance(reference.get("receipt"), dict):
++        raise ValueError("Frozen conditioning requires a preparation receipt.")
++    entry = reference["receipt"].get("conditioning")
++    path, manifest_pin = _artifact(parent, entry, "conditioning-reference.json")
++    raw = pinned_bytes(path, manifest_pin["sha256"].removeprefix("sha256:"))
++    manifest = _json(raw)
++    if (
++        not isinstance(manifest, dict)
++        or len(raw) != manifest_pin["bytes"]
++        or type(manifest.get("schema_version")) is not int
++        or manifest["schema_version"] != 1
++        or type(manifest.get("source_rows")) is not int
++        or manifest["source_rows"] < 1
++        or type(manifest.get("conditioning_rows")) is not int
++        or type(manifest.get("seed")) is not int
++        or type(manifest.get("omission_probability")) not in (int, float)
++        or manifest.get("kind") != "native_frozen_thinking_conditioning"
++        or manifest.get("policy_boundary")
++        != "original-transformed-nonempty-occurrences-before-prefix-expansion@1"
++        or manifest.get("seed") != data_config.seed
++        or manifest.get("omission_probability") != thinking_config.default_mode_omission_probability
++        or manifest.get("conditioning_rows") != manifest.get("source_rows")
++    ):
++        raise ValueError(
++            "Frozen conditioning must bind this policy and every original source occurrence."
++        )
++    path, decisions_pin = _artifact(parent, manifest["decisions"], "conditioning-decisions.jsonl")
++    missing = object()
++    current, sources, variants = None, 0, 0
++    with (
++        closing(_decisions(path, decisions_pin, manifest)) as decisions,
++        closing(_rows(reference, parent)) as examples,
++    ):
++        for row, example in zip(dataset, examples, strict=True):
++            identity = row.get("conditioning")
++            if (
++                not isinstance(identity, dict)
++                or set(identity) != {"source_row", "record_id", "variant_id"}
++                or type(identity["source_row"]) is not int
++            ):
++                raise ValueError(
++                    "Every conditioned variant requires its original occurrence identity."
++                )
++            if current is None or identity["source_row"] != current["source_row"]:
++                current = next(decisions, missing)
++                sources += 1
++                if (
++                    current is missing
++                    or type(current.get("source_row")) is not int
++                    or current["source_row"] != sources
++                    or type(current.get("has_reasoning")) is not bool
++                    or current.get("retained_for_conditioning") is not True
++                    or current.get("thinking_instruction", missing)
++                    not in (("think", None) if current["has_reasoning"] else ("no_think",))
++                ):
++                    raise ValueError(
++                        "Prepared variants changed the original conditioning population/order."
++                    )
++            expected = {"thinking_instruction": current["thinking_instruction"]}
++            if (
++                not current["retained_for_conditioning"]
++                or identity["source_row"] != current["source_row"]
++                or identity["record_id"] != current["record_id"]
++                or identity["variant_id"] != example["variant_id"]
++                or example.get("source_row") != current["source_row"]
++                or example["source_record_id"] != current["record_id"]
++                or row.get("chat_template_kwargs") != expected
++                or example.get("chat_template_kwargs") != expected
++            ):
++                raise ValueError(
++                    "A prefix variant differs from its original frozen thinking choice or identity."
++                )
++            variants += 1
++        if next(decisions, missing) is not missing or sources != manifest["source_rows"]:
++            raise ValueError("Prepared variants omit original conditioned occurrences.")
++    return {
++        "source_occurrences": sources,
++        "variants": variants,
++        "source_policy_preserved_before_prefix_expansion": True,
++    }
 diff --git a/src/post_training/data/preparation_check.py b/src/post_training/data/preparation_check.py
 new file mode 100644
-index 0000000..35c64e2
+index 0000000..c8be224
 --- /dev/null
 +++ b/src/post_training/data/preparation_check.py
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,162 @@
 +"""Exact preparation evidence checked through the native TRL dataset/collator.
 +
 +Schema 2 references stream JSONL into a temporary disk-backed multiset. Legacy
@@ -513,14 +880,14 @@ index 0000000..35c64e2
 +Verification finishes before the caller may begin optimizer updates.
 +"""
 +
-+from contextlib import closing
 +import hashlib
 +import json
 +import os
-+from pathlib import Path, PurePosixPath
 +import re
 +import sqlite3
 +import stat
++from contextlib import closing
++from pathlib import Path, PurePosixPath
 +from tempfile import TemporaryDirectory
 +
 +
@@ -618,6 +985,9 @@ index 0000000..35c64e2
 +    reference = _json(raw)
 +    if not isinstance(reference, dict):
 +        raise ValueError("Preparation reference must be a JSON object.")
++    if reference.get("receipt", {}).get("conditioning") is not None and not getattr(
++            data_config, "frozen_thinking_conditioning", False):
++        raise ValueError("A conditioned preparation receipt requires frozen_thinking_conditioning.")
 +    count = 0
 +    with TemporaryDirectory(prefix="native-preparation-") as directory, closing(
 +            sqlite3.connect(str(Path(directory) / "examples.sqlite"))) as database:
@@ -665,6 +1035,75 @@ index 0000000..35c64e2
 +        path = Path(run_dir) / "preparation-check.json"
 +        path.write_text(json.dumps(result, sort_keys=True) + "\n")
 +    return result
+diff --git a/src/post_training/data/thinking.py b/src/post_training/data/thinking.py
+new file mode 100644
+index 0000000..13817da
+--- /dev/null
++++ b/src/post_training/data/thinking.py
+@@ -0,0 +1,63 @@
++"""The native row-level thinking policy, shared by training and offline freezing."""
++
++from __future__ import annotations
++
++import logging
++import random
++
++logger = logging.getLogger("post_training.methods.sft")
++
++
++def _has_supervised_reasoning(messages: list[dict]) -> bool:
++    for message in reversed(messages):
++        content = message.get("content")
++        if (
++            message["role"] == "user"
++            and isinstance(content, str)
++            and not (content.startswith("<tool_response>") and content.endswith("</tool_response>"))
++        ):
++            break
++        if message["role"] != "assistant":
++            continue
++        reasoning = message.get("reasoning_content")
++        if not isinstance(reasoning, str):
++            reasoning = ""
++            if isinstance(content, str) and "</think>" in content:
++                reasoning = content.split("</think>", 1)[0].rsplit("<think>", 1)[-1]
++        if reasoning.strip():
++            return True
++    return False
++
++
++def thinking_instructions(reasoning, omission_probability, seed):
++    indices = [i for i, value in enumerate(reasoning) if value]
++    explicit_count = round(len(indices) * (1 - omission_probability))
++    selected = set(random.Random(seed).sample(indices, explicit_count))
++    logger.info(
++        "Thinking instructions: %d explicit, %d omitted, %d no_think before filtering.",
++        len(selected),
++        len(indices) - len(selected),
++        len(reasoning) - len(indices),
++    )
++    return (
++        "think" if i in selected else None if value else "no_think"
++        for i, value in enumerate(reasoning)
++    )
++
++
++def _with_thinking_instructions(ds, omission_probability, seed, num_proc):
++    import pyarrow as pa
++
++    reasoning = ds.map(
++        lambda row: {"has_reasoning": _has_supervised_reasoning(row["messages"])},
++        remove_columns=ds.column_names,
++        num_proc=num_proc,
++        desc="Classifying supervised assistant reasoning",
++    )["has_reasoning"]
++    instructions = pa.array(
++        thinking_instructions(reasoning, omission_probability, seed), type=pa.string()
++    )
++    return ds.add_column(
++        "chat_template_kwargs",
++        pa.StructArray.from_arrays([instructions], names=["thinking_instruction"]),
++    )
 diff --git a/src/post_training/methods/common.py b/src/post_training/methods/common.py
 index 4859cd4..7ea86c5 100644
 --- a/src/post_training/methods/common.py
@@ -696,10 +1135,133 @@ index 4859cd4..7ea86c5 100644
  
      steps = config.checkpointing.inference_checkpoint_steps
 diff --git a/src/post_training/methods/sft.py b/src/post_training/methods/sft.py
-index 3fcd0ef..ab20361 100644
+index 3fcd0ef..de31e8e 100644
 --- a/src/post_training/methods/sft.py
 +++ b/src/post_training/methods/sft.py
-@@ -476,6 +476,11 @@ def build_sft_trainer(config: PostTrainingConfig, run_dir: Path) -> SFTTrainer:
+@@ -4,20 +4,21 @@ from __future__ import annotations
+ 
+ import json
+ import logging
+-import random
+ from collections import Counter
+ from functools import partial
+ from pathlib import Path
+ from typing import TYPE_CHECKING
+ 
+-import pyarrow as pa
+ from accelerate import PartialState
+ from datasets import Dataset, Features, List, Value
+ from transformers import PreTrainedTokenizerBase
+ from trl import SFTConfig, SFTTrainer
+ 
+ from post_training.chat_templates.registry import has_generation_markers
++from post_training.data.frozen_conditioning import verify_frozen_conditioning
+ from post_training.data.loader import load_and_mix_datasets
++from post_training.data.thinking import _has_supervised_reasoning as _has_supervised_reasoning
++from post_training.data.thinking import _with_thinking_instructions
+ from post_training.methods.common import (
+     align_generation_eos,
+     apply_selective_save_modules,
+@@ -48,58 +49,6 @@ _BEYOND_CAP = 3  # dropped: assistant tokens exist, all of them past max_length
+ _TRUNCATED_SPAN_ACTIONS = ("warn", "drop")
+ 
+ 
+-def _has_supervised_reasoning(messages: list[dict]) -> bool:
+-    for message in reversed(messages):
+-        content = message.get("content")
+-        if (
+-            message["role"] == "user"
+-            and isinstance(content, str)
+-            and not (content.startswith("<tool_response>") and content.endswith("</tool_response>"))
+-        ):
+-            break
+-        if message["role"] != "assistant":
+-            continue
+-        reasoning = message.get("reasoning_content")
+-        if not isinstance(reasoning, str):
+-            reasoning = ""
+-            if isinstance(content, str) and "</think>" in content:
+-                reasoning = content.split("</think>", 1)[0].rsplit("<think>", 1)[-1]
+-        if reasoning.strip():
+-            return True
+-    return False
+-
+-
+-def _with_thinking_instructions(
+-    ds: Dataset, omission_probability: float, seed: int, num_proc: int
+-) -> Dataset:
+-    reasoning = ds.map(
+-        lambda row: {"has_reasoning": _has_supervised_reasoning(row["messages"])},
+-        remove_columns=ds.column_names,
+-        num_proc=num_proc,
+-        desc="Classifying supervised assistant reasoning",
+-    )["has_reasoning"]
+-    indices = [i for i, value in enumerate(reasoning) if value]
+-    explicit_count = round(len(indices) * (1 - omission_probability))
+-    selected = set(random.Random(seed).sample(indices, explicit_count))
+-    logger.info(
+-        "Thinking instructions: %d explicit, %d omitted, %d no_think before filtering.",
+-        len(selected),
+-        len(indices) - len(selected),
+-        len(ds) - len(indices),
+-    )
+-    instructions = pa.array(
+-        (
+-            "think" if i in selected else None if value else "no_think"
+-            for i, value in enumerate(reasoning)
+-        ),
+-        type=pa.string(),
+-    )
+-    return ds.add_column(
+-        "chat_template_kwargs",
+-        pa.StructArray.from_arrays([instructions], names=["thinking_instruction"]),
+-    )
+-
+-
+ def _classify_row(
+     messages: list[dict],
+     tokenizer: PreTrainedTokenizerBase,
+@@ -193,6 +142,7 @@ def _filter_sft_rows(
+     max_length: int | None = None,
+     truncated_span_action: str = "warn",
+     thinking_omission_probability: float | None = None,
++    frozen_conditioning: tuple | None = None,
+ ) -> Dataset:
+     """Drop rows that contribute nothing to the SFT loss, and report what does.
+ 
+@@ -247,6 +197,9 @@ def _filter_sft_rows(
+             f"{', '.join(_TRUNCATED_SPAN_ACTIONS)}; got {truncated_span_action!r}."
+         )
+ 
++    if frozen_conditioning is not None:
++        verify_frozen_conditioning(ds, *frozen_conditioning)
++
+     ds = ds.filter(
+         lambda row: len(row["messages"]) > 0, num_proc=num_proc, desc="filtering empty messages"
+     )
+@@ -257,7 +210,7 @@ def _filter_sft_rows(
+             "Check the dataset and its transform."
+         )
+ 
+-    if thinking_omission_probability is not None:
++    if thinking_omission_probability is not None and frozen_conditioning is None:
+         ds = _with_thinking_instructions(ds, thinking_omission_probability, seed, num_proc)
+ 
+     # remove_columns keeps the map cache tiny: it holds the verdict alone, not a copy of the data.
+@@ -451,8 +404,11 @@ def build_sft_trainer(config: PostTrainingConfig, run_dir: Path) -> SFTTrainer:
+                 max_length=mc.max_seq_length,
+                 truncated_span_action=mc.truncated_span_action,
+                 thinking_omission_probability=omission_probability,
++                frozen_conditioning=(config.data, conditioning)
++                if config.data.frozen_thinking_conditioning else None,
+             ),
+-            columns_to_keep=["messages", "tools"],
++            columns_to_keep=["messages", "tools"] +
++                (["chat_template_kwargs", "conditioning"] if config.data.frozen_thinking_conditioning else []),
+             features=MESSAGES_FEATURES,
+         )
+ 
+@@ -476,6 +432,11 @@ def build_sft_trainer(config: PostTrainingConfig, run_dir: Path) -> SFTTrainer:
          callbacks=build_callbacks(config, run_dir),
      )
  

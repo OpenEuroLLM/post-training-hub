@@ -74,7 +74,7 @@ def acquire_files(manifest: dict, directory: Path, *, download: bool = False) ->
     return paths
 
 
-def bind_prelude(tokenizer, upstream_template: str) -> dict:
+def bind_prelude(tokenizer, upstream_template: str, *, thinking_conditioning=False) -> dict:
     """Preserve rendering and change only the explicitly selected loss target."""
     ids = tokenizer.convert_tokens_to_ids(["<|im_start|>", "<|im_end|>"])
     base_eos = tokenizer.convert_tokens_to_ids("<eos>")
@@ -86,18 +86,45 @@ def bind_prelude(tokenizer, upstream_template: str) -> dict:
                        hint="Review and qualify a new template revision before adapting its loss policy.")
     tokenizer.eos_token = "<|im_end|>"
     tokenizer.chat_template = upstream_template.replace(MARKER, TARGET_MARKER)
+    if thinking_conditioning:
+        # A content pin and token agreement cannot prove an ignored kwarg took
+        # effect. Require the native Qwen system-instruction behavior explicitly.
+        tool = [{"type": "function", "function": {"name": "probe", "parameters": {"type": "object", "properties": {}}}}]
+        for system, tools in ((system, tools) for system in (None, "conditioning probe")
+                              for tools in ([], tool)):
+            messages = ([{"role": "system", "content": system}] if system else []) + [
+                {"role": "user", "content": "question"},
+                {"role": "assistant", "content": "answer", "supervise": True}]
+            original = tokenizer.apply_chat_template(messages, tokenize=False,
+                thinking_instruction=None, tools=tools)
+            header = "<|im_start|>system\n"
+            head = header + system if system else header if tools else ""
+            if not original.startswith(head) or (tools and "# Tools" not in original.split("<|im_end|>", 1)[0]):
+                raise HubError("consumer_conditioning", "The pinned template must preserve the native system and tools preamble.")
+            for choice in ("think", "no_think"):
+                prefix = header + (system + "\n\n" if system else "") + "/" + choice
+                prefix += "" if system else "\n\n" if tools else "<|im_end|>\n"
+                rendered = tokenizer.apply_chat_template(messages, tokenize=False,
+                    thinking_instruction=choice, tools=tools)
+                if rendered != prefix + original[len(head):]:
+                    raise HubError("consumer_conditioning", "The pinned template must apply think/no_think as native system instructions and preserve the remaining rendering.")
     return {"base_eos_token_id": base_eos, "sft_eos_token_id": tokenizer.eos_token_id,
             "pad_token_id": tokenizer.pad_token_id, "bos_token_id": tokenizer.bos_token_id,
             "upstream_template_digest": digest(upstream_template),
             "template_digest": digest(tokenizer.chat_template), "policy": "one-assistant-prefix@1"}
 
 
-def iter_prelude_examples(records, tokenizer, binding, *, max_tokens: int):
+def iter_prelude_examples(records, tokenizer, binding, *, max_tokens: int, chat_template_kwargs=None):
     """Yield exact token/label references while retaining only the current conversation."""
     from transformers.utils.chat_template_utils import render_jinja_template
 
     if type(max_tokens) is not int or max_tokens < 1:
         raise HubError("consumer_policy", "Supply a positive token limit.")
+    if chat_template_kwargs is not None and (not isinstance(chat_template_kwargs, dict)
+            or set(chat_template_kwargs) != {"thinking_instruction"}
+            or chat_template_kwargs["thinking_instruction"] not in (None, "think", "no_think")):
+        raise HubError("consumer_policy", "Use one realized native thinking_instruction choice.")
+    rendering = chat_template_kwargs or {}
     for record in records:
         raw = canonical_json({"messages": record["messages"], "tools": record.get("tools", [])}).decode()
         controls = set(tokenizer.all_special_tokens) | {"<bos>", "<eos>", "<pad>", "<|im_start|>", "<|im_end|>"}
@@ -128,7 +155,7 @@ def iter_prelude_examples(records, tokenizer, binding, *, max_tokens: int):
                     raise HubError("consumer_empty_target", "The assistant has no answer, reasoning or tool target.", record["record_id"])
             tools = record.get("tools", [])
             rendered, spans = render_jinja_template([messages], tools=tools,
-                chat_template=tokenizer.chat_template, return_assistant_tokens_mask=True)
+                chat_template=tokenizer.chat_template, return_assistant_tokens_mask=True, **rendering)
             encoded = tokenizer(rendered[0], add_special_tokens=False, return_offsets_mapping=True)
             tokens = encoded["input_ids"]
             if len(tokens) > max_tokens:
@@ -136,7 +163,7 @@ def iter_prelude_examples(records, tokenizer, binding, *, max_tokens: int):
             expected_mask = [int(any(start <= left < right <= end for start, end in spans[0]))
                              for left, right in encoded["offset_mapping"]]
             actual = tokenizer.apply_chat_template(messages, tools=tools, return_dict=True,
-                                                  return_assistant_tokens_mask=True)
+                                                  return_assistant_tokens_mask=True, **rendering)
             if actual["input_ids"] != tokens or actual["assistant_masks"] != expected_mask or not any(expected_mask):
                 raise HubError("consumer_mask", "The actual tokenizer mask differs from independently rendered target offsets.", record["record_id"],
                                "Qualify tokenizer/template versions together; do not accept an empty or shifted target.")
@@ -146,7 +173,10 @@ def iter_prelude_examples(records, tokenizer, binding, *, max_tokens: int):
             if supervised != expected_text or not supervised.endswith("<|im_end|>"):
                 raise HubError("consumer_target_bytes", "Decoded target differs from the intended assistant span or lacks EOT.", record["record_id"])
             yield {"record_id": record["record_id"], "source_record_id": record["record_id"],
-                "variant_id": digest({"record": record, "target": target, "binding": binding}),
+                "variant_id": digest({"record": record, "target": target, "binding": binding,
+                    **({"chat_template_kwargs": chat_template_kwargs} if chat_template_kwargs is not None else {})}),
+                **({"source_row": record["source_locator"]["row"], "chat_template_kwargs": chat_template_kwargs}
+                   if chat_template_kwargs is not None else {}),
                 "target_turn": target, "input_ids": tokens, "labels": labels,
                 "assistant_masks": expected_mask, "assistant_mask": expected_mask,
                 "attention_mask": [1] * len(tokens), "rendered": rendered[0], "supervised_text": supervised}
@@ -194,8 +224,12 @@ def export_prelude_example(record, example, tokenizer):
     # Uniform structs preserve Arrow's message schema without changing rendering.
     messages = [{"name": None, "reasoning_content": None, "tool_call_id": None,
                  "tool_calls": [], **item} for item in messages]
+    rendering = example.get("chat_template_kwargs", {})
     rendered = tokenizer.apply_chat_template(messages, tools=record["tools"], return_dict=True,
-                                             return_assistant_tokens_mask=True)
+                                             return_assistant_tokens_mask=True, **rendering)
     if rendered["input_ids"] != example["input_ids"] or rendered["assistant_masks"] != example["assistant_masks"]:
         raise HubError("CAMPAIGN_CONFIG", "The conversational export does not preserve the qualified consumer's exact tokens and masks.")
-    return {"messages": messages, "tools": json.dumps(record["tools"], ensure_ascii=False)}
+    return {"messages": messages, "tools": json.dumps(record["tools"], ensure_ascii=False),
+            **({"chat_template_kwargs": rendering, "conditioning": {
+                "source_row": example["source_row"], "record_id": example["source_record_id"],
+                "variant_id": example["variant_id"]}} if "chat_template_kwargs" in example else {})}

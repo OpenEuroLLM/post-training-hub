@@ -5,6 +5,7 @@ hub streams conversations, records identities and requires local assets.
 """
 from copy import deepcopy
 from io import BytesIO
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import re
 import subprocess
 import sys
 import tarfile
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import yaml
@@ -92,6 +94,31 @@ def _source(checkout, output, patch):
     return producer
 
 
+def _freeze_conditioning(checkout, python, patch_bytes, source, identities, output, *,
+                         seed, omission_probability, transform):
+    """Invoke the exact native policy on original source occurrences, not prefixes."""
+    with TemporaryDirectory(prefix=".sft-conditioning-", dir=output.parent) as temporary:
+        retained = Path(temporary) / "integration.patch"
+        _write(retained, patch_bytes)
+        producer = _source(checkout, Path(temporary), retained)
+        command = [python, str(producer / "scripts/freeze_sft_conditioning.py"),
+            "--source", str(source), "--identities", str(identities), "--output", str(output),
+            "--seed", str(seed), "--omission-probability", str(omission_probability)]
+        if transform is not None:
+            command.extend(["--transform", transform])
+        stdout = _run(command, producer)
+        try:
+            observed = [json.loads(line.removeprefix("FROZEN_CONDITIONING_RESULT "))
+                for line in stdout.decode().splitlines() if line.startswith("FROZEN_CONDITIONING_RESULT ")]
+            manifest = json.loads(_read_regular(output / "conditioning-reference.json"))
+        except (ValueError, UnicodeError) as exc:
+            raise HubError("NATIVE_PREPARATION", "Native conditioning freezer returned malformed evidence.") from exc
+        _need(observed == [manifest], "Native conditioning result differs from its retained manifest.")
+        expected = {name: file_entry(producer / "src/post_training/data" / name)
+            for name in ("thinking.py", "transforms.py", "frozen_conditioning.py")}
+        _need(manifest.get("source_files") == expected, "Native frozen choices do not identify this pinned producer source.")
+
+
 def _shell_values(value, location):
     """Fail early where the pinned native renderer cannot quote shell values safely."""
     if isinstance(value, dict):
@@ -142,7 +169,10 @@ def validate_sft_profile(config):
     """Validate binding ownership and adapter support, not producer science."""
     _need(config.get("method") == "sft" and config.get("backend") == "trl", "This adapter supports native TRL SFT.")
     _need(all(isinstance(config.get(k), dict) for k in ("model", "data", "sft")), "Supply explicit model, data and sft mappings in the native recipe.")
-    _need(not ({"name_or_path", "tokenizer_name_or_path"} & config["model"].keys()) and not ({"datasets", "chat_template", "chat_template_path", "chat_template_sha256", "preparation_reference", "preparation_sha256"} & config["data"].keys()), "Model/tokenizer paths, dataset inputs and preparation/template references are owned by bindings; remove those fields from the native scientific recipe.")
+    _need(not ({"name_or_path", "tokenizer_name_or_path"} & config["model"].keys()) and not ({"datasets", "chat_template", "chat_template_path", "chat_template_sha256", "preparation_reference", "preparation_sha256", "frozen_thinking_conditioning"} & config["data"].keys()), "Model/tokenizer paths, dataset inputs and preparation/template references are owned by bindings; remove those fields from the native scientific recipe.")
+    conditioning = config.get("thinking_conditioning", {})
+    _need(isinstance(conditioning, dict) and type(conditioning.get("enable", False)) is bool,
+          "Supply a thinking_conditioning mapping with a boolean enable field.")
     _need(config.get("offline") is True and config.get("prefetch_assets") is False, "Native local preparation requires offline: true and prefetch_assets: false.")
     _need(not any(k in config for k in ("container", "slurm", "paths", "run_name")), "Put container/slurm/path bindings in the site file; run identity is generated.")
 
@@ -179,6 +209,8 @@ def prepare_native_sft(authored_inputs, bindings, output):
     patch_bytes = _read_regular(PATCH)
     patch_pin = {"bytes": len(patch_bytes), "sha256": bytes_digest(patch_bytes)}
     source_options = {"source_policy": documents["source"]} if "source" in documents else {}
+    if config.get("thinking_conditioning", {}).get("enable", False):
+        source_options["conditioning_freezer"] = partial(_freeze_conditioning, checkout, python, patch_bytes)
     with prepare_data(paths, config, documents["model"]["chat_template"]["sha256"], **source_options) as data:
         data_files = data.files()
         parent = _verify_handoff(previous) if previous else None
@@ -194,6 +226,8 @@ def prepare_native_sft(authored_inputs, bindings, output):
             config.update(run_name=run_directory.name, paths={"output_base": str(paths["output_root"])})
             config["model"].update(name_or_path=str(paths["model_path"]), tokenizer_name_or_path=str(paths["tokenizer_path"]))
             config["data"].update(chat_template_path=str(output / "effective-template.jinja"), chat_template_sha256=data_files["effective-template.jinja"]["sha256"][7:], preparation_reference=str(output / "preparation.json"), preparation_sha256=digest(data.reference)[7:], datasets=[{"name": "campaign-data", "path": str(output / "prepared.jsonl"), "split": "train", "weight": 1.0, "transform": None}])
+            if "conditioning" in data.reference["receipt"]:
+                config["data"]["frozen_thinking_conditioning"] = True
             _need(not run_directory.exists(), "Generated native run already exists.")
         _need(not output.is_relative_to(run_directory) and not run_directory.is_relative_to(output), "Keep the handoff separate from its native run directory.")
         with _run_lock(run_directory):
