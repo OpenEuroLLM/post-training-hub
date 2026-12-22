@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import tomllib
@@ -73,6 +74,70 @@ def test_invalid_postrun_stage_does_not_publish_profile(operator_profile, tmp_pa
     template.write_text(json.dumps(profile))
     output = tmp_path / "runtime.json"
     with pytest.raises(HubError, match="training-only"):
+        pinning.pin(template, output)
+    assert not output.exists()
+    assert not list(tmp_path.glob(".profile-check-*"))
+
+
+@pytest.mark.parametrize(
+    "roles",
+    [
+        ("training",),
+        ("audit", "evaluation"),
+        ("audit", "evaluation", "readback"),
+        ("training", "audit", "evaluation", "readback"),
+    ],
+)
+def test_public_pin_command_accepts_complete_selected_workflows(operator_profile, tmp_path, roles):
+    template, profile, _ = operator_profile
+    profile["stages"]["readback"] = dict(profile["stages"]["evaluation"])
+    profile["stages"] = {role: profile["stages"][role] for role in roles}
+    template.write_text(json.dumps(profile))
+    output = tmp_path / "runtime.json"
+    subprocess.run(
+        [sys.executable, str(SPEC.origin), "--template", str(template), "--output", str(output)],
+        check=True,
+        capture_output=True,
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+    )
+    actual = json.loads(output.read_text())
+    assert actual["stages"] == profile["stages"]
+    if "training" in roles:
+        assert _profile(output, readback=False, training=True)[0] == actual
+    if "evaluation" in roles:
+        assert _profile(output, readback="readback" in roles)[0] == actual
+
+
+@pytest.mark.parametrize(
+    "roles",
+    [(), ("evaluation",), ("audit",), ("readback",),
+     ("evaluation", "readback"), ("audit", "readback"),
+     ("training", "evaluation"), ("training", "audit"), ("training", "readback"),
+     ("training", "evaluation", "readback"), ("training", "audit", "readback"),
+     ("training", "unknown"), ("audit", "evaluation", "unknown")],
+)
+def test_incomplete_or_unknown_workflow_never_publishes(operator_profile, tmp_path, roles):
+    template, profile, _ = operator_profile
+    stage = dict(profile["stages"]["evaluation"])
+    profile["stages"] = {role: profile["stages"].get(role, stage) for role in roles}
+    template.write_text(json.dumps(profile))
+    output = tmp_path / "runtime.json"
+    with pytest.raises(HubError, match="Unknown fields:.*missing fields:"):
+        pinning.pin(template, output)
+    assert not output.exists()
+    assert not list(tmp_path.glob(".profile-check-*"))
+
+
+@pytest.mark.parametrize("stages", [None, [], ["training"], [{}], "training", "missing"])
+def test_malformed_stage_mapping_retains_actionable_error(operator_profile, tmp_path, stages):
+    template, profile, _ = operator_profile
+    if stages == "missing":
+        del profile["stages"]
+    else:
+        profile["stages"] = stages
+    template.write_text(json.dumps(profile))
+    output = tmp_path / "runtime.json"
+    with pytest.raises(HubError, match="Expected a mapping"):
         pinning.pin(template, output)
     assert not output.exists()
     assert not list(tmp_path.glob(".profile-check-*"))

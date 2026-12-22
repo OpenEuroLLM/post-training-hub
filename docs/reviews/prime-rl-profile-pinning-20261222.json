@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_operator_profile_pinning_review",
+  "date": "2026-12-22",
+  "status": "accepted_local_profile_authoring_correction",
+  "base_commit": "a966adc2b4868c5d5b7469ef08db31a7b8e3b4f2",
+  "problem": "Public profile helper rejected valid training-only and postrun-only profiles by requiring both workflows.",
+  "change": "Validate each selected complete workflow using the existing Hub profile validator; retain actionable malformed-stage errors and reject incomplete mixed groups before publication.",
+  "reviewed_files": {
+    "integrations/prime-rl/pin_runtime_profile.py": {
+      "sha256": "bcb6512677e9cc8d87265697949fb493bf2ea31d01d732f7b70f9c36a556f4e3",
+      "bytes": 2593
+    },
+    "integrations/prime-rl/OPERATOR_BF16.md": {
+      "sha256": "abfbdf0f72731966a13f8a2cd4c453f49a9a9c2941969223bd8addc9e050120e",
+      "bytes": 13855
+    },
+    "tests/test_prime_rl_operator_examples.py": {
+      "sha256": "2a86d6db26873df0f20d436c9576c9a82c7eb3ec444a4f6bb1c1e4101d12a722",
+      "bytes": 11318
+    }
+  },
+  "validation": {
+    "focused_tests": 31,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m pytest -q tests/test_prime_rl_operator_examples.py",
+    "log": {
+      "sha256": "938b83487e679e3bc3720bbab2431821d63698b92725872be653b41bdf5d0cdb",
+      "bytes": 99
+    },
+    "scope": "All five accepted stage sets, all eleven incomplete known stage sets, unknown stages, malformed stage mappings, subprocess public CLI, source mutation and runtime preflight fixtures.",
+    "whole_repository_cpu_qualification": false
+  },
+  "actual_model_reviews": [
+    {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "verdict": "ACCEPT",
+      "executed_checks": false,
+      "receipt": {
+        "sha256": "39498c2f0ae5562eeab16457f95d2aed3d564b1983dd6fdf6936ef8dff00f3de",
+        "bytes": 1076
+      },
+      "review": {
+        "sha256": "767d7edaca26c86b4d22cad9902742aa994e932dde17e3ee82e49afed7f72dd0",
+        "bytes": 4461
+      }
+    },
+    {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "verdict": "ACCEPT",
+      "executed_checks": false,
+      "receipt": {
+        "sha256": "3b95e13da7683387399a77dde24df05c24bc5606491a95732c9b9d87032080e1",
+        "bytes": 1170
+      },
+      "review": {
+        "sha256": "ff8d5fd148086b95e72967540cbd96d11e7138884b79a748744fd94553706196",
+        "bytes": 3293
+      }
+    }
+  ],
+  "dispositions": [
+    "Added native existing mapping guard for malformed stages; completed negative matrix and matched expected failure reason.",
+    "Subprocess tests explicitly use documented source PYTHONPATH.",
+    "Guide distinguishes native component schema2 from operational profile/site schema1 and makes run-only edit concrete.",
+    "Optional top-level malformed JSON shape diagnostic remains existing limitation; helper rejects without publication.",
+    "Repeated inventories in combined workflows preserve existing validator boundaries; no performance claim."
+  ],
+  "qualification": {
+    "site_execution": false,
+    "gpu": false,
+    "numerics": false,
+    "recovery": false,
+    "release_eligible": false
+  }
+}

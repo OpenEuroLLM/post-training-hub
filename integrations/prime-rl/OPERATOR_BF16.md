@@ -205,7 +205,7 @@ three tasks/nodes and four assigned GPUs per node for the three-node recipe;
 the combined single-node recipe needs `nodes: 1` and `gpus: 5`, as in the actual
 TensorWave run. Its native `gpus_per_node: 8` describes the host layout; it does
 not require assigning all eight GPUs to this step. CPU/memory/time are operator budgets, not
-recipe science. Schema 2 requires `site.environment.PRIME_RL_TRAINER_RDZV_PORT`
+recipe science. Native component schema 2 requires `site.environment.PRIME_RL_TRAINER_RDZV_PORT`
 and training-only `{task_directory}` paths for private per-task caches/home/tmp.
 Postrun stages use `{stage_directory}`. Preserve scheduler-provided GPU selectors.
 The profile interface values must match `paths.json`. Pick non-conflicting
@@ -221,7 +221,11 @@ regular-file paths (not symlink aliases). Empty map values in the
 example are placeholders for inventory generation; they are not acceptable
 runtime receipts. Complete source inventories may contain confined symlinks.
 The script reuses Hub inventory and profile validation rather than defining a
-second profile format:
+second profile format. Under `stages`, delete the example's `audit` and
+`evaluation` entries for a run-only profile. A postrun profile requires both
+`audit` and `evaluation`, plus `readback` when running postrun with readback;
+one profile may include both complete workflows. An incomplete postrun group is
+rejected even when `training` is present:
 
 ```bash
 PYTHONPATH="$HUB/src" uv run --no-project --python "$HUB_PYTHON" python \

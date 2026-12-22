@@ -12,13 +12,14 @@ import tempfile
 
 from prelude_hub.pinned_files import file_entry
 from prelude_hub.execution import Site
-from prelude_hub.prime_rl_postrun_entrypoint import _inventory, _json, _profile
+from prelude_hub.prime_rl_postrun_entrypoint import _inventory, _json, _need, _profile
 
 
 def pin(template, output):
     if output.exists() or output.is_symlink():
         raise FileExistsError("Use a fresh operational profile path")
     profile, _ = _json(template)
+    _need(isinstance(profile.get("stages"), dict), "Expected a mapping.", "stages")
     roots = profile["source_roots"]
     if any(output.resolve().is_relative_to(Path(root).resolve()) for root in roots):
         raise ValueError("Keep the generated profile outside every inventoried source root")
@@ -40,8 +41,10 @@ def pin(template, output):
         candidate = Path(stream.name)
         stream.write(json.dumps(profile, indent=2, allow_nan=False) + "\n")
         stream.flush()
-        for training in (True, False):
-            _profile(candidate, readback=False, training=training)
+        if "training" in profile["stages"]:
+            _profile(candidate, readback=False, training=True)
+        if set(profile["stages"]) != {"training"}:
+            _profile(candidate, readback="readback" in profile["stages"], training=False)
     with output.open("x") as stream:
         json.dump(profile, stream, indent=2, allow_nan=False)
         stream.write("\n")
