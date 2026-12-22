@@ -23,7 +23,8 @@ from test_prime_rl_postrun_runtime import assembled as assembled, bound_runtime 
 
 @pytest.fixture
 def task_runtime(bound_runtime, cluster, tmp_path, monkeypatch, request):
-    count = getattr(request, "param", 2)
+    selection = getattr(request, "param", 2)
+    count, component_tasks = selection if isinstance(selection, tuple) else (selection, False)
     resources = {"nodes": count, "cpus": 2, "gpus": 1, "memory_mb": 100}
     native = bound_runtime["native"]
     (native / "prime_rl/utils/run_prepared.py").write_text(
@@ -38,7 +39,11 @@ def task_runtime(bound_runtime, cluster, tmp_path, monkeypatch, request):
     hosts = ["node" + chr(65 + index) for index in range(count)]
     (tmp_path / "scontrol.out").write_text(facts(NumNodes=str(count), NodeList=",".join(hosts), Restarts="0",
         NumCPUs=str(114 * count), AllocTRES=f"cpu={114 * count},mem=400G,node={count},gres/gpu={8 * count}", EndTime="2099-01-01T00:00:00"))
-    save(tmp_path / "mode.json", {"hostnames": hosts})
+    mode = {"hostnames": hosts}
+    if component_tasks:
+        mode["environment"] = {"SLURM_NODEID": "0", "SLURM_PROCID": "0", "SLURM_LOCALID": "0",
+                               "SLURM_STEP_NUM_NODES": "1", "SLURM_STEP_NUM_TASKS": "1"}
+    save(tmp_path / "mode.json", mode)
     terminal = certificate()
     terminal["node_names"] = hosts
     monkeypatch.setattr(cluster, "wait_terminal_step", lambda job_id: deepcopy(terminal))
@@ -57,6 +62,13 @@ def task_runtime(bound_runtime, cluster, tmp_path, monkeypatch, request):
                 "bindings": {"site": {"environment": dict(cluster.site.environment)},
                              "stages": {"training": {"argv_prefix": prefix, "resources": resources}}},
                 "owner_roots": {"training": str(native)}, "native_source_root": str(native), "worker_launchers": {"training": None}}
+    if component_tasks:
+        handoff = {"schema_version": 2, "kind": "prime_rl_component_preparation",
+                   "plan": {"layout": "single_node", "nodes": 1}}
+        save(prepared / "handoff.json", handoff)
+        pins[str(prepared / "handoff.json")] = file_entry(prepared / "handoff.json")
+        manifest["pins"] = dict(pins)
+        manifest["component_plan_sha256"] = entry.service._native_digest(handoff["plan"])
     inputs = prepared / "inputs.json"
     save(inputs, manifest)
     pins[str(inputs)] = file_entry(inputs)
@@ -65,7 +77,7 @@ def task_runtime(bound_runtime, cluster, tmp_path, monkeypatch, request):
                   env={"HUB_POSTRUN_INPUTS_SHA256": pins[str(inputs)]["sha256"], "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1"},
                   resources=resources, timeout_seconds=40, simulation=True)
     checked = entry._CheckedBackend(cluster, pins, manifest["source_roots"], directory, sys.executable, interpreter_hash,
-                                    failure_output=prepared / "execution")
+                                    failure_output=prepared / "execution", component_tasks=component_tasks)
     return SimpleNamespace(prepared=prepared, directory=directory, inputs=inputs, manifest=manifest, resources=resources,
                            prefix=prefix, job=job, backend=cluster, checked=checked, terminal=terminal,
                            interpreter_hash=interpreter_hash)
@@ -86,12 +98,13 @@ def accept(case):
     return receipt, accepted
 
 
-@pytest.mark.parametrize("task_runtime", [2, 3], indirect=True)
+@pytest.mark.parametrize("task_runtime", [(1, True), 2, 3], indirect=True)
 def test_cpu_workers_have_independent_runtime_paths_and_complete_postrun_proofs(task_runtime):
     case = task_runtime
     assert runtime.deferred_binding(case.prefix, "training")["interpreter"] == sys.executable
     expected = runtime.preflight_prefix(case.prefix[case.prefix.index("--") + 1:], "training", sys.executable,
-                                       case.manifest, case.directory, case.resources)
+                                       case.manifest, case.directory, case.resources,
+                                       component_tasks=runtime.component_runtime(case.manifest))
     assert len({record["HOME"] for record in expected}) == case.resources["nodes"]
     assert not (case.directory / "tasks").exists()
     receipt, _ = accept(case)
@@ -124,6 +137,46 @@ def test_resolved_site_defaults_determine_workers_without_rewriting_authored_pro
     assert json.loads(case.inputs.read_text())["bindings"]["stages"]["training"]["resources"] == {"gpus": 1}
 
 
+@pytest.mark.parametrize("task_runtime", [(1, True)], indirect=True)
+@pytest.mark.parametrize("fault", ["digest", "downgrade", "pin", "bytes", "schema", "symlink"])
+def test_single_node_component_mode_requires_the_pinned_native_plan(task_runtime, fault):
+    case = task_runtime
+    path = case.prepared / "handoff.json"
+    if fault == "digest":
+        case.manifest["component_plan_sha256"] = "0" * 64
+    elif fault == "downgrade":
+        case.manifest.pop("component_plan_sha256")
+    elif fault == "pin":
+        case.manifest["pins"].pop(str(path))
+    elif fault == "bytes":
+        path.write_text(path.read_text() + "\n")
+    elif fault == "schema":
+        handoff = json.loads(path.read_text())
+        handoff["schema_version"] = True
+        save(path, handoff)
+        case.manifest["pins"][str(path)] = file_entry(path)
+    else:
+        target = path.with_name("other.json")
+        path.rename(target)
+        path.symlink_to(target)
+    with pytest.raises(ValueError, match="Component|component"):
+        runtime.component_runtime(case.manifest)
+    assert not (case.directory / "tasks").exists()
+
+
+@pytest.mark.parametrize("task_runtime", [(1, True)], indirect=True)
+def test_single_node_component_failure_retains_its_actual_worker_exit(task_runtime):
+    case = task_runtime
+    path = case.directory / "tasks/0/runtime"
+    path.mkdir(parents=True)
+    save(path / "exit.json", {"exit_code": 17})
+    _, details = entry._runtime_failure(case.directory,
+        {"resources": case.resources, "exit_code": 17, "state": "failed"}, component_tasks=True)
+    assert set(details["task_failures"]) == {"0"}
+    assert details["task_failures"]["0"]["runtime_exit_code"] == 17
+    assert details["native_outcome_verified"] is False
+
+
 @pytest.mark.parametrize("key,value", [("SLURM_PROCID", "../0"), ("SLURM_PROCID", "01"), ("SLURM_PROCID", "2"),
     ("SLURM_NODEID", "1"), ("SLURM_LOCALID", "1"), ("SLURM_STEP_NUM_NODES", "1"), ("SLURM_STEP_NUM_TASKS", "3"),
     ("SLURM_RESTART_COUNT", "-1"), ("SLURM_STEP_ID", "batch"), ("SLURM_JOB_ID", "43"), ("SLURMD_NODENAME", "bad/name")])
@@ -140,10 +193,12 @@ def test_invalid_task_identity_fails_before_creating_any_runtime_path(task_runti
 
 
 @pytest.mark.parametrize("fault", ["missing", "extra", "task", "step", "restart", "host", "selectors", "scheduler", "prefix", "cache", "terminal", "verification", "rendezvous"])
+@pytest.mark.parametrize("task_runtime", [(1, True), 2], indirect=True)
 def test_rehashed_postrun_proofs_cannot_change_worker_or_step_binding(task_runtime, fault):
     case = task_runtime
     _, accepted = accept(case)
-    directory = case.directory / "tasks/1"
+    task = case.resources["nodes"] - 1
+    directory = case.directory / "tasks" / str(task)
     if fault == "missing":
         accepted["runtime_proofs"].pop(str(directory / "runtime/runtime.json"))
     elif fault == "extra":
@@ -152,7 +207,7 @@ def test_rehashed_postrun_proofs_cannot_change_worker_or_step_binding(task_runti
         path = directory / "runtime/runtime.json"
         report = json.loads(path.read_text())
         if fault in {"task", "step", "restart", "host"}:
-            key, value = {"task": ("task", 0), "step": ("step_id", "4"), "restart": ("restart_count", 1), "host": ("node_name", "nodeA")}[fault]
+            key, value = {"task": ("task", task + 1), "step": ("step_id", "4"), "restart": ("restart_count", 1), "host": ("node_name", "other-node")}[fault]
             for name in ("runtime.json", "launch.json", "exit.json"):
                 changed = directory / "runtime" / name
                 value_record = json.loads(changed.read_text())
@@ -163,7 +218,7 @@ def test_rehashed_postrun_proofs_cannot_change_worker_or_step_binding(task_runti
             if fault == "selectors":
                 report["inherited_selectors"]["ROCR_VISIBLE_DEVICES"] = "9"
             elif fault == "scheduler":
-                report["scheduler"]["SLURM_PROCID"] = "0"
+                report["scheduler"]["SLURM_PROCID"] = str(task + 1)
             elif fault == "cache":
                 report["cache_environment"]["HOME"] = "/shared"
             elif fault == "rendezvous":
@@ -338,9 +393,9 @@ def test_terminal_observation_failure_preserves_runtime_exit_without_relaunch(ta
     submit = case.backend.submit
     runtime_failure = entry._runtime_failure
 
-    def fresh_failure(directory, receipt):
+    def fresh_failure(directory, receipt, **options):
         assert len(observations) == 1
-        return runtime_failure(directory, receipt)
+        return runtime_failure(directory, receipt, **options)
 
     def once(job):
         submissions.append(job)

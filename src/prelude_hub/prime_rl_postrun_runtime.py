@@ -83,13 +83,39 @@ def deferred_interpreter(prefix, stage):
     return None if binding is None else binding["interpreter"]
 
 
-def runtime_directories(stage_directory, resources):
-    """Return the exact proof roots; one-node paths retain their existing shape."""
+def component_runtime(manifest):
+    """Bind component task proofs to the pinned native handoff, including one host."""
+    expected = manifest.get("component_plan_sha256")
+    attempt = manifest.get("attempt")
+    if expected is None and (attempt is None or str(Path(attempt) / "handoff.json") not in manifest["pins"]):
+        return False
+    path = Path(manifest["attempt"]) / "handoff.json"
+    _need(path.is_absolute() and path == path.resolve(), "Component handoff path must be canonical.")
+    data = path.read_bytes()
+    retained = manifest["pins"].get(str(path))
+    _need(retained == {"bytes": len(data), "sha256": "sha256:" + hashlib.sha256(data).hexdigest()},
+          "Component runtime handoff differs from its retained input pin.")
+    handoff = json.loads(data)
+    if expected is None:
+        _need(handoff.get("plan", {}).get("layout") != "single_node",
+              "Single-node component runtime needs its pinned plan digest.")
+        return False
+    _need(handoff.get("schema_version") == 2 and type(handoff["schema_version"]) is int
+          and handoff.get("kind") == "prime_rl_component_preparation"
+          and isinstance(handoff.get("plan"), dict)
+          and expected == hashlib.sha256(json.dumps(handoff["plan"], sort_keys=True,
+              separators=(",", ":"), allow_nan=False).encode()).hexdigest(),
+          "Component runtime mode differs from the pinned native plan.")
+    return True
+
+
+def runtime_directories(stage_directory, resources, *, component_tasks=False):
+    """Use task proof roots for components; preserve the combined-run paths."""
     count = resources.get("nodes", 1)
     _need(type(count) is int and count > 0, "Runtime node count must be a positive integer.")
     stage = Path(stage_directory)
-    _need(count == 1 or stage.name == "training", "Per-task runtime directories are training-only.")
-    return [stage] if count == 1 else [stage / "tasks" / str(index) for index in range(count)]
+    _need(count == 1 and not component_tasks or stage.name == "training", "Per-task runtime directories are training-only.")
+    return [stage] if count == 1 and not component_tasks else [stage / "tasks" / str(index) for index in range(count)]
 
 
 def training_resources(manifest):
@@ -117,11 +143,12 @@ def _expand_prefix(prefix, stage, stage_directory, task_directory):
     return result
 
 
-def preflight_prefix(prefix, stage, interpreter, manifest, stage_directory, resources, *, worker_launcher=None):
+def preflight_prefix(prefix, stage, interpreter, manifest, stage_directory, resources, *, worker_launcher=None,
+                     component_tasks=False):
     """Validate every expanded inner runtime prefix without claiming any paths."""
-    directories = runtime_directories(stage_directory, resources)
+    directories = runtime_directories(stage_directory, resources, component_tasks=component_tasks)
     return [_runtime_files(_expand_prefix(prefix, stage, stage_directory, directory), interpreter, manifest,
-                           directory, worker_launcher=worker_launcher, task_local=len(directories) > 1)
+                           directory, worker_launcher=worker_launcher, task_local=directory != Path(stage_directory))
             for directory in directories]
 
 
@@ -147,6 +174,21 @@ def _task_identity(environment, resources, allocation, simulation):
             "node_name": host, "hostname": hostname}
 
 
+def runtime_step(receipt):
+    """Project the single-node scheduler observation into the common task view."""
+    step = receipt["scheduler"]["step"]
+    if receipt["resources"].get("nodes", 1) > 1:
+        return step
+    restart = receipt["scheduler"]["allocation"].get("restart_count")
+    _need(type(restart) is int and restart >= 0,
+          "Component task proof needs the independently observed allocation restart count.")
+    node = {"node_id": 0, "node_name": step["node_list"], "cpus": step["cpus"],
+            "gpu_ids": step["gpu_ids"], "observation_sha256": step["observation_sha256"]}
+    return {"job_id": step["job_id"], "step_id": step["step_id"], "node_list": step["node_list"],
+            "node_count": 1, "nodes": [node], "restart_count": restart,
+            "observation_sha256": step["observation_sha256"]}
+
+
 def verify_task_runtime(report, launch, completed, manifest, task, receipt, terminal):
     """Join a worker's own inner observation to independently collected Slurm facts."""
     resources = receipt["resources"]
@@ -158,7 +200,7 @@ def verify_task_runtime(report, launch, completed, manifest, task, receipt, term
               and all(type(record["task_identity"][name]) is int for name in ("task", "node", "local_rank", "nodes", "restart_count"))
               for record in (report, launch, completed)) and type(completed.get("exit_code")) is int,
           "Runtime proof needs a complete exact task identity.")
-    step = receipt["scheduler"]["step"]
+    step = runtime_step(receipt)
     node = step["nodes"][task]
     expected = {"task": task, "node": task, "local_rank": 0, "nodes": count,
                 "allocation_id": step["job_id"], "step_id": step["step_id"], "restart_count": step["restart_count"],
@@ -390,7 +432,8 @@ def _cache_assignments(prefix, stage_directory, binds, *, allow_shared_uv=True):
             _need(path.resolve().is_relative_to(expected.resolve()), "Runtime cache/home/tmp override escapes this fresh stage: " + key)
 
 
-def _environment(stage, directory, inherited, simulation, *, expected_environment=None, expected_resources=None):
+def _environment(stage, directory, inherited, simulation, *, expected_environment=None, expected_resources=None,
+                 component_tasks=False):
     assigned = inherited.get("SLURM_STEP_GPUS", "")
     selectors = {key: inherited[key] for key in _SELECTORS if key in inherited}
     scheduled = inherited.get("SLURM_JOB_ID") is not None
@@ -426,7 +469,7 @@ def _environment(stage, directory, inherited, simulation, *, expected_environmen
                   "Unsupported inherited container forwarding " + key + "; declare supported settings explicitly in the runtime profile.")
     environment = dict(inherited)
     dynamic = {key: value for key, value in inherited.items() if key.startswith("SLURM_") or key == "SLURMD_NODENAME" or key in _SELECTORS}
-    component_port = component_rendezvous(inherited) if stage == "training" and (expected_resources or {}).get("nodes", 1) > 1 else None
+    component_port = component_rendezvous(inherited) if stage == "training" and (component_tasks or (expected_resources or {}).get("nodes", 1) > 1) else None
     if component_port is not None:
         dynamic["PRIME_RL_TRAINER_RDZV_PORT"] = component_port
     if stage == "audit" or stage == "recovery" and (expected_resources or {}).get("gpus") == 0:
@@ -636,8 +679,9 @@ def execute(args, *, dispatch=True):
     manifest = json.loads(inputs.read_text())
     resources = (training_resources(manifest) if args.stage == "training" else
                  manifest["resolved_resources"] if args.stage == "recovery" else {})
-    directories = runtime_directories(stage, resources)
-    identity = _task_identity(os.environ, resources, manifest.get("allocation"), manifest["simulation"]) if len(directories) > 1 else None
+    component_tasks = args.stage == "training" and component_runtime(manifest)
+    directories = runtime_directories(stage, resources, component_tasks=component_tasks)
+    identity = _task_identity(os.environ, resources, manifest.get("allocation"), manifest["simulation"]) if directories != [stage] else None
     _need(identity is None or stage.parent.parent == Path(manifest["attempt"]),
           "Task runtime must remain under its common prepared attempt.")
     task = directories[identity["task"]] if identity is not None else stage
@@ -658,7 +702,8 @@ def execute(args, *, dispatch=True):
     expected = _runtime_files(runtime, args.interpreter, manifest, task, worker_launcher=launcher, task_local=identity is not None)
     observed = observe_worker_launcher(launcher, manifest) if launcher is not None else None
     verify_worker_launcher(observed, launcher)
-    environment, binding = _environment(args.stage, directory, os.environ, manifest["simulation"], expected_environment=expected, expected_resources=resources)
+    environment, binding = _environment(args.stage, directory, os.environ, manifest["simulation"], expected_environment=expected, expected_resources=resources,
+                                        component_tasks=component_tasks)
     if identity is not None:
         (stage / "tasks").mkdir(mode=0o700, exist_ok=True)
         task.mkdir(mode=0o700)

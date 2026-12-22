@@ -176,7 +176,7 @@ def _runtime(prefix, role):
 
 def _verify_runtime(directory, role, interpreter, expected_hash, simulation, worker_launcher=None, *,
                     inputs_path=None, task=None, receipt=None, terminal=None, publish=True):
-    from .prime_rl_postrun_runtime import _owned, _runtime_files, _expand_prefix, runtime_directories, training_resources, verify_task_runtime, verify_import_chain, verify_owner_origins, verify_worker_launcher, verify_worker_namespace
+    from .prime_rl_postrun_runtime import _owned, _runtime_files, _expand_prefix, component_runtime, runtime_directories, runtime_step, training_resources, verify_task_runtime, verify_import_chain, verify_owner_origins, verify_worker_launcher, verify_worker_namespace
     inputs_path = directory.parent.parent / "inputs.json" if inputs_path is None else Path(inputs_path)
     manifest = json.loads(inputs_path.read_text())
     report, pin = _json(directory / "runtime/runtime.json")
@@ -198,13 +198,15 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
           and report.get("user_site_disabled") is True, "Runtime HOME/cache/tmp or user-site proof differs from the launch bindings.", directory)
     verification = {"interpreter_source_verified": True, "device_identity_verified": False,
                     "simulation": simulation, "report": {"path": str(directory / "runtime/runtime.json"), **pin}}
+    component_tasks = role == "training" and component_runtime(manifest)
+    _need(not component_tasks or task is not None, "Component runtime requires its scheduler task proof.", directory)
     if task is not None:
         _need(role == "training" and inputs_path == Path(manifest["attempt"]) / "inputs.json",
               "Task proofs require the common native training input manifest.", directory)
         stage = inputs_path.parent / "execution/training"
         resources = training_resources(manifest)
-        directories = runtime_directories(stage, resources)
-        _need(type(task) is int and len(directories) > 1 and 0 <= task < len(directories)
+        directories = runtime_directories(stage, resources, component_tasks=component_tasks)
+        _need(type(task) is int and directories != [stage] and 0 <= task < len(directories)
               and directory == directories[task] and directory.resolve() == directory,
               "Runtime proof directory differs from its exact task index.", directory)
         _need(all(receipt["resources"].get(key) == value for key, value in resources.items()),
@@ -216,7 +218,7 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
         _need(report["cache_environment"] == expected and launch["argv"][:len(expanded)] == expanded,
               "Runtime task prefix/cache differs from its immutable profile.", directory)
         verification.update(task_identity=report["task_identity"], inputs={"path": str(inputs_path), **file_entry(inputs_path)},
-                            scheduler_observation=receipt["scheduler"]["step"]["nodes"][task]["observation_sha256"],
+                            scheduler_observation=runtime_step(receipt)["nodes"][task]["observation_sha256"],
                             terminal_observation=terminal["observation_sha256"])
     required = {"evaluation": {"oellm.posttrain_retention"}, "audit": {"script", "inspect_optimizer"},
                 "readback": {"script", "prime_rl.utils.sampler_readback"},
@@ -243,9 +245,9 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
             str(directory / "runtime-verification.json"): file_entry(directory / "runtime-verification.json")}
 
 
-def _runtime_failure(directory, receipt):
+def _runtime_failure(directory, receipt, *, component_tasks=False):
     count = receipt.get("resources", {}).get("nodes", 1)
-    if directory.name == "training" and type(count) is int and count > 1:
+    if directory.name == "training" and type(count) is int and (count > 1 or component_tasks):
         failures = {str(task): _runtime_failure(directory / "tasks" / str(task), receipt)[1] for task in range(count)}
         return ("Training runtime failed; preserve every task's runtime/exit.json and worker logs. Native outcome is unverified.",
                 {"adapter_exit_code": receipt.get("exit_code"), "adapter_state": receipt.get("state"),
@@ -293,11 +295,13 @@ def _check_allocation_time(backend, job):
 
 class _CheckedBackend:
     """Retain raw receipts even when a post-execution input check rejects them."""
-    def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None, worker_launcher=None, failure_output=None):
+    def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None, worker_launcher=None, failure_output=None,
+                 component_tasks=False):
         self.backend, self.pins, self.roots, self.directory = backend, pins, roots, directory
         self.interpreter, self.interpreter_sha256 = interpreter, interpreter_sha256
         self.worker_launcher = worker_launcher
         self.failure_output = failure_output
+        self.component_tasks = component_tasks
         self.terminal = None
         self.proofs = {}
 
@@ -327,11 +331,11 @@ class _CheckedBackend:
             _verify(self.pins, self.roots)
             if self.interpreter is not None:
                 if runtime_failed:
-                    runtime_message, failure_details = _runtime_failure(self.directory, receipt)
+                    runtime_message, failure_details = _runtime_failure(self.directory, receipt, component_tasks=self.component_tasks)
                     raise HubError("PRIME_POSTRUN_INPUT", runtime_message, str(self.directory / "receipt.json"))
                 from .prime_rl_postrun_runtime import runtime_directories
-                directories = runtime_directories(self.directory, job.resources)
-                if len(directories) > 1:
+                directories = runtime_directories(self.directory, job.resources, component_tasks=self.component_tasks)
+                if directories != [self.directory]:
                     service.require_execution(receipt, simulation=job.simulation,
                                               terminal=self.terminal[1] if self.terminal is not None else None)
                     _need(set((self.directory / "tasks").iterdir()) == set(directories)
@@ -339,16 +343,16 @@ class _CheckedBackend:
                 for task, directory in enumerate(directories):
                     self.proofs.update(_verify_runtime(directory, self.directory.name, self.interpreter, self.interpreter_sha256,
                         job.simulation, self.worker_launcher, inputs_path=self.directory.parent.parent / "inputs.json",
-                        task=task if len(directories) > 1 else None, receipt=receipt,
+                        task=task if directories != [self.directory] else None, receipt=receipt,
                         terminal=self.terminal[1] if self.terminal is not None else None))
-                if len(directories) > 1 and not job.simulation:
+                if directories != [self.directory] and not job.simulation:
                     hosts = [_json(directory / "runtime/runtime.json")[0]["task_identity"]["hostname"] for directory in directories]
                     _need(len(set(hosts)) == len(directories), "Runtime task proofs reuse an actual worker hostname.", self.directory)
                 self.pins.update(self.proofs)
                 _verify(self.pins, self.roots)
         except (HubError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
             if runtime_failed and runtime_message is None:
-                runtime_message, failure_details = _runtime_failure(self.directory, receipt)
+                runtime_message, failure_details = _runtime_failure(self.directory, receipt, component_tasks=self.component_tasks)
             error = exc
             if runtime_message is not None and isinstance(exc, HubError) and exc.code == "execution_terminal_timeout":
                 failure_details["terminal_observation_error"] = exc.as_dict()
@@ -412,15 +416,15 @@ def _completed_run(attempt, training):
           and (training["simulation"] or bool(proofs)),
           "Real training requires the accepted runtime provenance proofs.", execution / "result.json")
     if proofs:
-        from .prime_rl_postrun_runtime import runtime_directories, training_resources
+        from .prime_rl_postrun_runtime import component_runtime, runtime_directories, training_resources
         manifest, _ = _json(attempt / "inputs.json")
         resources = training_resources(manifest)
-        directories = runtime_directories(execution / "training", resources)
+        directories = runtime_directories(execution / "training", resources, component_tasks=component_runtime(manifest))
         expected = {str(directory / name) for directory in directories for name in
                     ("runtime/runtime.json", "runtime/launch.json", "runtime/exit.json", "runtime-verification.json")}
         _need(set(proofs) == expected, "Accepted training runtime proof set is incomplete.", execution)
         _verify(proofs, {})
-        if len(directories) > 1:
+        if directories != [execution / "training"]:
             receipt, _ = _json(execution / "receipt.json")
             terminal, terminal_pin = _json(execution / "terminal.json")
             service.require_execution(receipt, simulation=training["simulation"], terminal=terminal)

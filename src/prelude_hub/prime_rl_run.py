@@ -107,7 +107,7 @@ def _run(prepared, bindings, allocation):
         from .prime_rl_postrun_runtime import preflight_prefix
         preflight_prefix(list(prefix[prefix.index("--") + 1:]), "training", interpreter,
                          {"pins": pins, "source_roots": roots}, directory, resources,
-                         worker_launcher=launcher)
+                         worker_launcher=launcher, component_tasks=component_plan is not None)
     entry._verify(pins, roots)
     backend = (SlurmAllocationBackend(site, allocation, controller_environment=profile["controller_environment"])
                if allocation is not None else SlurmShimBackend(site) if site.scheduler == "slurm-shim" else LocalBackend(site))
@@ -125,6 +125,7 @@ def _run(prepared, bindings, allocation):
                 "worker_launchers": {"training": launcher}}
     if component_plan is not None:
         manifest["resolved_resources"] = resources
+        manifest["component_plan_sha256"] = service._native_digest(component_plan)
     try:
         entry._save(prepared / "inputs.json", manifest)
         manifest_pin = file_entry(prepared / "inputs.json")
@@ -135,7 +136,7 @@ def _run(prepared, bindings, allocation):
         entry._save(execution / "job.json", asdict(job))
         interpreter_hash = prefix[prefix.index("--interpreter-sha256") + 1] if interpreter is not None else None
         checked = entry._CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash, launcher,
-                                        failure_output=execution)
+                                        failure_output=execution, component_tasks=component_plan is not None)
         receipt = checked.run(job)
         entry._save(execution / "receipt.json", receipt)
         terminal_path = None
