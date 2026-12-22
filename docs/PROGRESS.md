@@ -60,6 +60,13 @@ prepared bundles stayed unchanged; a fresh larger-capacity judge config is neede
 before the full mixture. Worker UUIDs, owned process identities, ports and the
 original Slurm terminal record support scoped cleanup; raw warnings remain retained.
 
+The [serial/grouped attention comparison](../qualification/prime_rl/tensorwave/grouped-attention-32k-20261222.json)
+passed 80 synthetic cases through 32K, plus 34 malformed-input cases and 16
+mutation checks, with bitwise-equal outputs. For batch 16, long-context decode
+measured 10.324 ms versus 9.772 ms median wall time; full prefill was nearly flat.
+These single-layer results do not establish full-model speed or numerical
+agreement. Serial remains the default; raw operands and timing samples are retained.
+
 ## Execution status
 
 **22 December access interruption:** LUMI SSH now rejects access with a security

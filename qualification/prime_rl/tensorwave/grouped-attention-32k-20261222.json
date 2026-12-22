@@ -1,0 +1,167 @@
+{
+  "status": "synthetic_operand_comparison_passed",
+  "full_model_qualified": false,
+  "archive": {
+    "bytes": 178629,
+    "sha256": "385cc5d680de8f189d9ea03b8a41645e31bbef8dd5aa21bd19e0673c9d1d75a6"
+  },
+  "native_commit": "26b45e44b845bb83755e966aeddbe6ba4744f1ff",
+  "cases": 80,
+  "bitwise_outputs_match": true,
+  "invalid_cases": 34,
+  "mutation_cases": 16,
+  "page_size": 16,
+  "query_heads": 32,
+  "kv_heads": 8,
+  "head_dim": 128,
+  "contexts": [
+    15,
+    16,
+    17,
+    32767,
+    32768
+  ],
+  "batches": [
+    1,
+    16
+  ],
+  "provider_hash": "3e26de580413ee8087790b851441622068caf766873bcefcbe7fd7d4fbb30cf3",
+  "raw_objects": 181,
+  "raw_bytes": 27710191404,
+  "supervisor_elapsed_seconds": 457.41871213912964,
+  "aggregates": {
+    "batch1": {
+      "cases": 40,
+      "serial_wall_ms": 0.40795118547976017,
+      "grouped_wall_ms": 0.3524851053953171,
+      "serial_prepare_ms": 0.30268565751612186,
+      "grouped_prepare_ms": 0.29017659835517406,
+      "median_case_wall_ratio": 1.1421263743192798
+    },
+    "batch1-32k-prefill": {
+      "cases": 4,
+      "serial_wall_ms": 19.187553552910686,
+      "grouped_wall_ms": 18.976900028064847,
+      "serial_prepare_ms": 0.8571264334022999,
+      "grouped_prepare_ms": 0.7453789003193378,
+      "median_case_wall_ratio": 1.0081906655594444
+    },
+    "batch1-32k-decode": {
+      "cases": 4,
+      "serial_wall_ms": 2.0241786260157824,
+      "grouped_wall_ms": 1.9731069914996624,
+      "serial_prepare_ms": 0.570615055039525,
+      "grouped_prepare_ms": 0.5613227840512991,
+      "median_case_wall_ratio": 1.026039102123081
+    },
+    "batch1-32k-chunked-prefill": {
+      "cases": 4,
+      "serial_wall_ms": 2.121346304193139,
+      "grouped_wall_ms": 2.063102787360549,
+      "serial_prepare_ms": 0.5900573451071978,
+      "grouped_prepare_ms": 0.5702504422515631,
+      "median_case_wall_ratio": 1.0278126670688028
+    },
+    "batch1-32k-mixed": {
+      "cases": 4,
+      "serial_wall_ms": 2.0208933856338263,
+      "grouped_wall_ms": 1.9754550885409117,
+      "serial_prepare_ms": 0.5686550866812468,
+      "grouped_prepare_ms": 0.5636978894472122,
+      "median_case_wall_ratio": 1.0235376024418636
+    },
+    "batch16": {
+      "cases": 40,
+      "serial_wall_ms": 2.7336834464222193,
+      "grouped_wall_ms": 1.9771424122154713,
+      "serial_prepare_ms": 2.601678716018796,
+      "grouped_prepare_ms": 1.8875147216022015,
+      "median_case_wall_ratio": 1.345351215961106
+    },
+    "batch16-32k-prefill": {
+      "cases": 4,
+      "serial_wall_ms": 283.1321828998625,
+      "grouped_wall_ms": 282.4144405312836,
+      "serial_prepare_ms": 9.836552664637566,
+      "grouped_prepare_ms": 9.350448148325086,
+      "median_case_wall_ratio": 1.0029254924315496
+    },
+    "batch16-32k-decode": {
+      "cases": 4,
+      "serial_wall_ms": 10.324241826310754,
+      "grouped_wall_ms": 9.771816665306687,
+      "serial_prepare_ms": 7.839113473892212,
+      "grouped_prepare_ms": 7.2697380091995,
+      "median_case_wall_ratio": 1.0582155679837775
+    },
+    "batch16-32k-chunked-prefill": {
+      "cases": 4,
+      "serial_wall_ms": 18.29872978851199,
+      "grouped_wall_ms": 17.46834791265428,
+      "serial_prepare_ms": 8.157483534887433,
+      "grouped_prepare_ms": 7.420782698318362,
+      "median_case_wall_ratio": 1.0490664681741289
+    },
+    "batch16-32k-mixed": {
+      "cases": 4,
+      "serial_wall_ms": 10.686121182516217,
+      "grouped_wall_ms": 10.016888845711946,
+      "serial_prepare_ms": 7.89008429273963,
+      "grouped_prepare_ms": 7.269450929015875,
+      "median_case_wall_ratio": 1.0666184285519882
+    }
+  },
+  "aggregation": "Median of per-case medians. Ratio is separately median of paired case ratios, not ratio of aggregate medians. No full-model throughput inference.",
+  "limits": [
+    "Author performed this execution-metadata audit; source/packet design was independently reviewed by lcb_review_local.",
+    "Single-layer synthetic shared-FA2validation performance only; no scheduler, full-model, training-inference or ordinary-serving qualification.",
+    "Full32Kprefill atbatch16 is a stress case; chunk512 is an authored shape, not captured scheduler behavior.",
+    "Timing includes prepare/gather/dispatch/synchronization; event spans are not kernel-duration sums.",
+    "Prior failed launcher evidence is separately retained and verified; no scientific retry substitution."
+  ],
+  "runtime": {
+    "packages": {
+      "transformers": "5.14.1",
+      "flash-attn": "2.8.3.post1+ckrnefixed",
+      "vllm": "0.26.0+rocm722"
+    },
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "device_name": "AMD Instinct MI325X",
+    "gcn_arch": "gfx942:sramecc+:xnack-",
+    "capability": [
+      9,
+      4
+    ]
+  },
+  "raw_evidence_scope": "All case references match the recorded onsite rehash inventory. Raw tensors remain onsite; local review checked metadata and hashes, without rerunning GPU arithmetic.",
+  "scope": "Single-layer synthetic serial/grouped validation on the same native source and FA2 provider; no ordinary-serving or full-model qualification.",
+  "cleanup": {
+    "native_owned_processes_stopped": true,
+    "later_owned_marker_scan_empty": true,
+    "scheduler_exit": "COMPLETED 0:0",
+    "whole_node_idle_claim": false
+  },
+  "previous_attempt": "Verified nine-file retry supplement: step 70575.15 failed at the visibility-helper file lookup, before container launch. The next worker corrected only the mistaken packet/ path prefix; source, science and thresholds stayed unchanged.",
+  "retry_supplement_manifest": {
+    "bytes": 1550,
+    "sha256": "2017fe31df7dc9b68f85d438164d21bebf54d98c09b75be4b2cea8b27e0715ad"
+  },
+  "production_default": "serial unchanged; no production adoption based on this synthetic result",
+  "review": {
+    "author_terminal_metadata_audit": true,
+    "independent_source_packet_review": true,
+    "root_terminal_cross_checks": "Complete case matrix, all 1600 timings, exact-output flags, raw-object joins and reported long-context medians separately checked. Raw bytes rehashed on site after terminal.",
+    "root_check_sha256": "7745915b21bd9a42dbfa298171c239c8c062df036c6dce086ca9b4b1059a43cb",
+    "external_terminal_model_review": false
+  },
+  "date": "2026-12-22",
+  "simulation": false,
+  "site": "tensorwave",
+  "scheduler": {
+    "allocation": "70575",
+    "step": "70575.16",
+    "state": "COMPLETED",
+    "exit_code": "0:0"
+  }
+}
