@@ -98,6 +98,15 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Original-occurrence thinking choices (22 December):** the
+  [native freezer and Hub handoff](reviews/frozen-thinking-conditioning-20261222.json)
+  preserve the full conversation's realized thinking choice through prefix
+  expansion. The actual native CPU check covers tools, packed/unpacked
+  tokenization and exact masks/labels; root integration passes 303 focused
+  tests. This removes the primary repeat's conditioning implementation blocker.
+  Prefix exposure still differs from the historical run, and full-corpus
+  ingestion and GPU validation remain separate.
+
 - **Context parallelism and document boundaries (22 December):** the
   [historical comparison](../qualification/megatron/CONTEXT_PARALLEL_COMPARISON_20261222.md)
   joins the retained 256K continuation's checkpoint/TensorBoard settings to
