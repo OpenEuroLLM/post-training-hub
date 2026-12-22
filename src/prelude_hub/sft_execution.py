@@ -362,18 +362,22 @@ def _wait(backend, identifier):
         return backend.wait(identifier)
 
 
-def _handoff(attempt, *, verify_files=True):
-    manifest = load_mapping(attempt / "handoff/manifest.json")
+def handoff_manifest(handoff, *, verify_files=True):
+    """Authenticate a prepared handoff without consuming its training slot."""
+    manifest = load_mapping(handoff / "manifest.json")
     _need(manifest.get("schema_version") == 2 and manifest.get("kind") == "native_campaign_handoff"
           and manifest.get("handoff_id") == digest({k: v for k, v in manifest.items() if k != "handoff_id"}),
-          "Prepared handoff identity differs.", attempt)
+          "Prepared handoff identity differs.", handoff)
     if verify_files:
         for name, pin in manifest["files"].items():
             path = Path(name)
             _need(not path.is_absolute() and ".." not in path.parts, "Unsafe handoff file reference.")
-            _need(pin == _file_pin(attempt / "handoff" / name), "Prepared handoff file changed.", name)
+            _need(pin == _file_pin(handoff / name), "Prepared handoff file changed.", name)
     return manifest
 
+
+def _handoff(attempt, *, verify_files=True):
+    return handoff_manifest(attempt / "handoff", verify_files=verify_files)
 
 def _terminal(attempt, backend, receipt):
     if (attempt / "terminal.json").exists():

@@ -1,0 +1,857 @@
+diff --git a/workflows/components/workers/prelude_communication_runtime.py b/workflows/components/workers/prelude_communication_runtime.py
+new file mode 100644
+index 0000000..2dc6f93
+--- /dev/null
++++ b/workflows/components/workers/prelude_communication_runtime.py
+@@ -0,0 +1,213 @@
++"""Read-only observations of the already loaded communication runtime on Linux.
++
++Pointer equality observes libfabric's selected system default, not activation in
++all provider caches or the ROCr device monitor. Nothing is loaded or initialized.
++"""
++
++import hashlib
++import os
++from pathlib import Path
++import re
++import struct
++
++MONITORS = {"memhooks_monitor": "memhooks", "uffd_monitor": "userfaultfd", "kdreg2_monitor": "kdreg2"}
++LIBRARIES = re.compile(r"lib(?:fabric|rccl|nccl|cxi|amdhip64|hsa-runtime64|torch|c10)|(?:nccl|rccl)[-_]", re.I)
++ENV_PREFIXES = ("FI_", "CXI_", "NCCL_", "RCCL_", "TORCH_NCCL_", "HIP_", "ROCR_", "HSA_")
++SCOPE = "libfabric.system_default"
++_LIBRARY_CACHE = {}
++
++
++def need(condition, reason):
++    if not condition:
++        raise ValueError(reason)
++
++
++def identity(info):
++    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
++
++
++def file_record(path):
++    with Path(path).open("rb") as stream:
++        before = os.fstat(stream.fileno())
++        checksum = hashlib.sha256()
++        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
++            checksum.update(chunk)
++        digest = checksum.hexdigest()
++        after = os.fstat(stream.fileno())
++    need(identity(before) == identity(after) == identity(Path(path).stat()), "library identity changed")
++    return {"path": str(path), "sha256": digest, "bytes": after.st_size,
++            "device": after.st_dev, "inode": after.st_ino}, identity(after)
++
++
++def mappings(raw):
++    rows = []
++    for line in raw.splitlines():
++        fields = line.split(None, 5)
++        need(len(fields) >= 5, "malformed process mapping")
++        start, end = (int(value, 16) for value in fields[0].split("-"))
++        major, minor = (int(value, 16) for value in fields[3].split(":"))
++        need(start < end, "empty process mapping")
++        rows.append({"start": start, "end": end, "permissions": fields[1],
++                     "offset": int(fields[2], 16), "device": os.makedev(major, minor),
++                     "inode": int(fields[4]), "path": fields[5] if len(fields) == 6 else ""})
++    return rows
++
++
++def readable(rows, address, size):
++    return size > 0 and any(row["start"] <= address and address + size <= row["end"]
++                            and row["permissions"].startswith("r") for row in rows)
++
++
++def elf_symbols(raw):
++    """Bounded ELF64 little-endian symbol parsing; no private structure layouts."""
++    def part(offset, size):
++        need(0 <= offset <= len(raw) and 0 <= size <= len(raw) - offset, "truncated ELF")
++        return raw[offset:offset + size]
++
++    need(part(0, 7) == b"\x7fELF\x02\x01\x01", "unsupported ELF format")
++    header = struct.unpack("<16sHHIQQQIHHHHHH", part(0, 64))
++    _, kind, machine, version, _, phoff, shoff, _, ehsize, phsize, phnum, shsize, shnum, _ = header
++    need(kind == 3 and machine in (62, 183) and version == 1 and ehsize == 64
++         and phsize == 56 and shsize == 64 and phnum > 0 and shnum > 0,
++         "unsupported ELF headers")
++    segments = [struct.unpack("<IIQQQQQQ", part(phoff + index * phsize, phsize)) for index in range(phnum)]
++    loads = [row for row in segments if row[0] == 1]
++    need(loads, "ELF has no load segments")
++    sections = [struct.unpack("<IIQQQQIIQQ", part(shoff + index * shsize, shsize)) for index in range(shnum)]
++    wanted = {"default_monitor", *MONITORS}
++    symbols = {name: set() for name in wanted}
++    for section in sections:
++        if section[1] not in (2, 11):
++            continue
++        _, _, _, _, offset, size, link, _, _, entry_size = section
++        need(entry_size == 24 and size % entry_size == 0 and 0 <= link < len(sections), "invalid ELF symbol table")
++        strings_section = sections[link]
++        need(strings_section[1] == 3, "invalid ELF symbol strings")
++        strings = part(strings_section[4], strings_section[5])
++        table = part(offset, size)
++        for position in range(0, len(table), entry_size):
++            name, info, _, shndx, value, symbol_size = struct.unpack("<IBBHQQ", table[position:position + entry_size])
++            need(name < len(strings), "invalid ELF symbol name")
++            end = strings.find(b"\0", name)
++            need(end >= name, "unterminated ELF symbol name")
++            label = strings[name:end].decode("utf-8", errors="replace")
++            if label in wanted and shndx != 0:
++                need(info & 15 == 1 and symbol_size == 8 and shndx < len(sections), "monitor symbol is not a pointer-sized object")
++                symbols[label].add(value)
++    need(all(len(values) <= 1 for values in symbols.values()), "ambiguous ELF monitor symbol")
++    need(len(symbols["default_monitor"]) == 1, "default monitor symbol unavailable")
++    return loads, {name: next(iter(values)) for name, values in symbols.items() if values}
++
++
++def load_bias(rows, loads):
++    page = os.sysconf("SC_PAGE_SIZE")
++    choices = None
++    for row in rows:
++        candidates = set()
++        for _, _, offset, address, _, size, _, _ in loads:
++            floor_offset, floor_address = offset // page * page, address // page * page
++            if floor_offset <= row["offset"] < (offset + size + page - 1) // page * page:
++                candidates.add(row["start"] - floor_address - (row["offset"] - floor_offset))
++        if candidates:
++            choices = candidates if choices is None else choices & candidates
++    need(choices is not None and len(choices) == 1, "ambiguous ELF load bias")
++    return choices.pop()
++
++
++def symbol_mapping(rows, library_maps, loads, bias, address, size):
++    """Admit file mappings or the ELF-owned anonymous BSS tail, never beyond memsz."""
++    page = os.sysconf("SC_PAGE_SIZE")
++    for _, _, _, virtual, _, filesz, memsz, _ in loads:
++        start, end = bias + virtual, bias + virtual + memsz
++        if not start <= address < address + size <= end:
++            continue
++        for row in rows:
++            if not (row["start"] <= address and address + size <= row["end"] and row["permissions"].startswith("r")):
++                continue
++            if row in library_maps:
++                return row
++            tail = (start + filesz + page - 1) // page * page
++            if (memsz > filesz and row["path"] == "" and row["inode"] == 0 and row["device"] == 0
++                and row["start"] == tail and address >= tail
++                and any(mapped["end"] == tail and "w" in mapped["permissions"] for mapped in library_maps)):
++                return row
++    raise ValueError("monitor symbol outside readable ELF load segments")
++
++
++def monitor_observation(*, observe=False):
++    result = {"requested": os.environ.get("FI_MR_CACHE_MONITOR"), "scope": SCOPE,
++              "observation": "not_requested", "selected": None, "activation": "not_assessed"}
++    if not observe:
++        return result
++    result.update(observation="unknown", method="loaded-elf-pointer-symbols")
++    try:
++        before = mappings(Path("/proc/self/maps").read_text())
++        paths = {row["path"] for row in before if re.fullmatch(r"libfabric\.so(?:\.[0-9]+)*", Path(row["path"]).name)}
++        need(len(paths) == 1, "missing or ambiguous loaded libfabric")
++        path = Path(paths.pop())
++        selected_maps = [row for row in before if row["path"] == str(path)]
++        record, original_identity = file_record(path)
++        result["library"] = record
++        need(all((row["device"], row["inode"]) == original_identity[:2] for row in selected_maps), "mapped library file identity differs")
++        need(record["bytes"] <= 512 * 1024 * 1024, "ELF exceeds inspection bound")
++        raw = path.read_bytes()
++        need(hashlib.sha256(raw).hexdigest() == record["sha256"], "library changed before ELF inspection")
++        loads, symbols = elf_symbols(raw)
++        bias = load_bias(selected_maps, loads)
++        pointers, accessed, storage = {}, [], {}
++        with Path("/proc/self/mem").open("rb", buffering=0) as memory:
++            for name, offset in symbols.items():
++                address = bias + offset
++                mapped = symbol_mapping(before, selected_maps, loads, bias, address, 8)
++                accessed.append(mapped)
++                storage[name] = "file_mapping" if mapped in selected_maps else "anonymous_elf_bss"
++                value = os.pread(memory.fileno(), 8, address)
++                need(len(value) == 8, "short monitor pointer read")
++                pointers[name] = int.from_bytes(value, "little")
++        result["pointer_values"] = pointers
++        result["symbol_storage"] = storage
++        after = mappings(Path("/proc/self/maps").read_text())
++        need(selected_maps == [row for row in after if row["path"] == str(path)]
++             and all(row in after for row in accessed)
++             and identity(path.stat()) == original_identity, "library mapping or identity changed")
++        default = pointers["default_monitor"]
++        need(default != 0 and readable(before, default, 1) and readable(after, default, 1), "null or unreadable selected monitor")
++        matches = [label for symbol, label in MONITORS.items() if pointers.get(symbol, 0) != 0 and pointers.get(symbol) == default]
++        need(matches, "selected monitor has no known pointer match")
++        if len(matches) != 1:
++            result.update(observation="conflict", reason="multiple named monitors share the selected pointer", matches=matches)
++        else:
++            result.update(observation="observed", selected=matches[0])
++    except (OSError, ValueError, struct.error, OverflowError) as error:
++        if "library" in result:
++            result["unverified_library"] = result.pop("library")
++        result.update(observation="unknown", selected=None, reason=str(error))
++    return result
++
++
++def snapshot(*, observe=False):
++    requested = {name: value for name, value in os.environ.items()
++                 if name.startswith(ENV_PREFIXES) or name in ("PATH", "PYTHONPATH", "LD_LIBRARY_PATH", "LD_PRELOAD")}
++    libraries, unresolved = [], []
++    try:
++        rows = mappings(Path("/proc/self/maps").read_text())
++        for name in sorted({row["path"] for row in rows if row["path"].startswith("/") and LIBRARIES.search(Path(row["path"]).name)}):
++            try:
++                matched = [row for row in rows if row["path"] == name]
++                key = (name, identity(Path(name).stat()))
++                need(all((row["device"], row["inode"]) == key[1][:2] for row in matched),
++                     "mapped library file identity differs")
++                if key not in _LIBRARY_CACHE:
++                    record, checked = file_record(name)
++                    need(checked == key[1], "library identity changed before caching")
++                    _LIBRARY_CACHE[key] = record
++                after = mappings(Path("/proc/self/maps").read_text())
++                need(matched == [row for row in after if row["path"] == name]
++                     and identity(Path(name).stat()) == key[1], "library mapping or identity changed")
++                libraries.append(dict(_LIBRARY_CACHE[key]))
++            except (OSError, ValueError) as error:
++                unresolved.append({"path": name, "reason": str(error)})
++    except (OSError, ValueError) as error:
++        unresolved.append({"path": "/proc/self/maps", "reason": str(error)})
++    return {"pid": os.getpid(), "requested_environment": requested, "libraries": libraries,
++            "unresolved_libraries": unresolved, "monitor": monitor_observation(observe=observe)}
+diff --git a/workflows/components/workers/prelude_sft_communication.py b/workflows/components/workers/prelude_sft_communication.py
+new file mode 100644
+index 0000000..47167a0
+--- /dev/null
++++ b/workflows/components/workers/prelude_sft_communication.py
+@@ -0,0 +1,632 @@
++"""Model-free native pipeline communication smoke inside an existing site step.
++
++The advanced prepare/launch/collect protocol retains its own evidence and never
++uses the parent's training slot. Communication success has no training, parity,
++performance or whole-runtime qualification meaning.
++"""
++
++import argparse
++from datetime import datetime, timezone
++import faulthandler
++import hashlib
++import inspect
++import json
++import math
++import os
++import re
++from pathlib import Path
++import shutil
++import socket
++import sys
++import traceback
++
++from prelude_sft_data import canonical, file_pin, unique_pairs
++from prelude_sft_launch import need, publish, regular_json, rendezvous, run_process, validate_participants
++from prelude_sft_runtime import fresh_import_environment
++from torchrun_command import torchrun_command
++import prelude_communication_runtime as runtime
++
++WORKERS = ("prelude_sft_communication.py", "prelude_communication_runtime.py", "prelude_sft_data.py",
++           "prelude_sft_launch.py", "prelude_sft_runtime.py", "torchrun_command.py")
++CLAIMS = {"model_training_executed": False, "numerical_model_parity": False,
++          "performance_qualified": False, "runtime_qualified": False, "release_eligible": False}
++NATIVE_KEYS = {"world_size": "world_size", "tensor_parallel": "tensor_model_parallel_size",
++               "pipeline_parallel": "pipeline_model_parallel_size", "context_parallel": "context_parallel_size",
++               "data_parallel": "data_parallel_size", "micro_batch_size": "micro_batch_size",
++               "global_batch_size": "global_batch_size"}
++
++
++def digest(value):
++    return hashlib.sha256(canonical(value)).hexdigest()
++
++
++def safe_member(root, name):
++    path = Path(name)
++    need(not path.is_absolute() and ".." not in path.parts and path.parts, "Unsafe source member")
++    target = root / path
++    need(not any(parent.is_symlink() for parent in [target, *target.parents] if parent != root.parent),
++         "Source path cannot traverse symlinks")
++    need(target.is_file(), "Missing source file: " + name)
++    return target
++
++
++def supported(arguments, layout, launch):
++    """Return explicit unsupported reasons using only retained native values."""
++    required = {"tensor_model_parallel_size": 1, "context_parallel_size": 1, "bf16": True,
++                "params_dtype": "torch.bfloat16", "sequence_parallel": False, "variable_seq_lengths": False,
++                "overlap_p2p_comm": False, "use_ring_exchange_p2p": False,
++                "virtual_pipeline_model_parallel_size": None, "num_layers_per_virtual_pipeline_stage": None,
++                "num_virtual_stages_per_pipeline_rank": None, "mtp_num_layers": None, "mtp_standalone": False,
++                "expert_model_parallel_size": 1, "expert_tensor_parallel_size": 1,
++                "inprocess_restart": False, "fake_process_group": False, "cuda_graph_impl": "none",
++                "enable_cuda_graph": False, "external_cuda_graph": False,
++                "untie_embeddings_and_output_weights": True, "distributed_backend": "nccl"}
++    reasons = [f"{key} must be {value!r}; retained {arguments.get(key)!r}"
++               for key, value in required.items() if key not in arguments or arguments[key] != value]
++    if type(arguments.get("pipeline_model_parallel_size")) is not int or arguments["pipeline_model_parallel_size"] < 2:
++        reasons.append("pipeline_model_parallel_size must be at least two")
++    for key in ("seq_length", "micro_batch_size", "hidden_size"):
++        if type(arguments.get(key)) is not int or arguments[key] < 1:
++            reasons.append(key + " must be positive")
++    need(layout["world_size"] == launch["nodes"] * launch["gpus_per_node"], "Launch world differs from native layout")
++    need(all(arguments.get(native) == layout[key] for key, native in NATIVE_KEYS.items()),
++         "Retained native arguments differ from layout")
++    return reasons
++
++
++def parent_inputs(prepared):
++    preparation = regular_json(prepared / "preparation.json")
++    need(preparation.get("prepared") == str(prepared)
++         and preparation.get("preparation_id") == digest({k: v for k, v in preparation.items() if k != "preparation_id"}),
++         "Parent preparation identity changed")
++    names = ["resolved.json", "native-validation.json", "runtime-observation.json", *sorted(name for name in preparation["files"]
++             if name.startswith("megatron/") and name.endswith(".py"))]
++    need(len(names) > 3, "Parent native source inventory is absent")
++    pins = {}
++    for name in names:
++        path = safe_member(prepared, name)
++        pins[name] = file_pin(path)
++        need(pins[name] == preparation["files"].get(name), "Parent native source changed: " + name)
++    resolved, validation = (regular_json(prepared / name) for name in names[:2])
++    need(validation.get("actual_native_parser") is True
++         and validation["effective_layout"] == resolved["effective_layout"] == preparation["effective_layout"],
++         "Parent native validation and resolved layout disagree")
++    return preparation, pins, resolved, validation
++
++
++def prepare(prepared, output, *, exchanges=2, observe_monitor=False, expected_monitor=None):
++    need(type(exchanges) is int and exchanges > 0, "Use a positive exchange count")
++    need(expected_monitor is None or expected_monitor in runtime.MONITORS.values(), "Unknown expected monitor")
++    need(prepared.is_absolute() and prepared == prepared.resolve(), "Use the canonical native preparation path")
++    preparation, pins, resolved, validation = parent_inputs(prepared)
++    reasons = supported(validation["native_arguments"], preparation["effective_layout"], preparation["launch"])
++    need(not output.exists() and not output.is_symlink(), "Choose a fresh diagnostic output")
++    output.mkdir(parents=True, mode=0o700)
++    output = output.resolve()
++    workers = {}
++    for name in WORKERS:
++        source = Path(__file__).with_name(name)
++        shutil.copyfile(source, output / name)
++        workers[name] = file_pin(output / name)
++    args = validation["native_arguments"]
++    interpreter = regular_json(prepared / "runtime-observation.json")["inputs"]["interpreter"]
++    need(interpreter["path"] == preparation["python"], "Parent interpreter differs from runtime observation")
++    request = {"schema_version": 1, "kind": "native_pipeline_communication", "diagnostic": str(output),
++               "parent": str(prepared), "parent_preparation_id": preparation["preparation_id"],
++               "parent_metadata": file_pin(prepared / "preparation.json"), "source_files": pins,
++               "workers": workers, "python": preparation["python"], "interpreter": interpreter, "launch": preparation["launch"],
++               "effective_layout": preparation["effective_layout"], "argv": resolved["argv"],
++               "shape": [args.get(key) for key in ("seq_length", "micro_batch_size", "hidden_size")],
++               "dtype": args.get("params_dtype"), "exchanges": exchanges,
++               "observe_monitor": bool(observe_monitor or expected_monitor), "expected_monitor": expected_monitor,
++               "status": "unsupported-layout" if reasons else "prepared", "unsupported_reasons": reasons,
++               "simulation": preparation.get("simulation"), "claims": CLAIMS}
++    request["diagnostic_id"] = digest(request)
++    publish(output / "request.json", request)
++    (output / "run").mkdir()
++    (output / "run/ranks").mkdir()
++    return request
++
++
++def verify(diagnostic):
++    request = regular_json(diagnostic / "request.json")
++    need(request.get("diagnostic") == str(diagnostic)
++         and request.get("diagnostic_id") == digest({k: v for k, v in request.items() if k != "diagnostic_id"}),
++         "Diagnostic request changed or moved")
++    for name, expected in request["workers"].items():
++        need(name in WORKERS and file_pin(safe_member(diagnostic, name)) == expected, "Diagnostic worker changed")
++    need(set(request["workers"]) == set(WORKERS), "Diagnostic worker population changed")
++    for name in ("prelude_sft_communication", "prelude_communication_runtime", "prelude_sft_data",
++                 "prelude_sft_launch", "prelude_sft_runtime", "torchrun_command"):
++        module = sys.modules[name]
++        path = Path(module.__file__).resolve()
++        need(path == diagnostic / (name + ".py") and file_pin(path) == request["workers"][name + ".py"],
++             "Wrong imported diagnostic helper: " + name)
++    need({key: request["interpreter"][key] for key in ("sha256", "bytes")} == file_pin(Path(sys.executable).resolve()),
++         "Current interpreter differs from retained native runtime")
++    prepared = Path(request["parent"])
++    need(file_pin(prepared / "preparation.json") == request["parent_metadata"], "Parent metadata changed")
++    for name, expected in request["source_files"].items():
++        need(file_pin(safe_member(prepared, name)) == expected, "Parent source changed: " + name)
++    return request
++
++
++def command(diagnostic, request, rank, master):
++    return torchrun_command([str(diagnostic / "prelude_sft_communication.py"), "rank", "--diagnostic", str(diagnostic)],
++        nodes=request["launch"]["nodes"], node_rank=rank, processes=request["launch"]["gpus_per_node"],
++        master_addr=master, master_port=request["launch"]["master_port"], python=request["python"], bytecode=True)
++
++
++def launch(diagnostic):
++    request = verify(diagnostic)
++    need(request["status"] == "prepared", "Unsupported layout: " + "; ".join(request["unsupported_reasons"]))
++    need(sys.executable == request["python"], "Use the retained native interpreter")
++    placement_request = {"preparation_id": request["diagnostic_id"], "launch": request["launch"]}
++    node, participants = rendezvous(diagnostic, placement_request, os.environ,
++                                   timeout_seconds=request["launch"].get("rendezvous_timeout_seconds", 1200))
++    rank = int(os.environ["SLURM_NODEID"])
++    cwd = node / "work"
++    cwd.mkdir()
++    argv = command(diagnostic, request, rank, participants[0]["node_name"])
++    record = {"diagnostic_id": request["diagnostic_id"], "placement": participants[rank],
++              "participants": participants, "python": request["python"], "cwd": str(cwd), "argv": argv,
++              "simulation": request["simulation"], "runtime_environment": runtime.snapshot(observe=False)}
++    publish(node / "launch.json", record)
++    with fresh_import_environment() as environment:
++        environment["PYTHONPATH"] = os.pathsep.join(filter(None, (str(Path(request["parent"]) / "megatron"), environment.get("PYTHONPATH"))))
++        code, terminated = run_process(argv, cwd=cwd, environment=environment)
++    publish(node / "process.json", {**record, "exit_code": code, "termination_signal": terminated})
++    return code if terminated is None else 128 + terminated
++
++
++def parser_comparison(args, retained, native_padding):
++    """Join parser output to preparation's later tokenizer-populated snapshot.
++
++    The diagnostic never builds a tokenizer or mutates the parser namespace.
++    Only the native pure padding helper can explain a missing parsed padded
++    vocabulary, using an explicit authored vocabulary. Every other key stays
++    exact apart from the current rank identities.
++    """
++    actual = json.loads(json.dumps(vars(args), default=str))
++    parsed = {key: value for key, value in actual.items() if key not in ("rank", "local_rank")}
++    expected = {key: value for key, value in retained.items() if key not in ("rank", "local_rank")}
++    changed = sorted(key for key in parsed.keys() | expected.keys()
++                     if key not in parsed or key not in expected or canonical(parsed[key]) != canonical(expected[key]))
++    normalized = dict(parsed)
++    padding_result = None
++    if changed == ["padded_vocab_size"]:
++        need("padded_vocab_size" in parsed and parsed["padded_vocab_size"] is None
++             and type(parsed.get("vocab_size")) is int and parsed["vocab_size"] > 0
++             and type(expected.get("padded_vocab_size")) is int and expected["padded_vocab_size"] > 0,
++             "Native tokenizer-phase comparison requires parsed padded_vocab_size=None and an explicit positive vocab_size")
++        padding_result = native_padding(args.vocab_size, args, logging_enabled=False)
++        need(type(padding_result) is int and padding_result == expected["padded_vocab_size"],
++             "Native vocabulary padding differs from retained tokenizer-phase padded_vocab_size")
++        normalized["padded_vocab_size"] = padding_result
++    remaining = sorted(key for key in normalized.keys() | expected.keys()
++                       if key not in normalized or key not in expected or canonical(normalized[key]) != canonical(expected[key]))
++    need(not remaining, "Actual native parser differs from retained arguments; changed keys: " + ", ".join(remaining))
++    need(canonical(actual) == canonical(json.loads(json.dumps(vars(args), default=str))), "Native padding helper mutated parser arguments")
++    return {"changed_keys_before_padding": changed, "changed_keys_after_padding": remaining,
++            "parsed_padded_vocab_size": parsed.get("padded_vocab_size"),
++            "retained_padded_vocab_size": expected.get("padded_vocab_size"),
++            "explicit_vocab_size": parsed.get("vocab_size"), "native_padding_result": padding_result,
++            "parsed_non_rank_sha256": digest(parsed), "normalized_non_rank_sha256": digest(normalized),
++            "retained_non_rank_sha256": digest(expected), "parser_namespace_unchanged": True,
++            "tokenizer_constructed": False}
++
++
++def native_configuration(request, rank, local):
++    """Only parser, config and group initialization dependencies; no SFT builders."""
++    prepared = Path(request["parent"])
++    sys.path.insert(0, str(prepared / "megatron"))
++    from megatron.training.arguments import parse_args, validate_args, core_transformer_config_from_args
++    from megatron.training.global_vars import set_args
++    from megatron.training.initialize import _initialize_distributed
++    from pretrain_gpt import get_embedding_ranks
++    from megatron.core.pipeline_parallel.p2p_communication import P2PCommunicator
++    from megatron.core import parallel_state
++    from megatron.core.tokenizers.utils.build_tokenizer import vocab_size_with_padding
++    functions = (parse_args, validate_args, core_transformer_config_from_args, set_args,
++                 _initialize_distributed, get_embedding_ranks, P2PCommunicator, vocab_size_with_padding)
++    imported = {}
++    for function in functions:
++        path = Path(inspect.getfile(function)).resolve()
++        relative = path.relative_to(prepared).as_posix()
++        need(file_pin(path) == request["source_files"].get(relative), "Native imported function source differs")
++        imported[function.__name__] = {"member": relative, **file_pin(path)}
++    original = sys.argv
++    try:
++        sys.argv = [str(prepared / "megatron/pretrain_gpt.py"), *request["argv"]]
++        args = validate_args(parse_args())
++    finally:
++        sys.argv = original
++    retained = regular_json(prepared / "native-validation.json")["native_arguments"]
++    actual = json.loads(json.dumps(vars(args), default=str))
++    comparison = parser_comparison(args, retained, vocab_size_with_padding)
++    need(args.rank == rank and args.local_rank == local, "Native parser rank identity differs")
++    need(not supported(actual, request["effective_layout"], request["launch"]), "Actual native layout unsupported")
++    set_args(args)
++    config = core_transformer_config_from_args(args)
++    need(config.pipeline_dtype == config.params_dtype and str(config.pipeline_dtype) == request["dtype"]
++         and not config.variable_seq_lengths and not config.overlap_p2p_comm and not config.use_ring_exchange_p2p,
++         "Native communication configuration changed")
++    return config, _initialize_distributed, get_embedding_ranks, parallel_state, P2PCommunicator, imported, comparison
++
++
++def payload(torch, shape, group, exchange, direction, *, sender, receiver, device):
++    """Exact BF16 bytes vary with group, exchange and direction independently."""
++    key = hashlib.sha256(canonical({"group": group, "exchange": exchange, "direction": direction, "sender": sender, "receiver": receiver})).digest()
++    position = torch.arange(math.prod(shape), device=device, dtype=torch.int64)
++    values = torch.tensor(list(key), device=device, dtype=torch.int64)
++    return ((position + values[position % len(key)]) % 256).reshape(shape).to(torch.bfloat16)
++
++
++def transfers(torch, communicator, shape, group, exchanges, emit, after_first, *, device="cuda"):
++    for exchange in range(exchanges):
++        for direction in ("forward", "backward"):
++            forward = direction == "forward"
++            boundary = communicator.is_pp_first_stage if forward else communicator.is_pp_last_stage
++            last = communicator.is_pp_last_stage if forward else communicator.is_pp_first_stage
++            recv = communicator.recv_forward if forward else communicator.recv_backward
++            send = communicator.send_forward if forward else communicator.send_backward
++            incoming = communicator.prev_rank if forward else communicator.next_rank
++            outgoing = communicator.next_rank if forward else communicator.prev_rank
++            emit("before-native-call", exchange=exchange, call="recv_" + direction, peer=incoming, boundary_noop=boundary)
++            received = recv(shape, boundary)
++            emit("after-native-call", exchange=exchange, call="recv_" + direction)
++            expected = payload(torch, shape, group, exchange, direction, sender=incoming, receiver=group[communicator.current_stage], device=device)
++            if boundary:
++                need(received is None, "Boundary receive must be a no-op")
++                received = expected
++            else:
++                exact = received.shape == expected.shape and received.dtype == expected.dtype and torch.equal(received, expected)
++                emit("payload-check", exchange=exchange, direction=direction, exact=exact,
++                     elements=expected.numel(), mismatch_elements=0 if exact else int(torch.count_nonzero(received != expected)))
++                need(exact, "Synthetic " + direction + " payload differs")
++            emit("before-native-call", exchange=exchange, call="send_" + direction, peer=outgoing, boundary_noop=last)
++            outgoing_payload = payload(torch, shape, group, exchange, direction, sender=group[communicator.current_stage], receiver=outgoing, device=device)
++            send(outgoing_payload, last)
++            emit("after-native-call", exchange=exchange, call="send_" + direction)
++        if exchange == 0:
++            after_first()
++
++
++def rank_worker(diagnostic):
++    request = verify(diagnostic)
++    need(request["status"] == "prepared" and sys.executable == request["python"], "Unsupported request/interpreter")
++    rank, local = int(os.environ["RANK"]), int(os.environ["LOCAL_RANK"])
++    world, local_world = request["effective_layout"]["world_size"], request["launch"]["gpus_per_node"]
++    need(int(os.environ["WORLD_SIZE"]) == world and int(os.environ["LOCAL_WORLD_SIZE"]) == local_world
++         and 0 <= rank < world and 0 <= local < local_world and rank == int(os.environ["GROUP_RANK"]) * local_world + local,
++         "Torchrun placement differs from request")
++    directory = diagnostic / "run/ranks" / str(rank)
++    directory.mkdir()
++    with (directory / "events.jsonl").open("x", buffering=1) as stream, (directory / "fault.log").open("x") as fault:
++        faulthandler.enable(file=fault, all_threads=True)
++        sequence = 0
++        def emit(kind, **values):
++            nonlocal sequence
++            stream.write(json.dumps({"sequence": sequence, "rank": rank, "kind": kind,
++                         "utc": datetime.now(timezone.utc).isoformat(), **values}, sort_keys=True, allow_nan=False) + "\n")
++            stream.flush()
++            os.fsync(stream.fileno())
++            sequence += 1
++        def observe(phase):
++            emit("runtime-observation", phase=phase, **runtime.snapshot(observe=request["observe_monitor"]))
++        try:
++            emit("rank-start", pid=os.getpid(), hostname=socket.gethostname(), scheduler_host=os.environ["SLURMD_NODENAME"], local_rank=local,
++                 node_rank=int(os.environ["GROUP_RANK"]), cwd=str(Path.cwd()), argv=sys.argv,
++                 diagnostic_id=request["diagnostic_id"], simulation=request["simulation"], shape=request["shape"],
++                 dtype=request["dtype"], claims=CLAIMS)
++            config, initialize, embedding_ranks, parallel, communicator_type, imports, comparison = native_configuration(request, rank, local)
++            emit("native-parser-verified", imported_functions=imports, argument_comparison=comparison)
++            import torch
++            import torch.distributed as dist
++            need(hasattr(dist.ProcessGroup, "bound_device_id"), "This Torch runtime cannot expose lazy process-group initialization")
++            need(torch.cuda.device_count() == local_world, "Visible local device count differs")
++            need(not dist.is_initialized() and not parallel.model_parallel_is_initialized(), "Process groups were initialized before the native smoke")
++            emit("before-native-initialize")
++            initialize(embedding_ranks, None, None)
++            pp = parallel.get_pipeline_model_parallel_group()
++            groups = {name: dist.get_process_group_ranks(group) for name, group in {
++                "pp": pp, "dp": parallel.get_data_parallel_group(), "tp": parallel.get_tensor_model_parallel_group(),
++                "cp": parallel.get_context_parallel_group()}.items()}
++            need(len(groups["pp"]) == request["effective_layout"]["pipeline_parallel"] and rank in groups["pp"], "Unexpected PP group")
++            emit("native-groups", groups=groups, embedding_ranks=embedding_ranks(groups["pp"]),
++                 world_bound_device_id=str(getattr(dist.group.WORLD, "bound_device_id", "unavailable")), pp_bound_device_id=str(getattr(pp, "bound_device_id", "unavailable")))
++            communicator = communicator_type(pp, config)
++            observe("before-first-exchange")
++            transfers(torch, communicator, tuple(request["shape"]), groups["pp"], request["exchanges"], emit,
++                      lambda: observe("after-first-exchange"), device=torch.cuda.current_device())
++            observe("before-teardown")
++            emit("before-teardown")
++            dist.destroy_process_group()
++            parallel.destroy_model_parallel()
++            need(not dist.is_initialized(), "Default process group remains initialized")
++            emit("after-teardown", distributed_initialized=False)
++            emit("rank-complete", exact_copies=True, exchanges=request["exchanges"], claims=CLAIMS)
++        except BaseException as error:
++            emit("rank-failed", exception=type(error).__name__, message=str(error), traceback=traceback.format_exc())
++            raise
++        finally:
++            faulthandler.disable()
++
++
++def audit_events(events, request, rank, participant):
++    need(events and [row["sequence"] for row in events] == list(range(len(events)))
++         and all(type(row["sequence"]) is int and type(row["rank"]) is int and row["rank"] == rank for row in events), "Rank event sequence changed")
++    start = events[0]
++    need(start["kind"] == "rank-start" and start["diagnostic_id"] == request["diagnostic_id"]
++         and start["shape"] == request["shape"] and start["dtype"] == request["dtype"]
++         and type(start["node_rank"]) is int and type(start["local_rank"]) is int
++         and start["node_rank"] == participant["node_rank"] and start["scheduler_host"] == participant["node_name"]
++         and type(start["pid"]) is int and start["pid"] > 0
++         and start["argv"] == [str(Path(request["diagnostic"])/"prelude_sft_communication.py"), "rank", "--diagnostic", request["diagnostic"]]
++         and start["local_rank"] == rank % request["launch"]["gpus_per_node"]
++         and start["cwd"] == str(Path(request["diagnostic"]) / "run/nodes" / str(participant["node_rank"]) / "work")
++         and start["simulation"] == request["simulation"] and start["claims"] == CLAIMS,
++         "Rank start identity changed")
++    parsed = [event for event in events if event["kind"] == "native-parser-verified"]
++    need(len(parsed) == 1 and set(parsed[0]["imported_functions"]) == {
++         "parse_args", "validate_args", "core_transformer_config_from_args", "set_args",
++         "_initialize_distributed", "get_embedding_ranks", "P2PCommunicator", "vocab_size_with_padding"}, "Native parser observation missing")
++    for observed in parsed[0]["imported_functions"].values():
++        need({k: observed[k] for k in ("sha256", "bytes")} == request["source_files"].get(observed["member"]),
++             "Native imported source observation differs")
++    comparison = parsed[0]["argument_comparison"]
++    retained = {key: value for key, value in regular_json(Path(request["parent"]) / "native-validation.json")["native_arguments"].items()
++                if key not in ("rank", "local_rank")}
++    before = dict(retained)
++    changed = comparison["changed_keys_before_padding"]
++    need(changed in ([], ["padded_vocab_size"]), "Unexpected parser/tokenizer phase changes")
++    if changed:
++        before["padded_vocab_size"] = None
++        need(type(retained.get("vocab_size")) is int and retained["vocab_size"] > 0
++             and type(retained.get("padded_vocab_size")) is int and retained["padded_vocab_size"] > 0
++             and comparison["native_padding_result"] == retained["padded_vocab_size"], "Native padding observation differs")
++    else:
++        need(comparison["native_padding_result"] is None, "Unexpected padding invocation")
++    need(canonical(comparison) == canonical({"changed_keys_before_padding": changed, "changed_keys_after_padding": [],
++         "parsed_padded_vocab_size": before.get("padded_vocab_size"), "retained_padded_vocab_size": retained.get("padded_vocab_size"),
++         "explicit_vocab_size": retained.get("vocab_size"), "native_padding_result": comparison["native_padding_result"],
++         "parsed_non_rank_sha256": digest(before), "normalized_non_rank_sha256": digest(retained),
++         "retained_non_rank_sha256": digest(retained), "parser_namespace_unchanged": True, "tokenizer_constructed": False}),
++         "Native argument phase observation differs from retained source")
++    groups = [event for event in events if event["kind"] == "native-groups"]
++    need(len(groups) == 1, "Missing or duplicate native group observation")
++    group = groups[0]["groups"]["pp"]
++    need(len(group) == len(set(group)) == request["effective_layout"]["pipeline_parallel"]
++         and rank in group and all(type(value) is int and 0 <= value < request["effective_layout"]["world_size"] for value in group),
++         "Invalid pipeline group")
++    need(groups[0]["groups"]["tp"] == groups[0]["groups"]["cp"] == [rank]
++         and len(groups[0]["groups"]["dp"]) == request["effective_layout"]["data_parallel"]
++         and groups[0]["embedding_ranks"] == [group[0]], "Unsupported observed native groups")
++    need(groups[0]["world_bound_device_id"] == groups[0]["pp_bound_device_id"] == "None", "Unexpected eager process-group initialization")
++    position = group.index(rank)
++    expected_calls, expected_payloads = [], []
++    expected_kinds = ["rank-start", "native-parser-verified", "before-native-initialize", "native-groups", "runtime-observation"]
++    for exchange in range(request["exchanges"]):
++        for direction in ("forward", "backward"):
++            forward = direction == "forward"
++            boundary = position == (0 if forward else len(group) - 1)
++            last = position == (len(group) - 1 if forward else 0)
++            for method, peer, no_op in (("recv_", group[(position - 1 if forward else position + 1) % len(group)], boundary),
++                                       ("send_", group[(position + 1 if forward else position - 1) % len(group)], last)):
++                expected_calls.extend([{"kind": "before-native-call", "exchange": exchange, "call": method + direction,
++                                        "peer": peer, "boundary_noop": no_op},
++                                       {"kind": "after-native-call", "exchange": exchange, "call": method + direction}])
++            expected_kinds.extend(["before-native-call", "after-native-call", *([] if boundary else ["payload-check"]), "before-native-call", "after-native-call"])
++            if not boundary:
++                expected_payloads.append({"exchange": exchange, "direction": direction, "exact": True,
++                                          "elements": math.prod(request["shape"]), "mismatch_elements": 0})
++        if exchange == 0:
++            expected_kinds.append("runtime-observation")
++    expected_kinds.extend(["runtime-observation", "before-teardown", "after-teardown", "rank-complete"])
++    need([row["kind"] for row in events] == expected_kinds, "Native event ordering changed")
++    calls = [{key: value for key, value in row.items() if key not in ("sequence", "rank", "utc")}
++             for row in events if row["kind"] in ("before-native-call", "after-native-call")]
++    need(calls == expected_calls, "Native call order, group, direction or boundary changed")
++    checks = [{key: row[key] for key in ("exchange", "direction", "exact", "elements", "mismatch_elements")}
++              for row in events if row["kind"] == "payload-check"]
++    need(checks == expected_payloads, "Missing or failed exact payload checks")
++    need(events[-2]["kind"] == "after-teardown" and events[-2]["distributed_initialized"] is False
++         and events[-1]["kind"] == "rank-complete" and events[-1]["exact_copies"] is True
++         and events[-1]["exchanges"] == request["exchanges"] and events[-1]["claims"] == CLAIMS
++         and not any(row["kind"] == "rank-failed" for row in events), "Rank did not complete and tear down")
++    observations = [row for row in events if row["kind"] == "runtime-observation"]
++    need([row["phase"] for row in observations] == ["before-first-exchange", "after-first-exchange", "before-teardown"],
++         "Runtime observation phases changed")
++    libraries, unresolved = {}, []
++    for row in observations:
++        unresolved.extend(row["unresolved_libraries"])
++        monitor = row["monitor"]
++        for library in row["libraries"]:
++            name = library["path"]
++            need(Path(name).is_absolute() and re.fullmatch("[0-9a-f]{64}", library["sha256"])
++                 and type(library["bytes"]) is int and library["bytes"] > 0, "Invalid library observation")
++            pin = {key: library[key] for key in ("sha256", "bytes")}
++            need(name not in libraries or libraries[name] == pin, "Loaded library changed across phases")
++            libraries[name] = pin
++        if monitor.get("library") is not None:
++            observed_library = monitor["library"]
++            need(observed_library in row["libraries"], "Monitor is not joined to the same process library observation")
++        need(row["pid"] == start["pid"] and monitor["scope"] == runtime.SCOPE
++             and monitor["activation"] == "not_assessed", "Runtime observation identity changed")
++        if not request["observe_monitor"]:
++            need(monitor["observation"] == "not_requested" and monitor["selected"] is None, "Unexpected monitor observation")
++        else:
++            need(monitor["observation"] in ("observed", "unknown", "conflict"), "Invalid monitor observation state")
++            if monitor["observation"] == "observed":
++                need(monitor["selected"] in runtime.MONITORS.values(), "Invalid observed monitor")
++            else:
++                need(monitor["selected"] is None, "Unknown monitor cannot claim selection")
++        if request["expected_monitor"] is not None:
++            need((row["phase"] == "before-first-exchange" and monitor["observation"] == "unknown")
++                 or (monitor["observation"] == "observed" and monitor["selected"] == request["expected_monitor"]),
++                 "Expected selected monitor was not observed")
++    return {"rank": rank, "group": group, "payload_checks": len(checks), "native_calls": len(calls) // 2,
++            "hostname": start["hostname"], "libraries": libraries, "unresolved_libraries": unresolved, "monitor_observations": [row["monitor"] for row in observations]}
++
++
++def worker_step_identity(step, terminal, launch):
++    """Join the exact shared receipt schema to the original terminal identity."""
++    single = launch["nodes"] == 1
++    fields = ({"job_id", "step_id", "node_list", "cpus", "gpu_ids", "observation_sha256"} if single else
++              {"job_id", "step_id", "node_count", "node_list", "restart_count", "nodes", "observation_sha256"})
++    need(set(step) == fields and step["job_id"] == terminal["job_id"] and step["step_id"] == terminal["step_id"]
++         and type(terminal["restart_count"]) is int and terminal["restart_count"] >= 0,
++         "Terminal worker-step identity differs")
++    if not single:
++        need(type(step["restart_count"]) is int and type(step["node_count"]) is int
++             and step["restart_count"] == terminal["restart_count"] and step["node_count"] == launch["nodes"]
++             and len(step["nodes"]) == step["node_count"], "Terminal worker-step identity differs")
++
++
++def worker_placement(step, launch):
++    """Read observed hosts/resources after terminal recognition; never rewrite evidence."""
++    single = launch["nodes"] == 1
++    observed = [step] if single else step["nodes"]
++    if not single:
++        need(all(set(row) == {"node_id", "node_name", "cpus", "gpu_ids", "observation_sha256"}
++                 and type(row["node_id"]) is int and row["node_id"] == index for index, row in enumerate(observed)),
++             "Node observation identity differs")
++        need(step["observation_sha256"] == "sha256:" + digest([row["observation_sha256"] for row in observed]),
++             "Scheduler node observation hash chain differs")
++    placements = []
++    for row in observed:
++        host = row["node_list"] if single else row["node_name"]
++        need(isinstance(host, str) and re.fullmatch(r"[A-Za-z0-9_.-]+", host)
++             and type(row["cpus"]) is int and row["cpus"] > 0
++             and isinstance(row["gpu_ids"], list)
++             and all(isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.:-]+", value) for value in row["gpu_ids"])
++             and len(row["gpu_ids"]) == len(set(row["gpu_ids"])) == launch["gpus_per_node"]
++             and isinstance(row["observation_sha256"], str) and re.fullmatch(r"sha256:[0-9a-f]{64}", row["observation_sha256"]),
++             "Node placement differs")
++        placements.append(host)
++    need(step["node_list"] == ",".join(placements), "Observed step hostname population differs")
++    return placements
++
++
++def collect(diagnostic, receipt_path, output):
++    request = verify(diagnostic)
++    need(not output.exists() and not output.is_symlink(), "Choose a fresh collection output")
++    output.mkdir(parents=True, mode=0o700)
++    result = {"schema_version": 1, "diagnostic_id": request["diagnostic_id"], "request": file_pin(diagnostic / "request.json"),
++              "claims": CLAIMS, "simulation": request["simulation"], "payload": "synthetic", "status": "incomplete"}
++    try:
++        if request["status"] == "unsupported-layout":
++            result.update(status="unsupported-layout", reasons=request["unsupported_reasons"])
++        else:
++            receipt = regular_json(receipt_path)
++            result["execution_receipt"] = file_pin(receipt_path)
++            terminal, step = receipt["scheduler"], receipt["worker_step"]
++            need(receipt["preparation_id"] == request["diagnostic_id"] and receipt["simulation"] == request["simulation"], "Receipt request identity differs")
++            worker_step_identity(step, terminal, request["launch"])
++            need(terminal["state"] in ("COMPLETED", "FAILED", "CANCELLED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "PREEMPTED",
++                                      "BOOT_FAIL", "DEADLINE", "REVOKED"), "Original worker step is not terminal")
++            result["original_step_terminal"] = True
++            need(type(receipt["exit_code"]) is int and receipt["exit_code"] == 0
++                 and terminal["state"] == "COMPLETED" and terminal["exit_code"] == {"status": 0, "signal": 0}, "Original communication step failed")
++            observed_hosts = worker_placement(step, request["launch"])
++            nodes = diagnostic / "run/nodes"
++            need({path.name for path in nodes.iterdir()} == {str(rank) for rank in range(len(observed_hosts))}, "Incomplete node population")
++            participants, records = [], []
++            for index, hostname in enumerate(observed_hosts):
++                node = nodes / str(index)
++                participant, launch_record, process = (regular_json(node / name) for name in ("participant.json", "launch.json", "process.json"))
++                need(not node.is_symlink() and participant["node_rank"] == index
++                     and participant["node_name"] == hostname, "Node placement differs")
++                need(launch_record["diagnostic_id"] == request["diagnostic_id"] and launch_record["placement"] == participant
++                     and launch_record["python"] == request["python"] and launch_record["cwd"] == str(node / "work")
++                     and launch_record["simulation"] == request["simulation"]
++                     and all(process.get(key) == value for key, value in launch_record.items())
++                     and set(process) == set(launch_record) | {"exit_code", "termination_signal"}
++                     and type(process["exit_code"]) is int and process["exit_code"] == 0
++                     and process["termination_signal"] is None, "Node process did not complete exactly")
++                participants.append(participant)
++                records.append(launch_record)
++            validate_participants(participants, participants[0])
++            first = participants[0]
++            need(first["preparation_id"] == request["diagnostic_id"] and first["slurm_job_id"] == step["job_id"]
++                 and first["slurm_step_id"] == step["step_id"] and first["restart_count"] == terminal["restart_count"]
++                 and first["nodes"] == request["launch"]["nodes"] and first["gpus_per_node"] == request["launch"]["gpus_per_node"]
++                 and first["master_port"] == request["launch"]["master_port"]
++                 and step["node_list"] == ",".join(row["node_name"] for row in participants)
++                 and isinstance(terminal["node_names"], list) and len(terminal["node_names"]) == len(participants)
++                 and set(terminal["node_names"]) == {row["node_name"] for row in participants}, "Participant population differs from terminal")
++            for index, record in enumerate(records):
++                need(record["participants"] == participants and record["argv"] == command(diagnostic, request, index, first["node_name"]), "Native launch argv changed")
++            ranks = diagnostic / "run/ranks"
++            need({path.name for path in ranks.iterdir()} == {str(rank) for rank in range(request["effective_layout"]["world_size"])}, "Incomplete rank population")
++            results = []
++            for rank in range(request["effective_layout"]["world_size"]):
++                path = ranks / str(rank) / "events.jsonl"
++                need(not path.parent.is_symlink() and not path.is_symlink(), "Rank evidence cannot be symlinked")
++                events = [json.loads(line, object_pairs_hook=unique_pairs) for line in path.read_text().splitlines()]
++                results.append(audit_events(events, request, rank, participants[rank // request["launch"]["gpus_per_node"]]))
++            library_population = {}
++            for row in results:
++                for name, observed in row["libraries"].items():
++                    need(name not in library_population or library_population[name] == observed,
++                         "Loaded library differs between ranks")
++                    library_population[name] = observed
++            groups = {tuple(row["group"]) for row in results}
++            need(len(groups) == request["effective_layout"]["data_parallel"]
++                 and sorted(rank for group in groups for rank in group) == list(range(len(results)))
++                 and all(results[rank]["group"] == list(group) for group in groups for rank in group), "Actual PP groups do not partition all ranks")
++            edges = [{"from_rank": left, "to_rank": right, "cross_host": results[left]["hostname"] != results[right]["hostname"]}
++                     for group in sorted(groups) for left, right in zip(group, group[1:])]
++            unresolved = [dict(entry, rank=row["rank"]) for row in results for entry in row["unresolved_libraries"]]
++            result.update(status="passed", ranks=results, edges=edges, nodes=participants, libraries=library_population,
++                          unresolved_libraries=unresolved,
++                          library_identity_status="complete_for_observed_mappings" if library_population and not unresolved else "incomplete")
++    except (ValueError, KeyError, OSError, TypeError, AttributeError, IndexError) as error:
++        result.update(status="failed" if result.get("original_step_terminal") else "incomplete",
++                      reason=str(error), exception=type(error).__name__)
++    # Cores and partial artifacts stay in the diagnostic; pin only after known terminal.
++    artifacts = {}
++    if result.get("original_step_terminal"):
++        for path in sorted(diagnostic.rglob("*")):
++            if path.is_file() and not path.is_symlink():
++                artifacts[path.relative_to(diagnostic).as_posix()] = {"path": str(path), **file_pin(path)}
++    result["artifacts"] = artifacts
++    result["mutable_artifacts_unfinalized"] = not bool(result.get("original_step_terminal"))
++    publish(output / "report.json", result)
++    return result
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    actions = parser.add_subparsers(dest="action", required=True)
++    make = actions.add_parser("prepare")
++    make.add_argument("--prepared", type=Path, required=True)
++    make.add_argument("--output", type=Path, required=True)
++    make.add_argument("--exchanges", type=int, default=2)
++    make.add_argument("--observe-monitor", action="store_true")
++    make.add_argument("--expect-monitor", choices=sorted(runtime.MONITORS.values()))
++    for name in ("launch", "rank", "collect"):
++        action = actions.add_parser(name)
++        action.add_argument("--diagnostic", type=Path, required=True)
++        if name == "collect":
++            action.add_argument("--execution-receipt", type=Path, required=True)
++            action.add_argument("--output", type=Path, required=True)
++    values = parser.parse_args()
++    need(not sys.flags.optimize and sys.dont_write_bytecode, "Use Python -B without optimization")
++    if values.action == "prepare":
++        result = prepare(values.prepared, values.output, exchanges=values.exchanges,
++                         observe_monitor=values.observe_monitor, expected_monitor=values.expect_monitor)
++    elif values.action == "launch":
++        raise SystemExit(launch(values.diagnostic))
++    elif values.action == "rank":
++        rank_worker(values.diagnostic)
++        return
++    else:
++        result = collect(values.diagnostic, values.execution_receipt, values.output)
++    print(json.dumps(result, sort_keys=True), flush=True)
++
++
++if __name__ == "__main__":
++    # verify() authenticates this module like its imported helpers.
++    sys.modules["prelude_sft_communication"] = sys.modules[__name__]
++    main()

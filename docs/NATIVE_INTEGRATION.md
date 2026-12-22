@@ -89,3 +89,24 @@ rehashing whole datasets. Run, resume and unfinished collection verify payloads
 at their execution boundaries. Step durations use the explicit native site wall
 time, with no separate five-/ten-minute or 24-hour hub ceiling. Small fixtures
 remain qualification inputs, not a training-admission policy.
+
+## Optional native communication check
+
+The [communication CLI](SFT_COMMUNICATION.md) reconstructs six native workers from
+[`megatron-prelude-communication.json`](../src/prelude_hub/integration_patches/megatron-prelude-communication.json).
+Four helpers are copied unchanged from the authenticated training handoff; the
+separate addition patch supplies only `prelude_sft_communication.py` and
+`prelude_communication_runtime.py`, matching native commit
+`91aaf187d1bc6069238247f6c9b57145dfe2ed36`. All six blobs and patch bytes are pinned.
+The original training producer `6249c348d864012cd33dde23f62f658cf7667bda`, training
+owner `74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60` and historical handoff patch remain
+unchanged. The native correction accepts the shared adapter's flat single-node
+receipt without fabricating multinode fields; terminal identity/outcome and
+resource validation retain their native ordering.
+
+Native SFT maintainers own these workers; Jonathan Burdge owns the temporary Hub
+integration. Remove the reconstruction patch when a released native producer
+packages the workers, retaining old pins for existing checks. Native algorithm
+changes belong in the owner repository. Local CPU contract validation does not
+qualify the new front door on a real site or transfer earlier runtime acceptance
+to this source revision.

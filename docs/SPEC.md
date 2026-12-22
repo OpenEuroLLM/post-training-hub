@@ -139,6 +139,27 @@ Preparation retains the qualification boundaries below; small test fixtures do
 not impose input-size or row-count quotas on the native training path.
 The existing version 2 handoff wire format remains readable by both collectors.
 
+N11: optional `sft communication run HANDOFF --output CHECK --allocation JOB_ID`
+accepts an existing schema-2 `megatron-prelude` handoff and a fresh, disjoint check
+directory. It authenticates the original preparation, source, interpreter, parent,
+site, image and environment; the handoff and training slot remain unchanged. The
+separately pinned native communication source owns prepare/launch/collect, layout
+support, synthetic payload verification and library/monitor observations. The
+shared Site/Slurm adapter owns container and step execution for both single-node
+and multinode layouts. Native unsupported reasons and report statuses remain
+visible; collector process exit zero alone is not a pass.
+
+`sft communication status CHECK` reads small retained metadata without locks,
+site access or large input hashing. `finish CHECK --allocation JOB_ID` verifies
+frozen inputs and the original step, retries accounting on the original allocation
+and collects in a fresh directory on the supplied owned allocation. It never
+launches ranks; a new rank launch requires a fresh CHECK. Earlier reports remain
+retained. Missing process evidence after controller death requires manual
+inspection. Unknown lineage stays null, distinct from execution simulation.
+Requested monitor settings are not observed selection or activation. A passed
+communication result makes no model, runtime, numerical parity, performance or
+release qualification claim. See [the optional guide](SFT_COMMUNICATION.md).
+
 N09: native preparation streams UTF-8 JSONL without a fixed file-size or row
 ceiling. Canonicalization preserves whole-stream row positions and checks source
 ID uniqueness with a disk-backed index. Schema-2 preparation references retain

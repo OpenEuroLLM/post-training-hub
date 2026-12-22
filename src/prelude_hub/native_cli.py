@@ -54,7 +54,7 @@ def handles(values):
     except HubError:
         return "sft" in values or "prime-rl" in values
     return not rest or rest in (["--help"], ["-h"]) or (
-        rest[0] == "sft" and (len(rest) == 1 or rest[1] in COMMANDS | {"--help", "-h"})
+        rest[0] == "sft" and (len(rest) == 1 or rest[1] in COMMANDS | {"communication", "--help", "-h"})
     ) or rest[0] == "prime-rl"
 
 
@@ -88,6 +88,19 @@ def parser():
         if name == "finish":
             command.add_argument("--collection-site", type=Path,
                 help="Native container/slurm profile for this collection retry only; retain image bytes and bind list, review explicit environment changes")
+    communication = actions.add_parser("communication", help="Optional native environment diagnosis before training",
+        description="Check synthetic native communication using an existing Megatron handoff. This does not train a model.")
+    checks = communication.add_subparsers(dest="communication_action", required=True)
+    probe = checks.add_parser("run", help="Run one fresh native communication check")
+    probe.add_argument("path", type=Path, metavar="HANDOFF")
+    probe.add_argument("--output", type=Path, required=True, metavar="CHECK")
+    probe.add_argument("--exchanges", type=int, default=2)
+    probe.add_argument("--observe-monitor", action="store_true")
+    probe.add_argument("--expect-monitor", help="Explicit native selected-monitor expectation; requested environment is not proof")
+    for name, description in (("status", "Inspect retained communication evidence without site access"),
+                              ("finish", "Retry original accounting and collection; never relaunch ranks")):
+        check = checks.add_parser(name, help=description)
+        check.add_argument("path", type=Path, metavar="CHECK")
     prime = commands.add_parser("prime-rl", help="Run prepared native RL, then audit and evaluate its export")
     prime_actions = prime.add_subparsers(dest="action", required=True)
     run = prime_actions.add_parser("run", help="Execute one fresh native prepared run",
@@ -105,6 +118,23 @@ def parser():
 
 
 def summary(result):
+    if result.get("kind") == "native_communication_check":
+        site = result.get("site", {})
+        monitors = sorted({json.dumps({key: observation.get(key) for key in ("observation", "selected")}, sort_keys=True)
+                           for rank in result.get("monitor_observations", []) for observation in rank})
+        return (f"Communication check: {result['status']}\nCheck: {result['check']}\n"
+                f"Implementation: {result.get('implementation', 'megatron-prelude')}\nNative source: {result['native_source']}\n"
+                f"Site: {site.get('slurm', {}).get('account')}/{site.get('slurm', {}).get('partition')}\n"
+                f"Image: {site.get('container', {}).get('image')}\n"
+                f"Topology: {json.dumps(result.get('topology'))}\nShape [sequence, microbatch, hidden]: {result.get('shape')}\n"
+                f"Exchanges: {result.get('exchanges')}\nPayload checks: {result.get('payload_checks', 'unavailable')}\n"
+                f"Cross-host edges: {result.get('cross_host_edges', 'unavailable')}\n"
+                f"Original step terminal: {result.get('original_step_terminal', False)}\n"
+                f"Library identity: {result.get('library_identity_status', 'incomplete')}\n"
+                f"Monitor observations: {monitors}\nExpected monitor: {result.get('expected_monitor')}\n"
+                f"Simulation lineage: {json.dumps(result.get('simulation'))}; execution: {json.dumps(result.get('execution_simulation'))}\n"
+                f"Reason: {result.get('reason')}; unsupported: {json.dumps(result.get('unsupported_reasons', []))}\n"
+                f"Evidence: {result.get('report', result['logs'])}\nNext: {result['next']}")
     if result.get("kind") == "native_prime_run":
         return (f"Prime-RL run: {result['status']}\nPrepared run: {result['prepared']}\n"
                 f"Evidence: {result['execution']}\nTraining observation: {result['training_observation_status']}\n"
@@ -138,6 +168,24 @@ def main(argv=None):
     try:
         options, rest = normalized(values)
         args = parser().parse_args(options + (rest or ["--help"]))
+        if args.command == "sft" and args.action == "communication":
+            from . import sft_communication as communication
+
+            action = args.communication_action
+            if action != "status" and not args.allocation:
+                raise HubError("USAGE", "Supply --allocation with an existing owned Slurm job ID.", "command")
+            path = args.workspace / args.path
+            if action == "run":
+                result = communication.run_communication(path, args.workspace / args.output, args.allocation,
+                    exchanges=args.exchanges, observe_monitor=args.observe_monitor, expected_monitor=args.expect_monitor)
+            elif action == "finish":
+                result = communication.finish_communication(path, args.allocation)
+            else:
+                result = communication.status_communication(path)
+            result = {**result, "next": command_text(result["next"])}
+            print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, allow_nan=False)
+                  if machine else summary(result))
+            return 0 if action == "status" or result["status"] == "passed" else 1
         if args.command == "prime-rl":
             if args.action == "run":
                 from .prime_rl_run import run_prepared
@@ -192,7 +240,9 @@ def main(argv=None):
         return 2
     except (OSError, ValueError, TypeError, KeyError) as exc:
         hint = ("Retain failed outputs and inspect stage logs; use a fresh --output to retry. Run hub prime-rl postrun --help."
-                if "prime-rl" in values else "Inspect the retained attempt with hub sft status ATTEMPT.")
+                if "prime-rl" in values else
+                "Inspect retained logs with hub sft communication status CHECK; finish retries accounting and collection only."
+                if "communication" in values else "Inspect the retained attempt with hub sft status ATTEMPT.")
         error = HubError("OPERATION_FAILED", str(exc), "command", command_text(hint))
         print(json.dumps({"ok": False, "error": error.as_dict()}) if machine else str(error))
         return 2

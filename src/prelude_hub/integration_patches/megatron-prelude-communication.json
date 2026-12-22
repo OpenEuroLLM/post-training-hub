@@ -1,0 +1,53 @@
+{
+  "repository": "LumiOpen/model-factory-projects",
+  "revision": "91aaf187d1bc6069238247f6c9b57145dfe2ed36",
+  "training_producer_revision": "6249c348d864012cd33dde23f62f658cf7667bda",
+  "training_owner": {
+    "repository": "LumiOpen/model-factory-projects",
+    "revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60"
+  },
+  "patch": {
+    "name": "megatron-prelude-communication.patch",
+    "sha256": "sha256:85a9f8fc9f03dad1cf5e6e1e93d90e4e666749bdd0e5919d61c3911f40df4709",
+    "bytes": 56468
+  },
+  "files": {
+    "prelude_sft_communication.py": {
+      "sha256": "sha256:e9cca2b3f91149c9c2b9d0fe878a2c577d18590e62a438cce3b7cbb06ab32c4d",
+      "bytes": 43671
+    },
+    "prelude_communication_runtime.py": {
+      "sha256": "sha256:5cb60ef301d26ba30c33bfb41c9416910da67c8624b7b21b1e08f73d0ecb3a4b",
+      "bytes": 11398
+    },
+    "prelude_sft_data.py": {
+      "sha256": "sha256:881c38e4734b20758d9e94928696aa6800391db0ddfe1b868e366cd1c044ed0f",
+      "bytes": 6957
+    },
+    "prelude_sft_launch.py": {
+      "sha256": "sha256:843715acfcd364e4953b92d8f08410f6733dfe76242a3a075c6c5215e8dd3315",
+      "bytes": 11275
+    },
+    "prelude_sft_runtime.py": {
+      "sha256": "sha256:c5751eb093cba065215134633d084efc1130bfd3ec73536a07ceb0917e09407b",
+      "bytes": 16664
+    },
+    "torchrun_command.py": {
+      "sha256": "sha256:964ec6a544bc5459af5e6adcfeeb6262fb7c8c14b2f36d6d5045d483a17ec9ce",
+      "bytes": 1287
+    }
+  },
+  "copied_from_handoff": [
+    "prelude_sft_data.py",
+    "prelude_sft_launch.py",
+    "prelude_sft_runtime.py",
+    "torchrun_command.py"
+  ],
+  "patch_adds": [
+    "prelude_sft_communication.py",
+    "prelude_communication_runtime.py"
+  ],
+  "order": "Copy the four unchanged helpers from the verified handoff, then apply only this two-module addition patch in a fresh probe source directory.",
+  "owner": "LumiOpen/model-factory-projects native SFT maintainers; Hub integration owner Jonathan Burdge",
+  "removal": "Remove this reconstruction patch once a released native producer packages these exact communication workers; retain its source pins for existing attempts."
+}
