@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "kind": "single_node_native_recovery_and_hub_integration",
+  "date": "2026-12-22",
+  "decision": "accepted_for_scoped_cpu_support_site_qualification_pending",
+  "native": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "commit": "0c309b3b7bcb10d5860c639170d210e419ef2c47",
+    "tree": "ef01540f9b21765b12a51568e0b2aaac011aa758",
+    "production_commit": "bfd795ba8cc00509c4d4d4f75595c3348885ba81",
+    "production_content_sha256": "29f4819bcf51a08e779ff78221a0dc8f45f418d2eb9b626f890390dfa7c0d85c"
+  },
+  "hub": {
+    "commits": [
+      "2587e75",
+      "220ec33",
+      "a7b5972",
+      "f1c79bc926a501f0e55b7b908a96e59dd9b1c144"
+    ],
+    "scope": "Native plan validation, per-task runtime proofs and component/recovery evidence; no training algorithms in Hub."
+  },
+  "capabilities": [
+    "Native single-node preparation with 1/2 independent TP1-DP1 policies and optional judge, exact device slots and component argv.",
+    "Ordinary colocated native supervisor success and owned failure cleanup, plus singleton inference-0 without judge.",
+    "Four actual Gloo/DTensor/DCP ranks, checkpoint-3 capture, clean planned SIGTERM/repeated-SIGTERM cleanup, native seal, fresh restore and all-rank state continuation equality.",
+    "Separate service processes restart with fresh PIDs and synthetic engine identities; malformed/missing rank, altered source/science/topology/RNG/tensor/judge evidence rejects."
+  ],
+  "native_validation": {
+    "tests": 355,
+    "additional_preparation_cases": 24,
+    "qualification": {
+      "bytes": 4098,
+      "sha256": "b98638f3742ae0fb73422005477538b45003f3116a15eb38c0f2afdf948cf03f"
+    },
+    "cpu_artifact_manifest": {
+      "bytes": 260811,
+      "path": "CPU-ARTIFACTS.json",
+      "sha256": "14050c09161fca3b10f666c93e57eb04273b16f00a7c96a7dc521850b596d3bb"
+    },
+    "separated_compatibility": {
+      "candidate": {
+        "bytes": 85991,
+        "path": "golden-candidate-02.json",
+        "sha256": "cde78c09077a3084ec813ed18c94150f15f04a25aae2943f1a108e9a8e14368a"
+      },
+      "claim": "Submitted/effective/plan bytes identical; producer identity intentionally differs.",
+      "original": {
+        "bytes": 85991,
+        "path": "golden-original-02.json",
+        "sha256": "cde78c09077a3084ec813ed18c94150f15f04a25aae2943f1a108e9a8e14368a"
+      },
+      "profiles": [
+        "filesystem",
+        "NCCL singleton",
+        "two policies",
+        "TP2 judge",
+        "recovery capture"
+      ]
+    }
+  },
+  "hub_validation": {
+    "runtime_tests": 409,
+    "runtime_xml": {
+      "bytes": 68054,
+      "sha256": "82bc952db96af98ae7faab4a939fa8de7c26186d590ddeb27207290f6f70c7d1"
+    },
+    "consumer_tests": 290,
+    "consumer_statements": 314,
+    "consumer_branches": 90,
+    "consumer_coverage_percent": 100,
+    "consumer_qualification": {
+      "bytes": 4853,
+      "sha256": "9eefdf9ef2fc8a1a7eafbe9d18a0a4bd822b0211b716c42456ed18089a3ce638"
+    },
+    "actual_native_consumer": {
+      "bytes": 1825,
+      "sha256": "c2575c58ecb147c50dc333348d4c869c2903b5393b11ed6e7406099ed930eae8"
+    },
+    "independent_integration": {
+      "affected_suite_passed": 1391,
+      "subsequent_runtime_module_passed": 79,
+      "new_unique_test": 1,
+      "production_source_unchanged": true,
+      "coverage_percent": 100,
+      "statements": 1422,
+      "branches": 384,
+      "exclusions": 0,
+      "native_producer_consumer_cases": 4,
+      "downgrade_refusals": 16,
+      "audit": {
+        "bytes": 15274,
+        "sha256": "c7b86c5032a2233ad080706f748d6c49eb946ea8497ca2178114a8f54e68a193"
+      },
+      "coverage": {
+        "bytes": 87152,
+        "sha256": "c6a66aac1e2e775e0641360d3100cd88aa1dbf1b701b0923677f20dceb2c58c1"
+      },
+      "native_matrix": {
+        "bytes": 6026,
+        "sha256": "20d7f7f40ac6b8f9cd820e2747f45ff89b7be1e18bd9444543a2259fdc1123d4"
+      }
+    }
+  },
+  "public_reconstruction": {
+    "patches_checked": 9,
+    "every_intermediate_tree_matches_native_commit": true,
+    "final_tree": "ef01540f9b21765b12a51568e0b2aaac011aa758",
+    "report": {
+      "bytes": 2248,
+      "sha256": "65b96fcf2b47bf3eb47088497e59bb5afd2c012b186c18badb1ca5bd920cea3a"
+    }
+  },
+  "reviews": [
+    {
+      "scope": "native",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT for recorded scope",
+      "receipt": {
+        "bytes": 1076,
+        "sha256": "2d258fed76b6fed8c006b102ee41f3d49a4068d7871d1017564b79dbfe9a6aac"
+      },
+      "review": {
+        "bytes": 3155,
+        "sha256": "cf72f2d2844aee26db96a19263df137019d03822a7ee8911dc7f25aab12947f5"
+      }
+    },
+    {
+      "scope": "native",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT for recorded scope",
+      "receipt": {
+        "bytes": 1165,
+        "sha256": "816428c488bd7e7771fd0a445195f24c1dede2b2120e04dd2076fa899a090290"
+      },
+      "review": {
+        "bytes": 1775,
+        "sha256": "258055c52f2dc6116b865874c883aaf062ca7167f003735fcaf14925df05d658"
+      }
+    },
+    {
+      "scope": "runtime",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT; runtime fresh-suite condition satisfied by409 passing tests",
+      "receipt": {
+        "bytes": 1076,
+        "sha256": "46bc7e5c6dbfd588358259b7a2963e062f16ac8bd8e96e023e1b8306731fe85b"
+      },
+      "review": {
+        "bytes": 5675,
+        "sha256": "de3f2d9a9579467c3d3add3724bc769926733a800506cf4e32a180eb56cb2f6e"
+      }
+    },
+    {
+      "scope": "runtime",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT; runtime fresh-suite condition satisfied by409 passing tests",
+      "receipt": {
+        "bytes": 1170,
+        "sha256": "420791e434ee925057879f9caa9231b8f9c66b2c33c26f788206bbd9b6f4e11b"
+      },
+      "review": {
+        "bytes": 2807,
+        "sha256": "f51227484c66d986dbb9877704c1d383cba534d5957ec780dff497963984e432"
+      }
+    },
+    {
+      "scope": "consumer",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT for recorded scope",
+      "receipt": {
+        "bytes": 1076,
+        "sha256": "8bf4da22470dbbec4aac8a05dc0505f33f6d6a24aec04e7f89d4bd7fa589b8c2"
+      },
+      "review": {
+        "bytes": 6084,
+        "sha256": "0241b51cd9a2f57446d161a8d9e9fcdc3453b3a5211c7a43846b9238d5dfa82a"
+      }
+    },
+    {
+      "scope": "consumer",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT for recorded scope",
+      "receipt": {
+        "bytes": 1173,
+        "sha256": "75af99c8db88eae0a288bcb613363f24107a02fa0eac6a13de363320e128ec6f"
+      },
+      "review": {
+        "bytes": 5225,
+        "sha256": "084953a4ed017b5ec4a8b2e75383d1a07f09ababb89772b9ac42603fdda8066b"
+      }
+    },
+    {
+      "scope": "human integration guide",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT; both optional wording suggestions adopted",
+      "receipt": {
+        "bytes": 1164,
+        "sha256": "98eb61b540e39d759c04f54eaea35a06f907081e2d791658cea4d92655c86227"
+      },
+      "review": {
+        "bytes": 1288,
+        "sha256": "a4b38e9b1e7dd8114dabb6cfd568ddc50e815e700bd82cfcc603814891b4649b"
+      }
+    }
+  ],
+  "limits": [
+    "CPU policy and judge providers are readiness-only and synthetic. No model execution, GPU fit, Slurm, NCCL wire or numerical parity qualification.",
+    "Recovery CPU source and restored runs deliberately fail after their proof boundary; restored state continuation is asserted independently, not a claim of GPU campaign completion.",
+    "The recovery join fixture adds one synthetic trainer-transfer event to test transfer arithmetic only; it does not prove a real transfer.",
+    "Capture and restore must use the same final source/runtime/science/topology. Do not restore old source or separated snapshots into this successor.",
+    "Three explicitly nonblocking review nits remain recorded in NATIVE-DISPOSITIONS.md.",
+    "Latest whole-Hub default CPU qualification remains 6001 tests at9542547; focused successor checks do not extend that whole-suite claim.",
+    "TensorWave source/runtime/data/parent/topology must be freshly qualified before capture and remain fixed through restore.",
+    "Retained LUMI recovery source and uninterrupted control use two arms, english-math and judge-eu31-think, each ratio0.5. Their launched GPU outcome is unknown during access interruption."
+  ]
+}

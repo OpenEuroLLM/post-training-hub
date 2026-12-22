@@ -59,6 +59,13 @@
       "native_tree": "163d062bf6310efab1fcc0990c6fdfa672fc4ef8",
       "sha256": "23073fb0efce32f9cee98abdaa319afbd8e2de1a8f9ccb3941437986e12b2430",
       "bytes": 82982
+    },
+    "single-node-recovery.patch": {
+      "base_commit": "5db85f20b3c534d4b7ac28da89d172fd886133cf",
+      "native_commit": "0c309b3b7bcb10d5860c639170d210e419ef2c47",
+      "native_tree": "ef01540f9b21765b12a51568e0b2aaac011aa758",
+      "sha256": "15bff992ce248282847d11d227ff85d1119a29a2b31e078ea0179209cf8ee676",
+      "bytes": 78753
     }
   },
   "submodules": {
@@ -116,6 +123,19 @@
         "sha256": "7b3a31f5e8b7cf77dae5ec0314b8ce98b2be67d31258b66a91381593e82c0619"
       },
       "scope": "Fresh private Git index; apply every public patch from the recorded public base, verify patch bytes and each expected native tree. No runtime execution."
+    }
+  },
+  "single_node_recovery_scope": {
+    "review": "../../docs/reviews/prime-rl-single-node-recovery-20261222.json",
+    "qualification": "Native schema-2 single-node component placement and fixed-topology recovery; CPU preparation, supervisor lifecycle and four-rank Gloo/DTensor/DCP recovery only. No GPU fit, NCCL, actual model serving, numerical parity or site recovery qualification.",
+    "public_reconstruction": {
+      "patches_checked": 9,
+      "every_intermediate_tree_matches_native_commit": true,
+      "final_tree": "ef01540f9b21765b12a51568e0b2aaac011aa758",
+      "report": {
+        "bytes": 2248,
+        "sha256": "65b96fcf2b47bf3eb47088497e59bb5afd2c012b186c18badb1ca5bd920cea3a"
+      }
     }
   }
 }

@@ -131,6 +131,12 @@ Inspect shutdown first: native validation requires the stopped-task lifecycle an
 cleanup records for every task, as well as full checkpoint state. A hard node loss
 without those records cannot use this recovery route.
 
+Single-node component deployments use this same workflow with the
+[single-node native candidate](../integrations/prime-rl/ORDINARY_BF16.md).
+Choose the trainer, policy and optional judge GPU counts in the native deployment;
+preparation resolves their device slices. Keep that layout fixed for recovery.
+This support has CPU validation; real GPU stop-and-resume remains to be qualified.
+
 Before the first run, enable capture from the reconstructed native checkout/export
 in its selected runtime, with `RUNTIME_PYTHON` set as in Section 1. Copy and fill
 `configs/recovery/prelude-services/recovery-inputs.example.json` and

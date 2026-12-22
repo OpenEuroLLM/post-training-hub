@@ -1,0 +1,1541 @@
+diff --git a/configs/recovery/prelude-services/deployment-single-node.toml b/configs/recovery/prelude-services/deployment-single-node.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..b45a02838b237c3733fbbed076e24a41a86ad829
+--- /dev/null
++++ b/configs/recovery/prelude-services/deployment-single-node.toml
+@@ -0,0 +1,6 @@
++# Four trainer ranks, two policy replicas and one TP2 judge on eight assigned GPUs.
++type = "single_node"
++gpus_per_node = 8
++num_train_gpus = 4
++num_infer_gpus = 2
++num_rm_gpus = 2
+diff --git a/docs/checkpoint-recovery.md b/docs/checkpoint-recovery.md
+index 794db21d50ee9ef9b1e8e595581b16405cf1d11f..caafd57960b85a867cd1b4e39da30f6aa7e04037 100644
+--- a/docs/checkpoint-recovery.md
++++ b/docs/checkpoint-recovery.md
+@@ -18,8 +18,8 @@ Use the explicit example in
+ for a model that fits one trainer device, or
+ [`configs/recovery/prelude-services`](../configs/recovery/prelude-services)
+ for four trainer ranks, two isolated policy receivers and one frozen judge.
+-The latter reserves four devices on each of three distinct hosts; trainer,
+-policy and judge tasks cannot share a host under this launcher. It preserves
++Its `deployment.toml` reserves four devices on each of three distinct hosts,
++keeping trainer, policy and judge tasks separate. It preserves
+ the Prelude services science and FP32 optimization/reduction defaults. Both
+ examples have eight updates and a checkpoint interval of three. Selecting
+ step three leaves five updates in the new attempt. The original total horizon
+@@ -29,6 +29,26 @@ retained step N has zero optimizer updates in the new attempt and cannot count
+ as trained-policy evidence. Completion still requires a real request from a
+ subsequent trained transfer.
+ 
++For an eight-GPU single-node deployment, select
++`configs/recovery/prelude-services/deployment-single-node.toml` and the existing
++`judge-tp2-max16.toml`. This keeps four trainer ranks and two policy receivers,
++with the TP2 judge on the remaining two devices. Bind policy URLs to loopback on
++consecutive HTTP ports (`base`, `base + 1` matching `inference.toml`), bind the
++judge URL to a distinct loopback port, and bind `TRAINER_ZERO_HOST` to the assigned
++node (see [component preparation](component-preparation.md#run-all-components-on-one-node)
++for slot and port rules). Use the same prepare, stop, seal and recovery workflow
++below, launching one prepared worker on the allocated node. One supervisor
++owns every component; no nested allocation or separate recovery implementation
++is needed. Model fit, serving numerics and NCCL still require GPU qualification.
++
++Prepare a fresh source attempt under the selected deployment. Capture and restore
++must use identical topology, science, source and runtime; an existing separated
++attempt cannot be resumed as a single-node attempt. Single-node seals retain the
++exact trainer rank, component GPU-slot and service roster alongside the ordinary
++full-state checkpoint evidence. Endpoint placement may change within the allowed
++network fields. Keep the inference DP-RPC base port unchanged on restore;
++derived DP-RPC configuration remains fixed across recovery.
++
+ ## Prepare a recovery-capable source attempt
+ 
+ Keep authored `ckpt.resume_step = "None"` in both components. Author the same
+@@ -51,7 +71,7 @@ are captured and must match on restore.
+ 
+ An exclusion file is one JSON object mapping environment names to lists of task
+ indices. An intentional empty set is `{}`, not an empty file or JSON list.
+-Separated `--pin-parent` preparation and pre-launch validation use the actual
++`--pin-parent` preparation and pre-launch validation use the actual
+ orchestrator loader before model inventory or GPU launch. Keep the exclusion file
+ in the recovery declaration as well; parsing alone does not pin its identity.
+ 
+@@ -63,6 +83,10 @@ uv run python -m prime_rl.utils.prepare_components \
+   --output /absolute/shared/new-source-attempt
+ ```
+ 
++For eight-GPU single-node `prelude-services`, pass
++`--deployment deployment-single-node.toml --judge judge-tp2-max16.toml` on both
++capture and restore.
++
+ Preparation writes pinned `recovery.json` and `plan.recovery` into the handoff.
+ For the services example also pass `--judge judge.toml` to both preparations.
+ For the separate recovery TP2/max16 experiment, select
+@@ -71,7 +95,9 @@ capturing the source attempt, and pass that same judge file on restore. The
+ recipe still authors eight updates and interval three; seal step three for five
+ remaining updates. Step six leaves only two and is ineligible. This optional
+ profile changes judge TP from one to two and sets `max_num_seqs = 16`; DP stays
+-one. The judge uses two of its four reserved devices. Model dtype remains BF16
++one. In the separated three-host layout, the judge uses two of its four reserved
++devices; in `deployment-single-node.toml`, it uses both `num_rm_gpus = 2` slots.
++Model dtype remains BF16
+ with the native enabled FP32 head/router paths. Batching and parallelism may
+ change timing and outputs; CPU preparation does not qualify GPU fit or parity.
+ 
+@@ -109,7 +135,8 @@ live coordinator supervisor's PID, start time and scheduler step before sending
+ SIGTERM to that supervisor. Other tasks detect its failure and clean their owned
+ trees. Later in-flight work may already have begun; select the explicit retained
+ interval after cleanup. Interrupting the scheduler launcher itself bypasses this
+-native protocol.
++native protocol. Single-node runs have one supervisor and no peer tasks; send
++SIGTERM to that sole supervisor.
+ 
+ Once the shared launch roster exists, failed workers retain their signal handlers
+ while cleanup finishes. The coordinator waits for validated lifecycle receipts
+@@ -124,7 +151,9 @@ For task i with n commands, the local code budget is C_i = 27n seconds. After
+ local cleanup the coordinator waits B = max(180, max(C_i) + 60) seconds; each peer
+ waits B + C_coordinator + 60. The three-host services recipe has C_coordinator =
+ 81, B = 180 and peer wait 321 seconds. Including a 30-second failure-detection
+-allowance gives a nominal 432-second envelope. Admit scheduler headroom from
++allowance gives a nominal 432-second envelope. A single-node supervisor follows
++its own command count (`C = 27n`) and coordinator finalization budget, with no
++peer wait. Admit scheduler headroom from
+ measured cleanup and storage behavior; these code budgets cannot bound blocked
+ kernel or filesystem operations. Retain scheduler kill-on-bad-exit as a backstop.
+ 
+diff --git a/docs/component-preparation.md b/docs/component-preparation.md
+index 81c08e0d3c8df2a7e7fc9e9bbbaf8f171c61bb5b..b6953eae23d0e8113c04911cef5a608fabd8f954 100644
+--- a/docs/component-preparation.md
++++ b/docs/component-preparation.md
+@@ -43,3 +43,35 @@ Positive resume steps require that existing-run path and are refused here.
+ 
+ No combined `RLConfig` is constructed, since it can rewrite explicit NCCL
+ settings. `handoff.json` is written last; a directory without it is incomplete.
++
++## Run all components on one node
++
++Pass the same component configs plus `--inference`, `--deployment` (and `--judge`
++when used) with native single-node counts:
++
++```toml
++type = "single_node"
++gpus_per_node = 8
++num_train_gpus = 4
++num_infer_gpus = 2
++num_rm_gpus = 2
++```
++
++This reserves eight devices and assigns slots 0–3 to four trainer ranks, 4 and 5
++to two independent TP1/DP1 policy servers, and 6–7 to the owned judge. The
++orchestrator uses no GPU. Slots index the scheduler's assigned device list;
++they are not physical GPU ordinals. Omit `num_rm_gpus` when no judge is supplied.
++When present, it must equal the judge's TP×DP. Unused trailing slots remain idle.
++
++The preparer retains the explicit device map in `handoff.json`. Policy endpoints
++and the judge endpoint must use loopback. Replica `i` (0-indexed) uses `base + i`
++for its HTTP and DP-RPC ports from the inference config; resolved values appear in each
++`inference-N.toml`. Every policy has its own replica file, including a single
++policy. The policy, judge and NCCL ports must be distinct; the launcher also
++checks the trainer rendezvous port. NCCL still uses an explicit address for the
++assigned host.
++
++Run one ordinary prepared worker on the allocated node. Its supervisor owns
++all component processes, their disjoint device selections and one complete task
++lifecycle. This changes placement only; it does not change model, data, trainer
++world size, receiver count or judge settings to make a recipe fit.
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py b/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
+index 287f6a6ef9b4c3e98ca7301ba9ba303cad26ff3d..4455bc73119a0a598369db11a7f55190abbc84fd 100644
+--- a/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
++++ b/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
+@@ -22,10 +22,12 @@ from prime_rl.configs.orchestrator import OrchestratorConfig
+ from prime_rl.configs.trainer import TrainerConfig
+ from prime_rl.utils.component_services import (
+     ComponentDeploymentConfig,
++    deployment_class,
+     endpoint,
+     judge_references,
+     kinds,
+     replica_configs,
++    reserved_ports,
+ )
+ from prime_rl.utils.config import to_toml_dict
+ from prime_rl.utils.prepare_components import _bytes, _sha, _unique_object, bind, resolve
+@@ -180,23 +182,38 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+     )
+     documents = copy.deepcopy(documents)
+     deployment = documents["deployment"]
+-    _need(DEPLOYMENT_FIELDS <= deployment.keys(), "Author every supported deployment field explicitly")
++    classes["deployment"] = deployment_class(deployment)
++    colocated = deployment["type"] == "single_node"
++    fields = {"type", "gpus_per_node", "num_train_gpus", "num_infer_gpus"} if colocated else DEPLOYMENT_FIELDS
++    if colocated and "judge" in documents:
++        fields.add("num_rm_gpus")
++    _need(fields <= deployment.keys(), "Author every supported deployment field explicitly")
+     _need(
+         deployment.keys()
+-        <= DEPLOYMENT_FIELDS | {"nodes_per_fsdp_group", "policy_replicas_per_node", "observation_timeout_seconds"},
++        <= fields
++        | (
++            {"observation_timeout_seconds"}
++            if colocated
++            else {"nodes_per_fsdp_group", "policy_replicas_per_node", "observation_timeout_seconds"}
++        ),
+         "Unsupported deployment field outside the separated-component subset",
+     )
+-    for field in ("num_train_nodes", "gpus_per_node", "num_infer_nodes", "num_infer_replicas"):
++    counts = (
++        (fields - {"type"})
++        if colocated
++        else {"num_train_nodes", "gpus_per_node", "num_infer_nodes", "num_infer_replicas"}
++    )
++    for field in counts:
+         _need(
+             type(deployment[field]) is int and deployment[field] > 0, f"deployment.{field} must be a positive integer"
+         )
+-    _need(deployment["orchestrator_on_inference"] is True, "Place the orchestrator on the policy node")
++    _need(colocated or deployment["orchestrator_on_inference"] is True, "Place the orchestrator on the policy node")
+     _need(
+         deployment.get("nodes_per_fsdp_group") in (None, "None"),
+         "Author trainer parallelism; FSDP auto-setup is unsupported",
+     )
+     _need(
+-        deployment["num_infer_nodes"] == 1,
++        colocated or deployment["num_infer_nodes"] == 1,
+         "Each TP1/DP1 policy replica occupies one host",
+     )
+     _need(documents["inference"].get("slurm") in (None, "None"), "Inference must not submit Slurm work")
+@@ -246,7 +263,8 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+         "Policy and orchestrator request-drain timeouts must agree",
+     )
+     client = orch.model.client
+-    replicas = deploy.num_infer_replicas
++    trainer_nodes = 1 if colocated else deploy.num_train_nodes
++    replicas = deploy.num_infer_gpus if colocated else deploy.num_infer_replicas
+     if train.weight_broadcast.type == "nccl":
+         _need(
+             train.max_steps is not None and train.max_steps >= 3,
+@@ -271,7 +289,7 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+         client.request_drain_replicas == replicas,
+         "Author matching client.request_drain_replicas and deployment.num_infer_replicas",
+     )
+-    per_node = deploy.policy_replicas_per_node
++    per_node = replicas if colocated else deploy.policy_replicas_per_node
+     _need(
+         type(deployment.get("policy_replicas_per_node", 1)) is int and per_node <= deploy.gpus_per_node,
+         "policy_replicas_per_node must fit the assigned GPUs",
+@@ -279,14 +297,14 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+     _need(len(client.base_url) == replicas, "Author one endpoint for every policy replica")
+     policies = []
+     for index, url in enumerate(client.base_url):
+-        gpu = index % per_node
+-        port = infer.server.port + gpu
++        gpu = deploy.num_train_gpus + index if colocated else index % per_node
++        port = infer.server.port + (index if colocated else gpu)
+         _need(port <= 65535, "Policy replica port exceeds 65535")
+-        endpoint(url, port, loopback=replicas == 1)
++        endpoint(url, port, loopback=colocated or replicas == 1)
+         policies.append(
+             {
+-                "name": "inference" if replicas == 1 else f"inference-{index}",
+-                "task": deploy.num_train_nodes + index // per_node,
++                "name": "inference" if replicas == 1 and not colocated else f"inference-{index}",
++                "task": 0 if colocated else trainer_nodes + index // per_node,
+                 "gpu": gpu,
+                 "endpoint": url,
+                 "port": port,
+@@ -298,10 +316,10 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+         or infer.server.host in (None, "0.0.0.0", "::"),
+         "Remote policy replicas require a wildcard inference listen host",
+     )
+-    for task in range(deploy.num_train_nodes, deploy.num_train_nodes + policy_nodes):
++    for task in sorted({p["task"] for p in policies}):
+         hosts = {urlsplit(p["endpoint"]).hostname for p in policies if p["task"] == task}
+         _need(len(hosts) == 1, "Replicas on one task must use the same explicit host")
+-        if task != deploy.num_train_nodes:
++        if not colocated and task != trainer_nodes:
+             _need(
+                 not any(_loopback(host) for host in hosts), "Remote policy endpoints must use assigned host addresses"
+             )
+@@ -321,7 +339,7 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+         train.model.cp == train.model.ep == train.model.dp_replicate == 1,
+         "Component execution currently requires CP1/EP1 and one FSDP shard group",
+     )
+-    world_size = deploy.num_train_nodes * deploy.gpus_per_node
++    world_size = deploy.num_train_gpus if colocated else trainer_nodes * deploy.gpus_per_node
+     _need(orch.num_train_workers == world_size, "orchestrator.num_train_workers must equal the trainer world size")
+     _need(
+         type(train.max_steps) is int and train.max_steps > 0 and orch.max_steps == train.max_steps,
+@@ -389,7 +407,14 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+             "Judge must be one local frozen async inference service without policy controls",
+         )
+         _need(judge.parallel.tp * judge.parallel.dp <= deploy.gpus_per_node, "Judge parallelism exceeds assigned GPUs")
+-        _need(judge.server.host in (None, "0.0.0.0", "::"), "Judge must listen on its assigned host")
++        _need(
++            judge.server.host in (None, "0.0.0.0", "::") or (colocated and _loopback(judge.server.host)),
++            "Judge must listen on its assigned host",
++        )
++        if colocated:
++            _need(
++                deploy.num_rm_gpus == judge.parallel.tp * judge.parallel.dp, "num_rm_gpus must equal judge TP times DP"
++            )
+         _need(
+             judge.vllm_extra.get("load_format") != "dummy" and not judge.vllm_extra,
+             "Judge vllm_extra overrides are unsupported; use native fields",
+@@ -404,13 +429,17 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+         args = [env.args for env in orch.train.env if env.id == "rubric-judge-env"]
+         _need(bool(args), "Managed judge needs a rubric-judge-env consumer")
+         judge_url = args[0].get("rm_server_url")
+-        endpoint(judge_url, judge.server.port, path="")
++        endpoint(judge_url, judge.server.port, loopback=colocated, path="")
+         _need(
+-            urlsplit(judge_url).hostname not in policy_hosts.values(), "Judge and policy tasks must use different hosts"
++            colocated or urlsplit(judge_url).hostname not in policy_hosts.values(),
++            "Judge and policy tasks must use different hosts",
++        )
++        _need(
++            colocated or not _loopback(urlsplit(judge_url).hostname),
++            "Judge endpoint must address the assigned judge host",
+         )
+-        _need(not _loopback(urlsplit(judge_url).hostname), "Judge endpoint must address the assigned judge host")
+         judge_plan = {
+-            "task": deploy.num_train_nodes + policy_nodes,
++            "task": 0 if colocated else trainer_nodes + policy_nodes,
+             "endpoint": judge_url,
+             "model": judge_model,
+             "gpus": judge.parallel.tp * judge.parallel.dp,
+@@ -426,9 +455,9 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+             f"Native effective config changed on TOML reload: {name}",
+         )
+     plan = {
+-        "trainer_nodes": deploy.num_train_nodes,
++        "trainer_nodes": trainer_nodes,
+         "gpus_per_node": deploy.gpus_per_node,
+-        "nodes": deploy.num_train_nodes + policy_nodes + int(judge_plan is not None),
++        "nodes": 1 if colocated else trainer_nodes + policy_nodes + int(judge_plan is not None),
+         "trainer_world_size": world_size,
+         "max_steps": train.max_steps,
+         "parent_directory": str(parent),
+@@ -439,23 +468,40 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path, *, recovery=None) ->
+                 "role": "trainer",
+                 "trainer_ranks": list(range(index * deploy.gpus_per_node, (index + 1) * deploy.gpus_per_node)),
+             }
+-            for index in range(deploy.num_train_nodes)
++            for index in range(trainer_nodes)
+         ]
+-        + [{"task": deploy.num_train_nodes, "role": "policy_orchestrator", "trainer_ranks": []}],
++        + [{"task": trainer_nodes, "role": "policy_orchestrator", "trainer_ranks": []}],
+     }
+     if train.weight_broadcast.type == "nccl":
+         plan["nccl"] = train.weight_broadcast.model_dump()
+     if "observation_timeout_seconds" in deployment:
+         plan["observation_timeout_seconds"] = deploy.observation_timeout_seconds
+-    if replicas > 1:
++    if replicas > 1 or colocated:
+         plan["policies"] = policies
+         plan["tasks"] += [
+             {"task": task, "role": "policy", "trainer_ranks": []}
+-            for task in range(deploy.num_train_nodes + 1, deploy.num_train_nodes + policy_nodes)
++            for task in range(trainer_nodes + 1, trainer_nodes + policy_nodes)
+         ]
+     if judge_plan is not None:
+         plan["judge"] = judge_plan
+         plan["tasks"].append({"task": judge_plan["task"], "role": "judge", "trainer_ranks": []})
++    if colocated:
++        slots = {
++            "trainer": list(range(world_size)),
++            **{row["name"]: [row["gpu"]] for row in policies},
++            "orchestrator": [],
++        }
++        if judge_plan is not None:
++            first = world_size + replicas
++            slots["judge"] = list(range(first, first + judge_plan["gpus"]))
++        plan.update(
++            layout="single_node",
++            coordinator_task=0,
++            tasks=[
++                {"task": 0, "role": "colocated", "trainer_ranks": list(range(world_size)), "component_devices": slots}
++            ],
++        )
++        reserved_ports(plan, configs)
+     if recovery is not None:
+         from prime_rl.utils.recovery_plan import validate_recovery
+ 
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/component_services.py b/packages/prime-rl-configs/src/prime_rl/utils/component_services.py
+index 1e4967c83868e83c1888c5ea30b8eb00864d2f13..9c1f8fa43a765359cf2e1e545329b491d0f4e488 100644
+--- a/packages/prime-rl-configs/src/prime_rl/utils/component_services.py
++++ b/packages/prime-rl-configs/src/prime_rl/utils/component_services.py
+@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
+ 
+ from pydantic import Field
+ 
+-from prime_rl.configs.rl import MultiNodeDeploymentConfig
++from prime_rl.configs.rl import MultiNodeDeploymentConfig, SingleNodeDeploymentConfig
+ 
+ 
+ class ComponentDeploymentConfig(MultiNodeDeploymentConfig):
+@@ -19,6 +19,99 @@ class ComponentDeploymentConfig(MultiNodeDeploymentConfig):
+         return (self.num_infer_replicas + self.policy_replicas_per_node - 1) // self.policy_replicas_per_node
+ 
+ 
++class SingleNodeComponentDeploymentConfig(SingleNodeDeploymentConfig):
++    gpus_per_node: int = Field(8, gt=0, strict=True)
++    num_train_gpus: int = Field(1, gt=0, strict=True)
++    num_infer_gpus: int = Field(1, gt=0, strict=True)
++    num_rm_gpus: int | None = Field(None, gt=0, strict=True)
++
++    observation_timeout_seconds: float = Field(30.0, gt=0, allow_inf_nan=False)
++    """Site budget for final post-stop journal verification."""
++
++
++def deployment_class(document):
++    from prime_rl.utils.component_plan import _need
++
++    classes = {"multi_node": ComponentDeploymentConfig, "single_node": SingleNodeComponentDeploymentConfig}
++    _need(document.get("type") in classes, "Author component deployment.type as single_node or multi_node")
++    return classes[document["type"]]
++
++
++def single_node(plan):
++    from prime_rl.utils.component_plan import _need
++
++    if "layout" in plan:
++        _need(plan["layout"] == "single_node", "Unknown native component layout")
++        return True
++    _need(
++        "coordinator_task" not in plan and all("component_devices" not in row for row in plan.get("tasks", [])),
++        "Single-node component fields require an explicit single_node layout",
++    )
++    return False
++
++
++def coordinator_task(plan):
++    return plan["coordinator_task"] if single_node(plan) else plan["trainer_nodes"]
++
++
++def trainer_tasks(plan):
++    return [row["task"] for row in plan["tasks"] if row["trainer_ranks"]]
++
++
++def service_tasks(plan):
++    tasks = {row["task"] for row in policy_services(plan)}
++    if "judge" in plan:
++        tasks.add(plan["judge"]["task"])
++    return sorted(tasks)
++
++
++def trainer_rank_tasks(plan):
++    from prime_rl.utils.component_plan import _need
++
++    pairs = [(rank, row["task"]) for row in plan["tasks"] for rank in row["trainer_ranks"]]
++    _need([rank for rank, _ in pairs] == list(range(plan["trainer_world_size"])), "Trainer rank roster differs")
++    return dict(pairs)
++
++
++def recovery_topology(plan):
++    if not single_node(plan):
++        return None
++    return {
++        "layout": plan["layout"],
++        "coordinator_task": coordinator_task(plan),
++        "nodes": plan["nodes"],
++        "trainer_nodes": plan["trainer_nodes"],
++        "gpus_per_node": plan["gpus_per_node"],
++        "trainer_world_size": plan["trainer_world_size"],
++        "tasks": plan["tasks"],
++        "policies": [{key: row[key] for key in ("name", "task", "gpu")} for row in policy_services(plan)],
++        "judge": {key: plan["judge"][key] for key in ("task", "gpus")} if "judge" in plan else None,
++    }
++
++
++def reserved_ports(plan, configs):
++    """Explicit single-host listeners, including conservatively reserved DP RPC ports."""
++    from prime_rl.utils.component_plan import _need
++
++    if not single_node(plan):
++        return {}
++    ports = {}
++    base = configs["inference"].data_parallel_rpc_port
++    for index, policy in enumerate(policy_services(plan)):
++        ports[policy["name"] + ".http"] = policy["port"]
++        ports[policy["name"] + ".rpc"] = base + index
++    if "judge" in plan:
++        ports.update({"judge.http": configs["judge"].server.port, "judge.rpc": configs["judge"].data_parallel_rpc_port})
++    if "nccl" in plan:
++        ports["weight_broadcast"] = plan["nccl"]["port"]
++    _need(
++        all(type(port) is int and 1024 <= port <= 65535 for port in ports.values()),
++        "Component ports must be in 1024..65535",
++    )
++    _need(len(set(ports.values())) == len(ports), f"Single-node component ports overlap: {ports}")
++    return ports
++
++
+ def kinds(files, base):
+     from prime_rl.configs.inference import InferenceConfig
+ 
+@@ -51,6 +144,13 @@ def endpoint(value, port, *, loopback=False, path="/v1"):
+ 
+ 
+ def policy_services(plan):
++    if single_node(plan):
++        from prime_rl.utils.component_plan import _need
++
++        _need(
++            isinstance(plan.get("policies"), list) and bool(plan["policies"]), "Single-node policy roster is required"
++        )
++        return plan["policies"]
+     return plan.get(
+         "policies",
+         [
+@@ -66,6 +166,16 @@ def policy_services(plan):
+ 
+ 
+ def selected_devices(plan, task, assigned):
++    if single_node(plan):
++        from prime_rl.utils.component_plan import _need
++
++        slots = plan["tasks"][task]["component_devices"]
++        used = [index for indices in slots.values() for index in indices]
++        _need(
++            all(type(index) is int and 0 <= index < len(assigned) for index in used) and len(set(used)) == len(used),
++            "Component GPU slots must be disjoint and within the assigned device list",
++        )
++        return {name: [assigned[index] for index in indices] for name, indices in slots.items()}
+     if task < plan["trainer_nodes"]:
+         return {"trainer": assigned}
+     selected = {p["name"]: [assigned[p["gpu"]]] for p in policy_services(plan) if p["task"] == task}
+@@ -96,6 +206,9 @@ def replica_configs(submitted, plan):
+         name = policy["name"]
+         document = copy.deepcopy(submitted["inference"])
+         document.setdefault("server", {})["port"] = policy["port"]
++        if single_node(plan):
++            base = InferenceConfig.model_validate(copy.deepcopy(submitted["inference"])).data_parallel_rpc_port
++            document["data_parallel_rpc_port"] = base + int(name.removeprefix("inference-"))
+         document["output_dir"] = str(Path(document["output_dir"]).parent / name)
+         config = InferenceConfig.model_validate(copy.deepcopy(document))
+         effective = to_toml_dict(config)
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/recovery_plan.py b/packages/prime-rl-configs/src/prime_rl/utils/recovery_plan.py
+index 5bd671603564ae8e4df075427243c8796b23c054..5540c6118412f42dcc0905a3f46c920a2b2a2548 100644
+--- a/packages/prime-rl-configs/src/prime_rl/utils/recovery_plan.py
++++ b/packages/prime-rl-configs/src/prime_rl/utils/recovery_plan.py
+@@ -5,6 +5,8 @@ import hashlib
+ import json
+ from pathlib import Path
+ 
++from prime_rl.utils.component_services import recovery_topology, trainer_rank_tasks
++
+ 
+ def need(condition, message):
+     if not condition:
+@@ -123,7 +125,7 @@ def validate_document(record):
+         return
+     need(
+         isinstance(restore, dict)
+-        and set(restore) - {"judge_parent"}
++        and set(restore) - {"judge_parent", "topology"}
+         == {
+             "schema_version",
+             "step",
+@@ -144,6 +146,13 @@ def validate_document(record):
+         "Invalid sealed recovery manifest",
+     )
+     need(restore["inputs"] == record["inputs"], "Recovery sealed input identity differs")
++    colocated = restore["science"]["deployment"]["type"] == "single_node"
++    need(("topology" in restore) == colocated, "Single-node recovery requires its explicit topology")
++    if colocated:
++        need(
++            isinstance(restore["topology"], dict) and restore["topology"].get("layout") == "single_node",
++            "Invalid single-node recovery topology",
++        )
+     for role, kind in (("trainer", "directory"), ("orchestrator", "file")):
+         value = restore[role]
+         need(
+@@ -220,7 +229,11 @@ def validate_recovery(record, configs, effective, plan):
+     validate_document(record)
+     train, orch = configs["trainer"], configs["orchestrator"]
+     need(
+-        plan["trainer_world_size"] == plan["trainer_nodes"] * plan["gpus_per_node"]
++        len(trainer_rank_tasks(plan)) == plan["trainer_world_size"]
++        and (
++            recovery_topology(plan) is not None
++            or plan["trainer_world_size"] == plan["trainer_nodes"] * plan["gpus_per_node"]
++        )
+         and train.native_bf16 is not None
+         and "nccl" in plan
+         and train.optim.type == "adamw"
+@@ -261,4 +274,5 @@ def validate_recovery(record, configs, effective, plan):
+             restore["inputs"] == record["inputs"] and restore["science"] == science(effective),
+             "Recovery science or input identity changed outside allowed attempt placement",
+         )
++        need(restore.get("topology") == recovery_topology(plan), "Recovery component topology changed")
+     return {"sha256": digest(record), "resume_step": None if restore is None else restore["step"]}
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index d711beb8fa715a6a41a2811301c6ebdaa4c0d81d..06802d512b91ec699dbdc17c272bafec5078f609 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -443,6 +443,16 @@ Leave it unset for normal training. When enabled, it exports every sequence from
+ 
+ ## Prepared schema-2 services
+ 
++For colocated components, author native `type = "single_node"`, `gpus_per_node`,
++`num_train_gpus` and `num_infer_gpus` in the deployment file. In this component
++subset each inference GPU owns one TP1/DP1 policy replica. Add `num_rm_gpus`
++only with `--judge`, equal to judge TP×DP. Counts must be positive integers and
++fit the reservation. Slots are contiguous: trainer, policy replicas, judge.
++Use loopback policy/judge endpoints, distinct HTTP/DP-RPC/NCCL ports and a
++different trainer rendezvous port. Replica HTTP/DP-RPC ports use base + index.
++The prepared plan records the exact slots; do not reduce ranks or replicas to
++make a recipe fit. See [component preparation](../../docs/component-preparation.md).
++
+ `prepare_components` accepts an optional standalone `--judge` inference config
+ for `rubric-judge-env` custom rewards. A component-specific deployment adds
+ `policy_replicas_per_node`; `num_infer_replicas` remains the total independent
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index 353ffe40f12516206257a8029ec8ffc9ea2da474..dc3d42fa6ccc67f3574dc08cc7f5e8933c69c6e2 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -303,7 +303,9 @@ curl http://localhost:8000/v1/chat/completions \
+ ### Managed schema-2 judge and policy replicas
+ 
+ For the explicit extended component route, `prepare_components --judge judge.toml`
+-adds one dedicated frozen rubric-judge task after the policy tasks. Every
++adds an owned frozen rubric judge. A `single_node` deployment runs all components
++under one supervisor with the prepared disjoint GPU slots; a `multi_node`
++deployment uses a dedicated judge task after the policy tasks. Every
+ `rubric-judge-env` consumer must bind that model and root HTTP URL exactly.
+ `--pin-parent` pins both policy and judge model inventories. The judge uses one
+ API server with authored local TP/DP; set `api_server_count=1` explicitly when
+@@ -319,6 +321,15 @@ Every endpoint is explicit and must match its observed assigned host. A remote
+ policy needs a wildcard listen address. Reuse the normal native worker command
+ once per node; no nested scheduler work is created.
+ 
++For single-node component recovery, select
++`configs/recovery/prelude-services/deployment-single-node.toml` with the existing
++TP2 judge profile. Use loopback policy/judge URLs and the assigned node's explicit
++NCCL address. Start one worker, retain its complete lifecycle, and use the same
++explicit checkpoint seal/restore path. Stop its verified supervisor after every
++selected checkpoint receipt is durable. Capture and restore must retain the same
++source, runtime, ranks, slot map and service roster; do not convert a separated
++source checkpoint into a colocated recovery attempt.
++
+ Per-engine request-drain reload and terminal proofs remain mandatory. A failure
+ in any service stops the attempt; services shut down intentionally only after
+ trainer/orchestrator closure is verified. See
+diff --git a/src/prime_rl/utils/checkpoint_recovery.py b/src/prime_rl/utils/checkpoint_recovery.py
+index 141e8eb87bec0ed5c1f894e11cd8ad29202a1f5f..8feba476f9a7143b483ac2e118d4332c161cd347 100644
+--- a/src/prime_rl/utils/checkpoint_recovery.py
++++ b/src/prime_rl/utils/checkpoint_recovery.py
+@@ -10,6 +10,7 @@ import tomllib
+ from dataclasses import asdict
+ from pathlib import Path
+ 
++from prime_rl.utils.component_services import recovery_topology, trainer_rank_tasks
+ from prime_rl.utils.prepare_components import _unique_object
+ from prime_rl.utils.recovery_plan import (
+     artifact,
+@@ -735,7 +736,7 @@ def _sealed_document(directory, step, *, _seen=()):
+         value = row["payload"]
+         rank = value["rank"]
+         need(
+-            (row["host"], row["pid"]) in trainer_tasks[rank // plan["gpus_per_node"]]
++            (row["host"], row["pid"]) in trainer_tasks[trainer_rank_tasks(plan)[rank]]
+             and value["world_size"] == plan["trainer_world_size"]
+             and value["checkpoint_path"] == trainer["checkpoint_path"]
+             and value["metadata"] == trainer["metadata"]
+@@ -798,6 +799,8 @@ def _sealed_document(directory, step, *, _seen=()):
+         result["restore"]["rng"] = observe_artifact(trainer_path / "rng")
+     if judge_parent is not None:
+         result["restore"]["judge_parent"] = judge_parent
++    if (topology := recovery_topology(plan)) is not None:
++        result["restore"]["topology"] = topology
+     validate_document(result)
+     return result
+ 
+diff --git a/src/prime_rl/utils/run_prepared_components.py b/src/prime_rl/utils/run_prepared_components.py
+index 2edb23bbf9729f9fddf1b86588fd31f174205946..0dd457d20ab4b494f06dd8173b9efa8b95374a30 100644
+--- a/src/prime_rl/utils/run_prepared_components.py
++++ b/src/prime_rl/utils/run_prepared_components.py
+@@ -17,7 +17,19 @@ import uuid
+ from pathlib import Path
+ 
+ from prime_rl.utils.component_plan import KINDS, decode_plan, producer_context
+-from prime_rl.utils.component_services import is_service, kinds, policy_services, selected_devices, service_component
++from prime_rl.utils.component_services import (
++    coordinator_task,
++    deployment_class,
++    is_service,
++    kinds,
++    policy_services,
++    reserved_ports,
++    selected_devices,
++    service_component,
++    service_tasks,
++    single_node,
++    trainer_tasks,
++)
+ from prime_rl.utils.device_visibility import child_gpu_environment, physical_gpu_ids
+ from prime_rl.utils.diagnostic_supervision import OwnedProcesses
+ from prime_rl.utils.prepare_components import _bytes, _unique_object
+@@ -137,7 +149,7 @@ def failed_lifecycle(directory, report, placement):
+ 
+ def finish_failed_components(directory, report, task, launch):
+     """Delay nonzero CLI exit until all cleanup attempts precede the final report."""
+-    coordinator = report["plan"]["trainer_nodes"]
++    coordinator = coordinator_task(report["plan"])
+     coordinator_wait, peer_wait = failed_cleanup_budgets(launch, coordinator)
+     deadline = time.monotonic() + (coordinator_wait if task == coordinator else peer_wait)
+     output = directory / "run-completion.json"
+@@ -273,6 +285,7 @@ def prepare_component_run(directory):
+     names.update(name for name in handoff["files"] if re.fullmatch(r"inference-[0-9]+(?:\.effective)?\.toml", name))
+     need(set(handoff["files"]) <= names, "Unexpected prepared component file")
+     files = {name: (directory / name).read_bytes() for name in handoff["files"]}
++    classes["deployment"] = deployment_class(tomllib.loads(files["deployment.toml"].decode()))
+     plan = decode_plan(handoff, files, directory, expected_producer=producer_context(), require_parent=True)
+     forbidden = sorted(
+         key
+@@ -398,26 +411,24 @@ def input_binding(report):
+ 
+ 
+ def commands(directory, plan, task, python, endpoint, observation_id):
+-    if task < plan["trainer_nodes"]:
+-        return {
+-            "trainer": [
+-                python,
+-                "-m",
+-                "torch.distributed.run",
+-                f"--nnodes={plan['trainer_nodes']}",
+-                f"--nproc-per-node={plan['gpus_per_node']}",
+-                f"--node-rank={task}",
+-                "--rdzv-backend=static",
+-                f"--rdzv-endpoint={endpoint}",
+-                f"--rdzv-id={observation_id}",
+-                "--max-restarts=0",
+-                "-m",
+-                "prime_rl.trainer.rl.train",
+-                "@",
+-                str(directory / "trainer.toml"),
+-            ]
+-        }
+     result = {}
++    if task in trainer_tasks(plan):
++        result["trainer"] = [
++            python,
++            "-m",
++            "torch.distributed.run",
++            f"--nnodes={plan['trainer_nodes']}",
++            f"--nproc-per-node={len(plan['tasks'][task]['trainer_ranks'])}",
++            f"--node-rank={trainer_tasks(plan).index(task)}",
++            "--rdzv-backend=static",
++            f"--rdzv-endpoint={endpoint}",
++            f"--rdzv-id={observation_id}",
++            "--max-restarts=0",
++            "-m",
++            "prime_rl.trainer.rl.train",
++            "@",
++            str(directory / "trainer.toml"),
++        ]
+     for policy in policy_services(plan):
+         if policy["task"] == task:
+             result[policy["name"]] = [
+@@ -427,7 +438,7 @@ def commands(directory, plan, task, python, endpoint, observation_id):
+                 "@",
+                 str(directory / (policy["name"] + ".toml")),
+             ]
+-    if task == plan["trainer_nodes"]:
++    if task == coordinator_task(plan):
+         result["orchestrator"] = [
+             python,
+             "-m",
+@@ -735,7 +746,7 @@ def rank_ownership(preflights, lifecycles, plan, observation_id):
+                 need(component["exit_code"] in (0, -signal.SIGTERM, -signal.SIGKILL), "Policy did not stop on request")
+             else:
+                 need(component["exit_code"] == 0, "Component exit was unsuccessful")
+-        if task < plan["trainer_nodes"]:
++        if task in trainer_tasks(plan):
+             for local_rank, rank in enumerate(plan["tasks"][task]["trainer_ranks"]):
+                 result[rank] = {
+                     "host": preflight["scheduler"]["hostname"],
+@@ -744,7 +755,7 @@ def rank_ownership(preflights, lifecycles, plan, observation_id):
+                     "attribution": {
+                         "task": task,
+                         "local_rank": local_rank,
+-                        "local_world_size": plan["gpus_per_node"],
++                        "local_world_size": len(plan["tasks"][task]["trainer_ranks"]),
+                         "step": step_binding(preflight["scheduler"]),
+                         "observation_id": observation_id,
+                     },
+@@ -758,7 +769,10 @@ def run_components(directory, timeout_seconds):
+     plan = report["plan"]
+     scheduler = scheduler_identity(os.environ, plan, socket.gethostname())
+     task = scheduler["task"]
+-    coordinator = task == plan["trainer_nodes"]
++    coordinator = task == coordinator_task(plan)
++    if single_node(plan):
++        ports = reserved_ports(plan, configs)
++        need(scheduler["rdzv_port"] not in ports.values(), "Trainer rendezvous port overlaps a component port")
+     control = directory / "component-execution"
+     output = directory / "run-completion.json"
+     deadline = time.monotonic() + timeout_seconds
+@@ -1041,7 +1055,7 @@ def run_components(directory, timeout_seconds):
+         services = {}
+         for policy in policy_services(plan):
+             if policy["task"] == task:
+-                validate_service_host(policy["endpoint"], scheduler, local=task == plan["trainer_nodes"])
++                validate_service_host(policy["endpoint"], scheduler, local=coordinator)
+                 start(policy["name"])
+                 while True:
+                     tick()
+@@ -1051,13 +1065,13 @@ def run_components(directory, timeout_seconds):
+                         break
+                     time.sleep(0.1)
+         if "judge" in selected:
+-            validate_service_host(plan["judge"]["endpoint"], scheduler)
++            validate_service_host(plan["judge"]["endpoint"], scheduler, local=single_node(plan))
+             start("judge")
+             while not judge_ready(plan["judge"], local.children["judge"]["owner"]):
+                 tick()
+                 time.sleep(0.1)
+             services["judge"] = {"endpoint": plan["judge"]["endpoint"], "model": plan["judge"]["model"]}
+-        if task >= plan["trainer_nodes"]:
++        if task in service_tasks(plan):
+             write_report(
+                 task_dir / "services-ready.json",
+                 {
+@@ -1070,7 +1084,7 @@ def run_components(directory, timeout_seconds):
+         if coordinator:
+             service_records = {}
+             service_documents = {}
+-            for index in range(plan["trainer_nodes"], plan["nodes"]):
++            for index in service_tasks(plan):
+                 service_record = bound_record(control / "tasks" / str(index) / "services-ready.json")
+                 need(service_record["launch"] == report["launch"], "Services ready for a different launch")
+                 expected_services = {name for name in launch["tasks"][index]["commands"] if is_service(name)}
+@@ -1108,11 +1122,14 @@ def run_components(directory, timeout_seconds):
+                     "launch": report["launch"],
+                 },
+             )
+-            while not local.finished("orchestrator"):
++            if task in trainer_tasks(plan):
++                start("trainer")
++            while not local.finished("orchestrator") or (task in trainer_tasks(plan) and not local.finished("trainer")):
+                 tick()
+                 time.sleep(0.1)
+-            for index in range(plan["trainer_nodes"]):
+-                bound_record(control / "tasks" / str(index) / "lifecycle.json")
++            for index in trainer_tasks(plan):
++                if index != task:
++                    bound_record(control / "tasks" / str(index) / "lifecycle.json")
+             # Durable closure and acknowledgement, not a status response, authorize policy termination.
+             owners = {
+                 (row["frontend"]["host"], row["frontend"]["pid"])
+@@ -1144,7 +1161,7 @@ def run_components(directory, timeout_seconds):
+                 if is_service(name):
+                     local.stop(name, intentional=True)
+             publish_lifecycle(None)
+-        elif task < plan["trainer_nodes"]:
++        elif task in trainer_tasks(plan):
+             ready = bound_record(control / "ready.json")
+             need(ready["launch"] == report["launch"], "Ready barrier has a different launch")
+             start("trainer")
+@@ -1185,7 +1202,7 @@ def run_components(directory, timeout_seconds):
+                     "preflight": preflights[index]["_pin"],
+                     "lifecycle": pin(path / "lifecycle.json"),
+                 }
+-                if index >= plan["trainer_nodes"]:
++                if index in service_tasks(plan):
+                     receipt["services_ready"] = pin(path / "services-ready.json")
+                     need(
+                         read_record(path / "services-ready.json") == service_documents[index],
+diff --git a/tests/unit/checkpoint_recovery_services_cpu.py b/tests/unit/checkpoint_recovery_services_cpu.py
+index 816dfaa94560328af856bc0fe7543fcdcb445e7d..25d1f09080fb800008c5e495e74785601714819b 100644
+--- a/tests/unit/checkpoint_recovery_services_cpu.py
++++ b/tests/unit/checkpoint_recovery_services_cpu.py
+@@ -26,12 +26,28 @@ from prime_rl.orchestrator.types import Progress
+ from prime_rl.utils import checkpoint_recovery as recovery
+ from prime_rl.utils import rl_observation as observation
+ from prime_rl.utils.component_services import policy_services
++from prime_rl.utils.run_prepared_components import commands as production_commands
+ 
+ 
+ def cpu_commands(directory, plan, task, python, endpoint, observation_id):
+     from prime_rl.utils.component_services import selected_devices
+ 
+     script = Path(__file__).resolve()
++    if plan.get("layout") == "single_node":
++        original = production_commands(directory, plan, task, python, endpoint, observation_id)
++        names = selected_devices(plan, task, list(range(plan["gpus_per_node"])))
++        assert set(original) == set(names)
++        result = {}
++        for name, argv in original.items():
++            if name == "trainer":
++                boundary = argv.index("prime_rl.trainer.rl.train") - 1
++                assert argv[boundary] == "-m"
++                assert f"--nproc-per-node={plan['trainer_world_size']}" in argv
++                result[name] = [*argv[:boundary], str(script), str(directory), name]
++            else:
++                assert argv[:2] == [python, "-m"]
++                result[name] = [python, str(script), str(directory), name]
++        return result
+     if task == 0:
+         return {
+             "trainer": [
+diff --git a/tests/unit/test_checkpoint_recovery.py b/tests/unit/test_checkpoint_recovery.py
+index b162a2f9ac92b84900374580ae1c478c5ca24294..e7a72f5db5bf4c2137b9f39c2eee88d2ff0795d9 100644
+--- a/tests/unit/test_checkpoint_recovery.py
++++ b/tests/unit/test_checkpoint_recovery.py
+@@ -5,6 +5,7 @@ import copy
+ import json
+ import multiprocessing
+ import os
++import signal
+ import socket
+ import subprocess
+ import sys
+@@ -359,6 +360,11 @@ def write_json(path, value):
+ def managed_recovery_worker(directory, task):
+     hostname = "cpu-judge" if task == 2 else f"127.0.0.{task + 1}"
+     nodes = json.loads((directory / "handoff.json").read_text())["plan"]["nodes"]
++    rdzv_port = 29531
++    if nodes == 1:
++        with socket.socket() as listener:
++            listener.bind(("127.0.0.1", 0))
++            rdzv_port = listener.getsockname()[1]
+     os.environ.update(
+         SLURM_PROCID=str(task),
+         SLURM_NODEID=str(task),
+@@ -368,7 +374,7 @@ def managed_recovery_worker(directory, task):
+         SLURM_JOB_ID="123",
+         SLURM_STEP_ID="4",
+         SLURMD_NODENAME=hostname,
+-        PRIME_RL_TRAINER_RDZV_PORT="29531",
++        PRIME_RL_TRAINER_RDZV_PORT=str(rdzv_port),
+         OMP_NUM_THREADS="1",
+     )
+     socket.gethostname = lambda: hostname
+@@ -378,7 +384,15 @@ def managed_recovery_worker(directory, task):
+ 
+ @pytest.mark.parametrize("trainer_ranks", [1, 4])
+ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+-    recovery_inputs, tmp_path, monkeypatch, trainer_ranks, judge_tp=1, checkpoint_interval=2, run_attempt_override=None
++    recovery_inputs,
++    tmp_path,
++    monkeypatch,
++    trainer_ranks,
++    judge_tp=1,
++    checkpoint_interval=2,
++    run_attempt_override=None,
++    colocated=False,
++    planned_stop=False,
+ ):
+     docs, declaration = recovery_inputs
+     for role in ("trainer", "orchestrator"):
+@@ -424,6 +438,12 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+         inputs = json.loads(declaration.read_text())
+         inputs["environments"]["judge-think"] = copy.deepcopy(inputs["environments"]["toy"])
+         write_json(declaration, inputs)
++    if colocated:
++        docs["deployment"] = dict(
++            type="single_node", gpus_per_node=8, num_train_gpus=4, num_infer_gpus=2, num_rm_gpus=judge_tp
++        )
++        docs["judge"]["data_parallel_rpc_port"] = 13347
++        docs["orchestrator"]["train"]["env"][-1]["args"]["rm_server_url"] = f"http://127.0.0.1:{judge_port}"
+     paths = write_inputs(docs, tmp_path)
+     directory = tmp_path / "managed"
+     prepare(**paths, output=directory, pin_parent=True, recovery=declaration)
+@@ -437,20 +457,48 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+             {"cpu-trainer": "127.0.0.1", "cpu-judge": "127.0.0.3"}.get(host, host), *args, **kwargs
+         ),
+     )
+-    monkeypatch.setattr(components, "observe_devices", lambda environment, plan: (False, list(range(trainer_ranks))))
++    monkeypatch.setattr(
++        components, "observe_devices", lambda environment, plan: (False, list(range(plan["gpus_per_node"])))
++    )
+     monkeypatch.setattr(components, "commands", cpu_commands)
++    if planned_stop:
++        monkeypatch.setenv("PRIME_CPU_CLEANUP_CASE", "colocated")
+ 
+     def run_attempt(path):
+         if run_attempt_override is not None:
+             return run_attempt_override(path)
+         workers = [
+             multiprocessing.get_context("fork").Process(target=managed_recovery_worker, args=(path, task))
+-            for task in range(3 if trainer_ranks == 4 else 2)
++            for task in range(json.loads((path / "handoff.json").read_text())["plan"]["nodes"])
+         ]
+         try:
+             for worker in workers:
+                 worker.start()
+             deadline = time.monotonic() + 85
++            if planned_stop and path == directory:
++                while True:
++                    assert time.monotonic() < deadline, "Checkpoint commitments did not arrive before planned stop"
++                    if (path / "observations").is_dir():
++                        rows = observation.read_journals(path / "observations", allow_incomplete=True)
++                        committed = [
++                            row
++                            for row in rows
++                            if row["event"].endswith("_recovery_checkpoint_saved")
++                            and row["payload"]["step"] == checkpoint_interval
++                        ]
++                        if len(committed) == trainer_ranks + 1:
++                            break
++                    time.sleep(0.02)
++                owner = json.loads((path / "component-execution/coordinator-owner.json").read_text())
++                assert len(workers) == 1 and owner["pid"] == workers[0].pid
++                os.kill(workers[0].pid, signal.SIGTERM)
++                while not (path / "component-execution/tasks/0/failure.json").exists():
++                    assert time.monotonic() < deadline and workers[0].is_alive()
++                    time.sleep(0.02)
++                for _ in range(3):
++                    assert workers[0].is_alive()
++                    os.kill(workers[0].pid, signal.SIGTERM)
++                    time.sleep(0.02)
+             for worker in workers:
+                 worker.join(max(0, deadline - time.monotonic()))
+                 assert not worker.is_alive() and worker.exitcode == 0
+@@ -463,6 +511,8 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+     run_attempt(directory)
+     report = json.loads((directory / "run-completion.json").read_text())
+     assert report["status"] == "failed" and report["launch"] and report["bootstrap"]
++    if planned_stop:
++        assert "Worker received signal [15]" in report["failure"]
+     if trainer_ranks == 4:
+         assert report["plan"]["judge"]["gpus"] == judge_tp
+         effective_judge = tomllib.loads((directory / "judge.effective.toml").read_text())
+@@ -479,6 +529,18 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+     if trainer_ranks == 1:
+         return
+     retained = sealed["restore"]
++    if colocated:
++        assert retained["topology"]["layout"] == "single_node"
++        assert retained["topology"]["trainer_world_size"] == 4 and retained["topology"]["gpus_per_node"] == 8
++        assert set(lifecycle["components"]) == {"trainer", "orchestrator", "inference-0", "inference-1", "judge"}
++        changed = copy.deepcopy(sealed)
++        changed["restore"]["topology"]["tasks"][0]["component_devices"]["judge"] = [0, 1]
++        with pytest.raises(ValueError, match="topology"):
++            resolve_plan(docs, tmp_path / "wrong-topology/run", recovery=changed)
++        missing = copy.deepcopy(sealed)
++        missing["restore"].pop("topology")
++        with pytest.raises(ValueError, match="topology"):
++            recovery.validate_document(missing)
+     ranks = recovery.trainer_receipts(retained)
+     assert [row["payload"]["rank"] for row in ranks] == list(range(4))
+     assert len({row["payload"]["rng_state_sha256"] for row in ranks}) == 4
+@@ -491,7 +553,8 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+     assert retained["judge_parent"]["inventory"]["directory"] == str(judge)
+     placed = copy.deepcopy(docs)
+     placed["judge"]["server"]["port"] += 1
+-    placed["orchestrator"]["train"]["env"][-1]["args"]["rm_server_url"] = f"http://new-judge:{judge_port + 1}"
++    judge_host = "127.0.0.1" if colocated else "new-judge"
++    placed["orchestrator"]["train"]["env"][-1]["args"]["rm_server_url"] = f"http://{judge_host}:{judge_port + 1}"
+     assert (
+         resolve_plan(placed, tmp_path / "relocated/run", recovery=sealed)[2]["recovery"]["resume_step"]
+         == checkpoint_interval
+@@ -581,6 +644,23 @@ def test_real_four_rank_recovery_with_pinned_tp2_judge_and_step_three(recovery_i
+     )
+ 
+ 
++@pytest.mark.parametrize("planned_stop", [False, True])
++def test_real_single_node_four_rank_recovery_with_two_policies_and_tp2_judge(
++    recovery_inputs, tmp_path, monkeypatch, planned_stop
++):
++    """One actual CPU supervisor; real sharded trainer state and synthetic services."""
++    test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
++        recovery_inputs,
++        tmp_path,
++        monkeypatch,
++        trainer_ranks=4,
++        judge_tp=2,
++        checkpoint_interval=3,
++        colocated=True,
++        planned_stop=planned_stop,
++    )
++
++
+ def stopped_attempt(docs, declaration, tmp_path, monkeypatch):
+     paths = write_inputs(docs, tmp_path)
+     directory = tmp_path / "prepared"
+diff --git a/tests/unit/test_component_plan.py b/tests/unit/test_component_plan.py
+index 3f4a677472185cf766f3f8764da2e6d43b55be26..d6d1141527069aa3dfd93600e8934a67ee7b889e 100644
+--- a/tests/unit/test_component_plan.py
++++ b/tests/unit/test_component_plan.py
+@@ -195,17 +195,18 @@ def test_prepared_nccl_requires_explicit_matched_transport_and_native_profile(na
+ 
+ 
+ @pytest.mark.parametrize(
+-    "example_name,trainer_ranks,judge_file",
++    "example_name,trainer_ranks,judge_file,colocated",
+     [
+-        ("nccl-policy-test", 1, None),
+-        ("nccl-services-test", 4, "judge.toml"),
+-        ("nccl-services-test", 4, "judge-max16.toml"),
+-        ("recovery/prelude-services", 4, "judge.toml"),
+-        ("recovery/prelude-services", 4, "judge-tp2-max16.toml"),
+-        ("nccl-services-test", 4, "judge-tp2-max16.toml"),
++        ("nccl-policy-test", 1, None, False),
++        ("nccl-services-test", 4, "judge.toml", False),
++        ("nccl-services-test", 4, "judge-max16.toml", False),
++        ("recovery/prelude-services", 4, "judge.toml", False),
++        ("recovery/prelude-services", 4, "judge-tp2-max16.toml", False),
++        ("nccl-services-test", 4, "judge-tp2-max16.toml", False),
++        ("recovery/prelude-services", 4, "judge-tp2-max16.toml", True),
+     ],
+ )
+-def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trainer_ranks, judge_file):
++def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trainer_ranks, judge_file, colocated):
+     recovery = example_name.startswith("recovery/")
+     example = Path(__file__).parents[2] / ("configs" if recovery else "configs/prelude/run3-services") / example_name
+     bindings = json.loads((example / "bindings.example.json").read_text())
+@@ -220,6 +221,12 @@ def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trai
+             ROLLOUT_URL_01="http://policy:8000/v1",
+             ROLLOUT_URL_02="http://policy:8001/v1",
+         )
++    if colocated:
++        bindings.update(
++            JUDGE_URL="http://127.0.0.1:8100",
++            ROLLOUT_URL_01="http://127.0.0.1:8000/v1",
++            ROLLOUT_URL_02="http://127.0.0.1:8001/v1",
++        )
+     recovery_args = {}
+     if recovery:
+         if "EXCLUDE_TASKS_PATH" in bindings:
+@@ -244,7 +251,8 @@ def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trai
+     paths.write_text(json.dumps(bindings))
+     output = tmp_path / "prepared"
+     report = prepare(
+-        **{name: example / (name + ".toml") for name in ("trainer", "orchestrator", "inference", "deployment")},
++        **{name: example / (name + ".toml") for name in ("trainer", "orchestrator", "inference")},
++        deployment=example / ("deployment-single-node.toml" if colocated else "deployment.toml"),
+         bindings=paths,
+         output=output,
+         **({"judge": example / judge_file} if judge_file else {}),
+@@ -253,18 +261,19 @@ def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trai
+     plan = report["plan"]
+     assert plan["nccl"]["inference_world_size"] == 2
+     assert plan["max_steps"] == (8 if recovery else 5) and ("judge" in plan) == (trainer_ranks == 4)
+-    assert plan["trainer_world_size"] == plan["gpus_per_node"] == trainer_ranks
+-    assert plan["nodes"] == 3
++    assert plan["trainer_world_size"] == trainer_ranks
++    assert plan["gpus_per_node"] == (8 if colocated else trainer_ranks)
++    assert plan["nodes"] == (1 if colocated else 3)
+     assert len(plan["policies"]) == 2
+     files = {name: (output / name).read_bytes() for name in report["files"]}
+     assert decode_plan(report, files, output, expected_producer=producer_context()) == plan
+     if trainer_ranks == 4:
+         assert plan["tasks"][0]["trainer_ranks"] == [0, 1, 2, 3]
+-        assert [policy["task"] for policy in plan["policies"]] == [1, 1]
+-        assert [policy["gpu"] for policy in plan["policies"]] == [0, 1]
++        assert [policy["task"] for policy in plan["policies"]] == ([0, 0] if colocated else [1, 1])
++        assert [policy["gpu"] for policy in plan["policies"]] == ([4, 5] if colocated else [0, 1])
+         assert [policy["port"] for policy in plan["policies"]] == [8000, 8001]
+         judge_tp = 2 if judge_file == "judge-tp2-max16.toml" else 1
+-        assert plan["judge"]["task"] == 2 and plan["judge"]["gpus"] == judge_tp
++        assert plan["judge"]["task"] == (0 if colocated else 2) and plan["judge"]["gpus"] == judge_tp
+         effective = tomllib.loads(files["trainer.effective.toml"].decode())
+         assert effective["model"]["optimization_dtype"] == effective["model"]["reduce_dtype"] == "float32"
+         assert effective["model"]["optim_cpu_offload"] is False
+@@ -843,6 +852,166 @@ def test_cli_schema2_and_complete_string_bindings(documents, tmp_path, monkeypat
+     assert effective["model"]["name"] == "/models/a 'quote' $(literal)"
+ 
+ 
++def single_node_documents(documents, *, replicas=2, judge=False):
++    documents = copy.deepcopy(documents)
++    documents["deployment"] = dict(type="single_node", gpus_per_node=8, num_train_gpus=4, num_infer_gpus=replicas)
++    documents["orchestrator"]["num_train_workers"] = 4
++    documents["orchestrator"]["model"]["client"].update(
++        base_url=[f"http://127.0.0.1:{8000 + index}/v1" for index in range(replicas)],
++        request_drain_replicas=replicas,
++    )
++    documents["inference"]["server"] = {"port": 8000, "host": "127.0.0.1"}
++    documents["inference"]["data_parallel_rpc_port"] = 13361
++    if documents["trainer"].get("native_bf16") is not None:
++        for name in ("trainer", "orchestrator"):
++            documents[name]["weight_broadcast"] = {
++                "type": "nccl",
++                "host": "cpu-trainer",
++                "port": 29501,
++                "inference_world_size": replicas,
++                "quantize_in_weight_transfer": False,
++            }
++        documents["inference"]["weight_broadcast"] = {"type": "nccl"}
++    for name in ("trainer", "orchestrator"):
++        if documents[name]["weight_broadcast"]["type"] == "nccl":
++            documents[name]["weight_broadcast"]["inference_world_size"] = replicas
++    if judge:
++        documents["deployment"]["num_rm_gpus"] = 2
++        documents["judge"] = {
++            "model": {"name": "/models/judge", "max_model_len": 128, "dtype": "bfloat16"},
++            "parallel": {"tp": 2, "dp": 1},
++            "server": {"host": "127.0.0.1", "port": 8100},
++            "data_parallel_rpc_port": 13371,
++        }
++        documents["orchestrator"]["train"]["env"].append(
++            {
++                "id": "rubric-judge-env",
++                "name": "judge-think",
++                "args": {
++                    "custom_rm": True,
++                    "judge_model_path": "/models/judge",
++                    "rm_server_url": "http://127.0.0.1:8100",
++                },
++            }
++        )
++    return documents
++
++
++@pytest.mark.parametrize("replicas,judge", [(1, False), (2, False), (1, True), (2, True)])
++def test_single_node_components_prepare_explicit_slots_and_preserve_science(
++    native_documents, tmp_path, replicas, judge
++):
++    from prime_rl.utils.component_services import selected_devices
++    from prime_rl.utils.device_visibility import child_gpu_environment
++    from prime_rl.utils.run_prepared_components import commands
++
++    docs = single_node_documents(native_documents, replicas=replicas, judge=judge)
++    if replicas == 1:
++        docs["inference"].pop("data_parallel_rpc_port")
++    output, handoff, files = prepare_documents(docs, tmp_path)
++    plan = decode_plan(handoff, files, output, expected_producer=producer_context())
++    assert plan["layout"] == "single_node" and plan["nodes"] == 1 and plan["coordinator_task"] == 0
++    assert plan["trainer_world_size"] == 4 and plan["gpus_per_node"] == 8
++    assert plan["tasks"][0]["role"] == "colocated" and plan["tasks"][0]["trainer_ranks"] == list(range(4))
++    actual = selected_devices(plan, 0, list(range(10, 18)))
++    expected = {"trainer": [10, 11, 12, 13], "orchestrator": []}
++    expected.update({f"inference-{index}": [14 + index] for index in range(replicas)})
++    if judge:
++        expected["judge"] = [14 + replicas, 15 + replicas]
++    assert actual == expected
++    assert child_gpu_environment(actual["trainer"], rocm=True) == {
++        "ROCR_VISIBLE_DEVICES": "10,11,12,13",
++        "HIP_VISIBLE_DEVICES": "0,1,2,3",
++        "CUDA_VISIBLE_DEVICES": "0,1,2,3",
++        "GPU_DEVICE_ORDINAL": "0,1,2,3",
++    }
++    argv = commands(output, plan, 0, "/python", "host:29531", "attempt")
++    assert set(argv) == set(expected)
++    assert {"--nnodes=1", "--nproc-per-node=4", "--node-rank=0"} <= set(argv["trainer"])
++    for index in range(replicas):
++        config = tomllib.loads(files[f"inference-{index}.effective.toml"].decode())
++        assert config["server"]["port"] == 8000 + index
++        assert config["data_parallel_rpc_port"] == (13345 if replicas == 1 else 13361) + index
++        assert config["parallel"] == {"tp": 1, "dp": 1}
++    train = tomllib.loads(files["trainer.effective.toml"].decode())
++    assert train["model"]["optimization_dtype"] == train["model"]["reduce_dtype"] == "float32"
++    for kind, change in [("layout", "other"), ("coordinator_task", 1), ("trainer_world_size", 8)]:
++        broken = copy.deepcopy(handoff)
++        broken["plan"][kind] = change
++        with pytest.raises(ValueError, match="plan differs"):
++            decode_plan(broken, files, output, expected_producer=producer_context())
++    broken = copy.deepcopy(plan)
++    broken["tasks"][0]["component_devices"]["inference-0"] = [0]
++    with pytest.raises(ValueError, match="disjoint"):
++        selected_devices(broken, 0, list(range(8)))
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "bool",
++        "zero",
++        "negative",
++        "missing",
++        "overbooked",
++        "extra_rm",
++        "missing_rm",
++        "wrong_rm",
++        "url_count",
++        "drain_count",
++        "receiver_count",
++        "http_port",
++        "rpc_port",
++        "rpc_overflow",
++        "nccl_port",
++        "remote_judge",
++        "remote_policy",
++        "remote_policy_listener",
++        "mixed",
++    ],
++)
++def test_single_node_rejects_invalid_resources_and_service_placement(native_documents, fault):
++    docs = single_node_documents(native_documents, judge=fault != "extra_rm")
++    if fault in {"bool", "zero", "negative"}:
++        docs["deployment"]["num_train_gpus"] = {"bool": True, "zero": 0, "negative": -1}[fault]
++    elif fault == "missing":
++        del docs["deployment"]["num_train_gpus"]
++    elif fault == "overbooked":
++        docs["deployment"]["gpus_per_node"] = 7
++    elif fault == "extra_rm":
++        docs["deployment"]["num_rm_gpus"] = "None"
++    elif fault == "missing_rm":
++        del docs["deployment"]["num_rm_gpus"]
++    elif fault == "wrong_rm":
++        docs["deployment"]["num_rm_gpus"] = 1
++    elif fault == "url_count":
++        docs["orchestrator"]["model"]["client"]["base_url"].pop()
++    elif fault == "drain_count":
++        docs["orchestrator"]["model"]["client"]["request_drain_replicas"] = 1
++    elif fault == "receiver_count":
++        docs["trainer"]["weight_broadcast"]["inference_world_size"] = 1
++    elif fault in {"http_port", "rpc_port", "nccl_port"}:
++        port = {"http_port": 8000, "rpc_port": 13361, "nccl_port": docs["trainer"]["weight_broadcast"]["port"]}[fault]
++        docs["judge"]["server"]["port"] = port
++        docs["orchestrator"]["train"]["env"][-1]["args"]["rm_server_url"] = f"http://127.0.0.1:{port}"
++    elif fault == "rpc_overflow":
++        docs["inference"]["data_parallel_rpc_port"] = 65535
++    elif fault == "remote_judge":
++        docs["orchestrator"]["train"]["env"][-1]["args"]["rm_server_url"] = "http://remote:8100"
++    elif fault == "remote_policy":
++        docs["orchestrator"]["model"]["client"]["base_url"][0] = "http://remote:8000/v1"
++    elif fault == "remote_policy_listener":
++        docs["inference"]["server"]["host"] = "192.0.2.10"
++    else:
++        docs["deployment"]["num_train_nodes"] = 1
++    expected = {
++        "overbooked": "Total GPU count.*exceeds gpus_per_node",
++        "remote_policy_listener": "Inference must listen on loopback or a local wildcard",
++    }.get(fault)
++    with pytest.raises(ValueError, match=expected):
++        resolve_plan(docs, Path("/fresh/run"))
++
++
+ def test_managed_judge_and_replicas_pin_exact_layout_and_models(documents, tmp_path):
+     from prime_rl.utils.component_services import selected_devices
+ 
+diff --git a/tests/unit/test_failed_component_cleanup.py b/tests/unit/test_failed_component_cleanup.py
+index ba59d74c8362fc95451433b80ca58458965303be..645aa313894408567f7b2c23dedc3db13447de9f 100644
+--- a/tests/unit/test_failed_component_cleanup.py
++++ b/tests/unit/test_failed_component_cleanup.py
+@@ -28,9 +28,9 @@ def failed_records(tmp_path):
+         ],
+         "judge": {"task": 2, "gpus": 2},
+         "tasks": [
+-            {"role": "trainer", "trainer_ranks": list(range(4))},
+-            {"role": "coordinator", "trainer_ranks": []},
+-            {"role": "judge", "trainer_ranks": []},
++            {"task": 0, "role": "trainer", "trainer_ranks": list(range(4))},
++            {"task": 1, "role": "coordinator", "trainer_ranks": []},
++            {"task": 2, "role": "judge", "trainer_ranks": []},
+         ],
+     }
+     report = {
+@@ -80,7 +80,6 @@ def failed_records(tmp_path):
+             tmp_path, plan, task, "/usr/bin/python", launch["rdzv_endpoint"], report["observation_id"]
+         )
+         placement = dict(
+-            task=task,
+             hostname=host,
+             **plan["tasks"][task],
+             preflight=components.pin(directory / "preflight.json"),
+diff --git a/tests/unit/test_run_prepared_components.py b/tests/unit/test_run_prepared_components.py
+index c2221357a125ebff06f408bbec979dec435b1974..ee4783e2b2d8c801d23a426452089b33937697e7 100644
+--- a/tests/unit/test_run_prepared_components.py
++++ b/tests/unit/test_run_prepared_components.py
+@@ -291,7 +291,17 @@ def test_local_process_cleanup_tracks_detached_children_and_failure(tmp_path):
+ 
+ 
+ def test_scheduler_and_static_command_contract():
+-    plan = {"nodes": 3, "trainer_nodes": 2, "gpus_per_node": 3}
++    plan = {
++        "nodes": 3,
++        "trainer_nodes": 2,
++        "gpus_per_node": 3,
++        "tasks": [
++            {"task": 0, "trainer_ranks": [0, 1, 2]},
++            {"task": 1, "trainer_ranks": [3, 4, 5]},
++            {"task": 2, "trainer_ranks": []},
++        ],
++        "policy_endpoint": "http://127.0.0.1:8000/v1",
++    }
+     environment = dict(
+         SLURM_PROCID="1",
+         SLURM_NODEID="1",
+@@ -326,6 +336,11 @@ def test_scheduler_and_static_command_contract():
+ 
+ def managed_services_worker(output, script, task, nodes, fault):
+     hostname = f"127.0.0.{task + 1}"
++    rdzv_port = 29531
++    if nodes == 1:
++        with socket.socket() as listener:
++            listener.bind(("127.0.0.1", 0))
++            rdzv_port = listener.getsockname()[1]
+     os.environ.update(
+         SLURM_PROCID=str(task),
+         SLURM_NODEID=str(task),
+@@ -335,7 +350,7 @@ def managed_services_worker(output, script, task, nodes, fault):
+         SLURM_JOB_ID="123",
+         SLURM_STEP_ID="4",
+         SLURMD_NODENAME=hostname,
+-        PRIME_RL_TRAINER_RDZV_PORT="29531",
++        PRIME_RL_TRAINER_RDZV_PORT=str(rdzv_port),
+     )
+     os.environ["PYTHONPATH"] = os.pathsep.join(
+         (str(Path(__file__).parent.resolve()), str(Path(__file__).resolve().parents[2]), os.environ["PYTHONPATH"])
+@@ -349,24 +364,55 @@ def managed_services_worker(output, script, task, nodes, fault):
+     )
+     components.observe_devices = lambda environment, plan: (False, list(range(plan["gpus_per_node"])))
+ 
++    production_commands = components.commands
++
+     def cpu_commands(directory, plan, index, python, endpoint, observation_id):
+-        names = components.selected_devices(plan, index, [0, 1])
++        names = components.selected_devices(plan, index, list(range(plan["gpus_per_node"])))
++        if plan.get("layout") == "single_node":
++            original = production_commands(directory, plan, index, python, endpoint, observation_id)
++            assert set(original) == set(names)
++            actual = {}
++            for name, argv in original.items():
++                if name == "trainer":
++                    boundary = argv.index("prime_rl.trainer.rl.train") - 1
++                    assert argv[boundary] == "-m"
++                    assert "--nproc-per-node=4" in argv and "--nnodes=1" in argv
++                    actual[name] = [*argv[:boundary], str(script), str(directory), name, fault]
++                else:
++                    assert argv[:2] == [python, "-m"]
++                    actual[name] = [python, str(script), str(directory), name, fault]
++            (directory / "production-commands.json").write_text(json.dumps(original))
++            return actual
+         return {name: [python, str(script), str(directory), name, fault] for name in names}
+ 
+     components.commands = cpu_commands
+-    result = components.run_components(output, 20)
++    result = components.run_components(output, 45 if nodes == 1 else 20)
+     (output / f"result-{task}.json").write_text(json.dumps(result))
+ 
+ 
+ @pytest.mark.parametrize(
+-    "fault", ["none", "remote", "judge_exit", "replica_exit", "replica_late_exit", "slow_orchestrator"]
++    "fault,colocated",
++    [
++        *[
++            (name, False)
++            for name in ("none", "remote", "judge_exit", "replica_exit", "replica_late_exit", "slow_orchestrator")
++        ],
++        *[
++            (name, True)
++            for name in ("none", "judge_exit", "replica_exit", "replica_late_exit", "trainer_exit", "orchestrator_exit")
++        ],
++    ],
+ )
+-def test_managed_services_real_process_readiness_and_cleanup(documents, tmp_path, fault):  # noqa: F811
+-    documents["deployment"].update(num_train_nodes=1, gpus_per_node=2, num_infer_replicas=2, policy_replicas_per_node=2)
++def test_managed_services_real_process_readiness_and_cleanup(
++    documents, tmp_path, fault, colocated, policy_count=2, managed_judge=True  # noqa: F811
++):
++    documents["deployment"].update(
++        num_train_nodes=1, gpus_per_node=2, num_infer_replicas=policy_count, policy_replicas_per_node=2
++    )
+     if fault == "slow_orchestrator":
+         documents["deployment"]["observation_timeout_seconds"] = 1.0
+     documents["orchestrator"]["num_train_workers"] = 2
+-    documents["orchestrator"]["model"]["client"]["request_drain_replicas"] = 2
++    documents["orchestrator"]["model"]["client"]["request_drain_replicas"] = policy_count
+     parent = tmp_path / "parent"
+     parent.mkdir()
+     (parent / "config.json").write_text("{}")
+@@ -384,7 +430,9 @@ def test_managed_services_real_process_readiness_and_cleanup(documents, tmp_path
+         for item in sockets:
+             item.close()
+     documents["inference"]["server"] = {"port": port, "host": "0.0.0.0"}
+-    documents["orchestrator"]["model"]["client"]["base_url"] = [f"http://127.0.0.1:{port + n}/v1" for n in range(2)]
++    documents["orchestrator"]["model"]["client"]["base_url"] = [
++        f"http://127.0.0.1:{port + n}/v1" for n in range(policy_count)
++    ]
+     if fault == "remote":
+         documents["deployment"]["policy_replicas_per_node"] = 1
+         documents["orchestrator"]["model"]["client"]["base_url"][1] = f"http://policy-fixture:{port}/v1"
+@@ -404,6 +452,19 @@ def test_managed_services_real_process_readiness_and_cleanup(documents, tmp_path
+             },
+         }
+     )
++    if colocated:
++        nodes = 1
++        documents["deployment"] = dict(
++            type="single_node", gpus_per_node=8, num_train_gpus=4, num_infer_gpus=policy_count, num_rm_gpus=2
++        )
++        documents["orchestrator"]["num_train_workers"] = 4
++        documents["judge"]["parallel"] = {"tp": 2, "dp": 1}
++        documents["judge"]["data_parallel_rpc_port"] = 13347
++        documents["orchestrator"]["train"]["env"][-1]["args"]["rm_server_url"] = f"http://127.0.0.1:{judge_port}"
++    if not managed_judge:
++        documents.pop("judge")
++        documents["orchestrator"]["train"]["env"].pop()
++        documents["deployment"].pop("num_rm_gpus")
+     output, _, _ = prepare_documents(documents, tmp_path, pin_parent=True)
+     source = SCRIPT.replace(
+         'if role == "inference":',
+@@ -435,6 +496,7 @@ def test_managed_services_real_process_readiness_and_cleanup(documents, tmp_path
+     source = (
+         source[:a]
+         + """elif role == "orchestrator":
++    if fault == "orchestrator_exit": sys.exit(24)
+     if fault == "slow_orchestrator": time.sleep(1.25)
+     (root / "go").touch()
+     for policy in plan["policies"]:
+@@ -446,7 +508,7 @@ def test_managed_services_real_process_readiness_and_cleanup(documents, tmp_path
+     )
+     source = source.replace(
+         'rank = task\n    os.environ.update(LOCAL_RANK="0", LOCAL_WORLD_SIZE="1")',
+-        'rank = int(os.environ["SIMULATION_RANK"])\n    os.environ.update(LOCAL_RANK=str(rank), LOCAL_WORLD_SIZE="2")',
++        'rank = int(os.environ["SIMULATION_RANK"])\n    os.environ.update(LOCAL_RANK=str(rank), LOCAL_WORLD_SIZE=str(len(plan["tasks"][task]["trainer_ranks"])))',
+     )
+     a = source.index('if report["configured"].get("native_bf16")')
+     source = (
+@@ -462,9 +524,12 @@ def test_managed_services_real_process_readiness_and_cleanup(documents, tmp_path
+     HTTPServer(("0.0.0.0", urlsplit(plan["judge"]["endpoint"]).port), Judge).serve_forever()
+     sys.exit(0)
+ if role == "trainer" and "SIMULATION_RANK" not in os.environ:
+-    import subprocess
+-    children = [subprocess.Popen([sys.executable, *sys.argv], env={**os.environ, "SIMULATION_RANK":str(rank)}) for rank in range(2)]
+-    sys.exit(max(child.wait() for child in children))
++    if plan.get("layout") == "single_node":
++        os.environ["SIMULATION_RANK"] = os.environ["LOCAL_RANK"]
++    else:
++        import subprocess
++        children = [subprocess.Popen([sys.executable, *sys.argv], env={**os.environ, "SIMULATION_RANK":str(rank)}) for rank in range(2)]
++        sys.exit(max(child.wait() for child in children))
+ """
+         + source[a:]
+     )
+@@ -479,7 +544,7 @@ if role == "trainer" and "SIMULATION_RANK" not in os.environ:
+     try:
+         for worker in workers:
+             worker.start()
+-        deadline = time.monotonic() + 35
++        deadline = time.monotonic() + (65 if colocated else 35)
+         for worker in workers:
+             worker.join(max(0, deadline - time.monotonic()))
+             assert not worker.is_alive()
+@@ -495,13 +560,30 @@ if role == "trainer" and "SIMULATION_RANK" not in os.environ:
+     ]
+     assert not report["qualified"]
+     if fault in {"none", "remote", "slow_orchestrator"}:
+-        assert len(report["observation"]["request_consistency"]["engines"]) == 2
+-        assert report["updates"]["ranks"] == [0, 1]
++        consistency = report["observation"]["request_consistency"]
++        if policy_count > 1:
++            assert len(consistency["engines"]) == policy_count
++        else:
++            assert "engines" not in consistency and consistency["engine_id"]
++        assert report["updates"]["ranks"] == list(range(4 if colocated else 2))
++    if colocated and fault == "none":
++        assert len(report["task_receipts"]) == 1
++        assert set(json.loads((output / "production-commands.json").read_text())) == (
++            {"trainer", "orchestrator"}
++            | {f"inference-{index}" for index in range(policy_count)}
++            | ({"judge"} if managed_judge else set())
++        )
+     for path in (output / "component-execution/tasks").glob("*/lifecycle.json"):
+         for component in json.loads(path.read_text())["components"].values():
+             assert component["owned_processes_stopped"] and component["cleanup_error"] is None
+ 
+ 
++def test_single_node_single_policy_without_judge_completes(documents, tmp_path):  # noqa: F811
++    test_managed_services_real_process_readiness_and_cleanup(
++        documents, tmp_path, "none", True, policy_count=1, managed_judge=False
++    )
++
++
+ def test_terminal_gate_requires_acknowledgement_from_owned_orchestrator(tmp_path, monkeypatch):
+     import uuid
+ 

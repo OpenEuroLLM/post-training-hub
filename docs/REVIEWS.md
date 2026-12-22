@@ -1,5 +1,11 @@
 # Independent reviews
 
+The [single-node recovery review](reviews/prime-rl-single-node-recovery-20261222.json)
+records native CPU lifecycle/recovery, Hub runtime and consumer checks, and actual
+Opus 5.5 high and Gemini 4 Neon high reviews. Public patches reconstruct every
+intermediate native tree. Site execution, real serving and GPU recovery remain
+separate qualification steps.
+
 The [TRL packed-isolation review](reviews/lumi-trl-packed-isolation-20261222.json)
 retains actual Opus 5.5 high and Gemini 4 Neon high source/packet acceptances,
 followed by Neon's acceptance of the independently audited GPU result. The audit

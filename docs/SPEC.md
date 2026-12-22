@@ -1406,11 +1406,13 @@ lineage and `true` means simulated lineage. Parent inventories retain provenance
 bytes; execution simulation and GPU qualification remain separate facts.
 
 An executable native schema-2 component preparation extends the same Hub command
-to its explicit layout: one Slurm task per node, trainer tasks followed by one
-policy/orchestrator task, and contiguous trainer ranks fixed by the native plan.
+to its explicit layout, with one Slurm task per node and contiguous trainer ranks
+fixed by the native plan. Separated layouts place trainer tasks before the
+policy/orchestrator task and optional judge; a native `single_node` layout places
+all components under one colocated supervisor with disjoint device slices.
 The native producer owns standalone trainer, orchestrator, inference and deployment
 configs, their submitted/effective snapshots, pinned parent and lifecycle.
-Hub requires an existing observed multi-node Slurm allocation and the pinned
+Hub requires an existing observed Slurm allocation and the pinned
 runtime adapter. Resolved node/GPU resources must match the plan before claiming
 `PREP`; site defaults remain separate from authored stage resources.
 `site.environment.PRIME_RL_TRAINER_RDZV_PORT` must explicitly select an ASCII
@@ -1420,6 +1422,13 @@ it through clean containers and rejects replacement across the runtime boundary.
 Schema-2 worker proofs live at
 `PREP/execution/training/tasks/<task>/runtime/{launch,runtime,exit}.json`, with one
 `runtime-verification.json` per task and fresh task-local home/cache/tmp paths.
+This includes `tasks/0` for a single-node component run; schema 1 retains its
+stage-root runtime path. New preparations bind component mode to a digest of the
+pinned native plan before claiming execution. Dropping that digest cannot
+downgrade a single-node schema-2 run to schema 1. Frozen older multinode records
+remain readable. Single-node raw scheduler receipts are projected into task
+identity without modifying their retained bytes, with observed allocation restart
+and exact worker/device evidence required.
 Acceptance and postrun require exactly the declared task/proof population and
 join integer task/rank/restart identities, actual hosts, assigned device IDs and
 terminal step evidence. Native bootstrap/preflight ports must match each worker's
@@ -1619,3 +1628,10 @@ remains opaque. Final checkpoint audits use the original absolute horizon; the
 run result counts only updates performed in the resumed attempt. Preparation
 failures retain their own adjacent operation records and offline status access.
 CPU source/contract checks remain distinct from GPU and full composed-run acceptance.
+
+Single-node recovery freezes `restore.topology`, including the trainer/policy/judge
+device map, and uses the same native seal/prepare/restore boundary. Hub validates
+the colocated lifecycle, exact role names/ports/device slices, trainer process
+count and recovery topology. Separated producer payloads retain their existing
+shape. Traceability: `tests/test_prime_rl_single_node_components.py` and
+`tests/test_prime_rl_runtime_tasks.py`; [scoped review](reviews/prime-rl-single-node-recovery-20261222.json).

@@ -138,6 +138,22 @@ describe the tested scope. The subsequent LUMI training and planned-stop outcome
 are unknown during the access interruption. These fixes do not establish GPU
 recovery or support for component recovery on a single node.
 
+For **single-node component recovery**, apply `single-node-recovery.patch` next:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/single-node-recovery.patch"
+test "$(git write-tree)" = ef01540f9b21765b12a51568e0b2aaac011aa758
+```
+
+This reconstructs native `0c309b3b`. A native `single_node` deployment assigns
+separate GPU slices to the trainer, policy servers and optional judge under one
+supervisor. Preparation, launch and explicit-step resume use the same commands
+as separated deployments. Source and recovery topology must remain fixed across
+capture and restore; snapshots from an earlier native source cannot migrate to
+this one. The [integration review](../../docs/reviews/prime-rl-single-node-recovery-20261222.json)
+covers CPU preparation, lifecycle and four-rank full-state recovery. GPU model
+fit, NCCL transfer, actual serving and site recovery remain unqualified.
+
 Owner and removal plan remain those in `ORDINARY_BF16_PIN.json`: replace the
 reconstruction stack with a published owner-native revision after review and
 matching qualification. Recovery algorithms stay in Prime-RL.

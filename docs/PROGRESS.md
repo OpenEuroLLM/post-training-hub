@@ -113,6 +113,17 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Single-node RL recovery (22 December):** the
+  [native and Hub integration](reviews/prime-rl-single-node-recovery-20261222.json)
+  supports colocated trainer, policy servers and optional judge with explicit
+  device slices and full-state capture/restore. Native CPU checks include actual
+  four-rank Gloo/DTensor/DCP recovery; serving fixtures are synthetic. The Hub
+  preserves per-task runtime evidence even for one node and validates the native
+  lifecycle, topology and fixed recovery identity. Opus and Neon accepted the
+  scoped changes. GPU serving, NCCL transfer, fit and site recovery remain open.
+  The retained LUMI recovery source and uninterrupted control use two arms
+  (`english-math` and `judge-eu31-think`); they do not establish nine-arm replay.
+
 - **Preferred PP1 producer (22 December):** the [two-node attempt](../qualification/megatron/lumi-pp1-first-reduction-memory-20261222.json)
   (TP1/PP1/CP2/DP8, S512) completed model/optimizer initialization and checkpoint
   loading, then reached gradient finalization on its first forward/backward pass.
