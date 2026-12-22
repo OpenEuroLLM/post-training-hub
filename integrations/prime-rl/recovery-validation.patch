@@ -1,0 +1,1982 @@
+diff --git a/docs/environment-preflight.md b/docs/environment-preflight.md
+new file mode 100644
+index 00000000..28ced742
+--- /dev/null
++++ b/docs/environment-preflight.md
+@@ -0,0 +1,37 @@
++# Check environments before training
++
++Run the check in the container and environment you will use for training:
++
++```bash
++uv run python -m prime_rl.utils.preflight_envs \
++  --orchestrator orchestrator.toml --bindings paths.json \
++  --output env-preflight
++```
++
++Use the same authored orchestrator template and bindings as your run. Omit
++`--bindings` for a config with no placeholders. The output directory must be new.
++No policy or judge model is launched, and no rollout is requested.
++
++The command starts each configured training and evaluation environment through
++the ordinary native startup path, requests its task count, and closes the
++servers it owns. `result.json` reports task availability, the first-epoch effect
++of training exclusions, and cleanup status. Per-environment logs live under
++`logs/train` and `logs/eval`. External environment servers stay running.
++
++Set `startup_timeout` on an environment to bound taskset loading and the first
++worker response; the default is 600 seconds. A dead owned server fails promptly.
++A broker whose worker never responds fails at that deadline with its log tail.
++Owned servers and their spawned Verifiers workers are stopped after failure or cancellation,
++including workers that ignore SIGTERM. Cleanup allows 20 seconds before SIGKILL
++and five seconds to confirm exit; the interpreter must provide Linux pidfd APIs.
++Synchronous group shutdown shares the grace period and retains each environment's
++full confirmation window.
++
++Infinite training tasksets are supported. Add `--require-finite` when your
++experiment needs finite inputs. Training environments with zero tasks fail.
++Excluding every task preserves the native sampler's full-pool fallback and
++reports it explicitly; exclusions do not change sampling weights.
++
++A passing result establishes startup and task availability for the checked
++runtime. It does not establish all-worker pool readiness, reward correctness,
++successful model requests, or future worker health.
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/orchestrator.py b/packages/prime-rl-configs/src/prime_rl/configs/orchestrator.py
+index 5e22fd3b..899cf9c8 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/orchestrator.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/orchestrator.py
+@@ -151,6 +151,9 @@ class EvalSamplingConfig(BaseConfig):
+ 
+ 
+ class EnvConfig(vf.EnvServerConfig):
++    startup_timeout: float = Field(600.0, gt=0, allow_inf_nan=False)
++    """Seconds allowed for address discovery and a worker's info response, including taskset loading."""
++
+     name: str | None = None
+     """Display name for this environment in logs, metrics, and buffer keys. Defaults to the taskset id. Must be unique across all envs in the same group."""
+ 
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/README.md b/scripts/parity_diagnostics/checkpoint_audit/README.md
+index 71c56217..f5d6469b 100644
+--- a/scripts/parity_diagnostics/checkpoint_audit/README.md
++++ b/scripts/parity_diagnostics/checkpoint_audit/README.md
+@@ -33,14 +33,28 @@ FP32 exports must also declare `float32` in their HF dtype metadata, without a
+ conflicting alias. The sampler must still request FP32 explicitly: vLLM's `auto`
+ policy can select reduced precision even with FP32 metadata.
+ 
+-Supported inputs are single-run, non-resumed AdamW checkpoints with a no-warmup
+-cosine schedule, an untied HF model with FP32 optimization state, and a stable BF16
+-or explicitly configured FP32 safetensors export at the configured final step.
+-Every saved model tensor must have optimizer
+-state. LoRA, frozen saved tensors, persistent buffers, renamed parameters, tied
++Supported inputs are single-run AdamW checkpoints with the authored native cosine
++schedule, including warmup, an untied HF model with FP32 optimization state, and a
++stable BF16 or explicitly configured FP32 safetensors export at the configured
++absolute final step. The scheduler state is replayed with the exact training
++PyTorch runtime. A horizon inside warmup is supported; warmup equal to the horizon
++is rejected because the native zero-duration decay fails at the final step.
++Every saved model tensor must have optimizer state. LoRA, frozen saved tensors,
++persistent buffers, renamed parameters, tied
+ embeddings and other dtype conversions are rejected. Unsupported formats need an
+ explicit audit implementation.
+ 
++For a recovered run, supply the original `trainer.effective.toml` and add
++`--recovery-manifest /path/to/prepared/recovery.json` to either command. The
++manifest binds the declared starting step and unchanged trainer science. The
++report verifies the source receipt counters and scheduler-state digest as
++metadata; source artifacts, actual restoration and executed updates still need
++the native recovery and completion evidence. Without a manifest or an authored
++resume step, the starting step remains unknown. `expected_updates` is the absolute
++saved optimizer counter. `updates_since_declared_initial_step` is arithmetic and
++does not prove execution. Keep original effective defaults and explicit nulls;
++do not substitute a sparse config or resolve new defaults.
++
+ A passing report verifies these saved artifacts. It does not establish successful
+ process cleanup, trainer/sampler numerical agreement, evaluation quality or release
+ eligibility; reports retain `UNQUALIFIED_DIAGNOSTIC` and disable descendant reuse.
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py b/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py
+index 9fb7f939..d13d0a34 100644
+--- a/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py
++++ b/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py
+@@ -228,13 +228,14 @@ def compare_export(trainer, exported, expected_dtype):
+     }
+ 
+ 
+-def audit(checkpoint, export, config_path, emit):
++def audit(checkpoint, export, config_path, emit, *, recovery_manifest=None):
+     checkpoint, export, config_path = (Path(p).resolve() for p in (checkpoint, export, config_path))
+     config_stamp = stamp(config_path)
+     config_bytes = config_path.read_bytes()
+     trainer = trainer_config(tomllib.loads(config_bytes.decode()))
++    lora = trainer["model"].get("lora")
+     need(
+-        trainer["model"]["impl"] == "hf" and not trainer["model"].get("lora"),
++        trainer["model"]["impl"] == "hf" and (lora is None or lora == "None"),
+         "Unsupported native implementation or LoRA conversion",
+     )
+     need(trainer["model"]["optimization_dtype"] == "float32", "Expected authored FP32 optimization")
+@@ -264,7 +265,7 @@ def audit(checkpoint, export, config_path, emit):
+         model_config.get("tie_word_embeddings") is False,
+         "Tied/unknown embeddings require explicit native conversion audit",
+     )
+-    counters = inspect_counters(checkpoint, config_path)
++    counters = inspect_counters(checkpoint, config_path, recovery_manifest=recovery_manifest)
+     metadata = FileSystemReader(checkpoint).read_metadata()
+     chunk_count = validate_chunk_coverage(metadata)
+     keys = metadata.state_dict_metadata
+@@ -351,6 +352,9 @@ def audit(checkpoint, export, config_path, emit):
+         stamp(config_path) == config_stamp and config_path.read_bytes() == config_bytes,
+         "Authored config changed during audit",
+     )
++    if recovery_manifest is not None:
++        need(hashlib.sha256(Path(recovery_manifest).read_bytes()).hexdigest()
++             == counters["recovery"]["manifest_sha256"], "Recovery manifest changed during tensor audit")
+     return {
+         "status": "passed" if not failed else "failed",
+         "failed_tensors": failed,
+@@ -379,6 +383,7 @@ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     for name in ("checkpoint", "export", "config", "output"):
+         parser.add_argument("--" + name, type=Path, required=True)
++    parser.add_argument("--recovery-manifest", type=Path, help="Explicit native sealed recovery.json; metadata binding only")
+     args = parser.parse_args()
+     need(
+         not args.output.resolve().is_relative_to(args.checkpoint.resolve())
+@@ -396,7 +401,7 @@ def main():
+             record_count += 1
+ 
+         try:
+-            report = audit(args.checkpoint, args.export, args.config, emit)
++            report = audit(args.checkpoint, args.export, args.config, emit, recovery_manifest=args.recovery_manifest)
+         except (Exception, CheckpointException) as error:
+             report = {
+                 "status": "failed",
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/inspect_optimizer.py b/scripts/parity_diagnostics/checkpoint_audit/inspect_optimizer.py
+index c0e505cc..d3badcf6 100644
+--- a/scripts/parity_diagnostics/checkpoint_audit/inspect_optimizer.py
++++ b/scripts/parity_diagnostics/checkpoint_audit/inspect_optimizer.py
+@@ -5,15 +5,18 @@ Use only after the native process has stopped and the checkpoint is immutable.
+ """
+ 
+ import argparse
++import copy
+ import hashlib
+ import io
+ import json
++import math
+ import re
+ import tomllib
+ from pathlib import Path
+ 
+ import torch
+ from torch.distributed.checkpoint import FileSystemReader
++from torch.distributed.checkpoint._nested_dict import flatten_state_dict
+ 
+ from prime_rl.utils.audit_config import trainer_config
+ 
+@@ -28,19 +31,89 @@ def sha(path):
+         return hashlib.file_digest(stream, "sha256").hexdigest()
+ 
+ 
+-def inspect(checkpoint, config_path):
++def scheduler_reference(trainer, groups, initial_step=None):
++    """Replay the native cosine constructor and step order on scalar CPU parameters."""
++    steps, config = trainer["max_steps"], trainer["scheduler"]
++    warmup, lr, minimum = config["warmup_steps"], trainer["optim"]["lr"], config["min_lr"]
++    need(config["type"] == "cosine", "Only the native cosine schedule is supported")
++    need(type(warmup) is int and warmup >= 0, "Invalid authored warmup_steps")
++    need(all(type(v) in (int, float) and math.isfinite(v) for v in (lr, minimum))
++         and lr > 0 and 0 <= minimum <= lr, "Invalid authored learning rates")
++    need(warmup != steps, "Native cosine has zero decay duration when warmup_steps equals max_steps")
++    optimizer = torch.optim.AdamW([{"params": [torch.nn.Parameter(torch.zeros(()))]} for _ in groups], lr=lr)
++    cosine = torch.optim.lr_scheduler.CosineAnnealingLR
++    if warmup:
++        linear = torch.optim.lr_scheduler.LinearLR(
++            optimizer, start_factor=minimum / lr if minimum > 0 else 1e-8, end_factor=1.0, total_iters=warmup)
++        decay = cosine(optimizer, T_max=steps - warmup, eta_min=minimum)
++        scheduler = torch.optim.lr_scheduler.SequentialLR(optimizer, [linear, decay], milestones=[warmup])
++    else:
++        scheduler = cosine(optimizer, T_max=steps, eta_min=minimum)
++    initial = None
++    for step in range(1, steps + 1):
++        optimizer.step()
++        scheduler.step()
++        if step == initial_step:
++            initial = copy.deepcopy(scheduler.state_dict())
++    return scheduler.state_dict(), [group["lr"] for group in optimizer.param_groups], initial
++
++
++def recovery_context(trainer, path):
++    """Bind declared recovery metadata; execution and source revalidation remain native gates."""
++    authored = trainer["ckpt"].get("resume_step")
++    if authored == "None":
++        authored = None  # Native TOML's explicit null spelling.
++    need(authored is None or type(authored) is int and 0 < authored < trainer["max_steps"],
++         "Invalid authored resume_step")
++    if path is None:
++        return authored, None, None
++    need(authored is None, "Choose native recovery metadata or authored resume_step, not both")
++    from prime_rl.utils import recovery_plan
++    from prime_rl.utils.recovery_plan import digest, science, trainer_receipts, validate_document
++
++    def unique(pairs):
++        value = {}
++        for key, item in pairs:
++            need(key not in value, "Duplicate recovery JSON key: " + key)
++            value[key] = item
++        return value
++
++    raw = Path(path).read_bytes()
++    document = json.loads(raw, object_pairs_hook=unique)
++    validate_document(document)
++    retained = document["restore"]
++    need(retained is not None and retained["step"] < trainer["max_steps"], "Expected an earlier native restore step")
++    need(science({"trainer": trainer})["trainer"] == retained["science"]["trainer"],
++         "Trainer science differs from the sealed source; supply the original trainer.effective.toml without resolving new defaults")
++    step = retained["step"]
++    receipts = trainer_receipts(retained)
++    for row in receipts:
++        evidence = row["payload"]["evidence"]
++        need(evidence["optimizer_steps"] == [step] and type(evidence["progress"]["step"]) is int
++             and evidence["progress"]["step"] == step and type(evidence["scheduler_last_epoch"]) is int
++             and evidence["scheduler_last_epoch"] == step and type(evidence["optimizer_state_count"]) is int
++             and evidence["optimizer_state_count"] > 0,
++             "Recovery receipt does not identify the declared complete optimizer interval")
++    return step, {"manifest_sha256": hashlib.sha256(raw).hexdigest(), "identity_sha256": digest(document),
++                  "recovery_plan_sha256": sha(recovery_plan.__file__),
++                  "source_observation_id": retained["source"]["observation_id"],
++                  "trainer_receipts": [row["receipt"] for row in receipts],
++                  "verification": "native manifest structure and trainer science; source bytes and actual restore not revalidated"}, receipts
++
++
++def inspect(checkpoint, config_path, *, recovery_manifest=None):
+     checkpoint, config_path = Path(checkpoint).resolve(), Path(config_path)
+-    config = tomllib.loads(config_path.read_text())
++    config_bytes = config_path.read_bytes()
++    config = tomllib.loads(config_bytes.decode())
+     trainer = trainer_config(config)
+     steps = trainer["max_steps"]
+     need(type(steps) is int and steps > 0, "Invalid update horizon")
+     need(trainer.get("max_concurrent_runs", 1) == 1, "Only single-run checkpoints supported")
+     need(trainer["optim"]["type"] == "adamw", "Only native AdamW counters supported")
+-    need(trainer["ckpt"].get("resume_step") is None, "Resumed optimizer baseline requires a separate audit")
+-    need(
+-        trainer["scheduler"]["type"] == "cosine" and trainer["scheduler"]["warmup_steps"] == 0,
+-        "This readback expects the authored no-warmup cosine schedule",
+-    )
++    need(not trainer["ckpt"].get("weights_only", False) and not any(
++        trainer["ckpt"].get(key, False) for key in ("skip_optimizer", "skip_scheduler", "skip_progress")),
++        "Audit requires full optimizer, scheduler and progress state")
++    initial_step, recovery, restore_receipts = recovery_context(trainer, recovery_manifest)
+     need(checkpoint.name == "trainer" and checkpoint.parent.name == f"step_{steps}", "Wrong final checkpoint path")
+     metadata_hash = sha(checkpoint / ".metadata")
+     metadata = FileSystemReader(checkpoint).read_metadata()
+@@ -118,36 +191,45 @@ def inspect(checkpoint, config_path):
+     need(
+         all(type(value) in (int, float) and value == steps for value in counters.values()), "Optimizer counter mismatch"
+     )
+-    need(selected.get("app.progress.step") == steps, "Progress step mismatch")
+-    lr, min_lr = trainer["optim"]["lr"], trainer["scheduler"]["min_lr"]
+-    expected = {
+-        "T_max": steps,
+-        "eta_min": min_lr,
+-        "last_epoch": steps,
+-        "_step_count": steps + 1,
+-        "base_lrs": [lr] * len(groups),
+-        "_last_lr": [min_lr] * len(groups),
+-    }
+-    for key, value in expected.items():
+-        need(selected.get("app.scheduler." + key) == value, "Scheduler mismatch: " + key)
+-    for name in groups:
++    need(type(selected.get("app.progress.step")) is int and selected["app.progress.step"] == steps,
++         "Progress step mismatch")
++    expected, rates, initial = scheduler_reference(trainer, groups, initial_step)
++    expected_flat, _ = flatten_state_dict({"app": {"scheduler": expected}})
++    actual = {key: value for key, value in selected.items() if key.startswith("app.scheduler.")}
++    need(json.dumps(actual, sort_keys=True, allow_nan=False) == json.dumps(expected_flat, sort_keys=True, allow_nan=False),
++         "Saved scheduler state differs from the authored native cosine schedule")
++    if restore_receipts is not None:
++        from prime_rl.utils.recovery_plan import digest
++        need(all(row["payload"]["evidence"]["scheduler_state_sha256"] == digest(initial)
++                 for row in restore_receipts), "Recovery scheduler state differs from the authored initial step")
++    for index, name in enumerate(sorted(groups, key=lambda name: int(name.split(".")[-2]))):
+         prefix = name.removesuffix("params")
+         need(
+-            selected.get(prefix + "lr") == min_lr and selected.get(prefix + "initial_lr") == lr,
++            all(type(selected.get(prefix + key)) in (int, float) for key in ("lr", "initial_lr"))
++            and selected[prefix + "lr"] == rates[index] and selected[prefix + "initial_lr"] == trainer["optim"]["lr"],
+             "Optimizer learning rate mismatch",
+         )
++    if recovery_manifest is not None:
++        need(sha(recovery_manifest) == recovery["manifest_sha256"], "Recovery manifest changed during audit")
+     return {
+         "classification": "UNQUALIFIED_DIAGNOSTIC",
+         "expected_updates": steps,
++        "expected_updates_semantics": "absolute saved optimizer counter, not updates executed by this attempt",
++        "absolute_final_step": steps,
++        "declared_initial_step": initial_step,
++        "updates_since_declared_initial_step": None if initial_step is None else steps - initial_step,
++        "recovery": recovery,
++        "scheduler": {"type": "cosine", "warmup_steps": trainer["scheduler"]["warmup_steps"],
++                      "reference_state": expected, "final_learning_rates": rates},
+         "optimizer_counter_count": len(counters),
+         "all_optimizer_counters_equal": steps,
+         "all_declared_optimizer_parameters_covered": True,
+         "full_checkpoint_stable_marker_present": (checkpoint.parent / "STABLE").is_file(),
+         "metadata_sha256": metadata_hash,
+-        "config_sha256": sha(config_path),
+-        "native_torch_version": torch.__version__,
++        "config_sha256": hashlib.sha256(config_bytes).hexdigest(),
++        "auditor_torch_version": torch.__version__,
+         "records": records,
+-        "scope": "Native saved counters, progress and scheduler only; every referenced storage range exists. Single-run native DCP save does not write STABLE; require separate trainer/process terminal evidence. No full tensor content, finiteness, DCP-to-HF equivalence, terminal shutdown, producer authentication or numerical qualification.",
++        "scope": "Native saved absolute counters, progress and authored cosine scheduler only; every referenced storage range exists. Exact scheduler replay requires the training PyTorch runtime; native recovery manifests do not record its version. Initial step is declared metadata; updates_since_declared_initial_step is arithmetic, not proof of restore or executed updates. Native completion owns restore, source identity and process authentication. Single-run native DCP save does not write STABLE; require separate terminal evidence. No full tensor content, finiteness, DCP-to-HF equivalence or numerical qualification.",
+         "release_eligible": False,
+         "descendant_reuse_allowed": False,
+     }
+@@ -156,10 +238,12 @@ def inspect(checkpoint, config_path):
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--checkpoint", type=Path, required=True)
+-    parser.add_argument("--config", type=Path, required=True)
++    parser.add_argument("--config", type=Path, required=True, help="Original effective trainer or combined RL TOML")
+     parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--recovery-manifest", type=Path, help="Explicit native sealed recovery.json; metadata binding only")
+     args = parser.parse_args()
+-    report = inspect(args.checkpoint, args.config)
++    need(not args.output.resolve().is_relative_to(args.checkpoint.resolve()), "Keep audit outside model artifacts")
++    report = inspect(args.checkpoint, args.config, recovery_manifest=args.recovery_manifest)
+     report["inspector_sha256"] = sha(__file__)
+     with args.output.open("x") as stream:
+         json.dump(report, stream, indent=2, allow_nan=False)
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/test_audit_tensors.py b/scripts/parity_diagnostics/checkpoint_audit/test_audit_tensors.py
+index df131527..98cd3826 100644
+--- a/scripts/parity_diagnostics/checkpoint_audit/test_audit_tensors.py
++++ b/scripts/parity_diagnostics/checkpoint_audit/test_audit_tensors.py
+@@ -15,6 +15,62 @@ from torch.distributed.checkpoint.metadata import ChunkStorageMetadata, Metadata
+ from torch.distributed.checkpoint.state_dict import get_state_dict
+ 
+ 
++@pytest.mark.parametrize("resumed", [False, True])
++@pytest.mark.parametrize("effective", [False, True])
++def test_warmup_final_artifacts_and_standalone_recovery_cli(tmp_path, resumed, effective):
++    from test_inspect_optimizer import checkpoint, recovery_manifest
++    from torch.distributed.checkpoint import FileSystemReader, load
++
++    target, config = checkpoint(tmp_path, steps=8, warmup=10, resume_step=3 if resumed else None)
++    document = tomllib.loads(config.read_text())
++    document["trainer"]["model"] = {"impl": "hf", "optimization_dtype": "float32", "compute_dtype": "bfloat16"}
++    document["trainer"]["ckpt"]["resume_step"] = "None"
++    document["trainer"]["ckpt"]["weights"] = {"save_format": "safetensors", "save_adapter_separately": False}
++    config.write_text(tomli_w.dumps(document))
++    manifest = recovery_manifest(tmp_path, config) if resumed else None
++    if effective:
++        document["trainer"]["model"]["lora"] = "None"
++        config.write_text(tomli_w.dumps(document))
++        manifest = recovery_manifest(tmp_path, config) if resumed else None
++        config.write_text(tomli_w.dumps(document["trainer"]))
++    metadata = FileSystemReader(target).read_metadata()
++    state = {"app": {"model": {name.removeprefix("app.model."): torch.empty(spec.size, dtype=spec.properties.dtype)
++                               for name, spec in metadata.state_dict_metadata.items() if name.startswith("app.model.")}}}
++    load(state, checkpoint_id=target)
++    export = tmp_path / "weights/step_8"
++    export.mkdir(parents=True)
++    save_file({name: value.to(torch.bfloat16) for name, value in state["app"]["model"].items()},
++              export / "model.safetensors")
++    (export / "STABLE").touch()
++    (export / "config.json").write_text(json.dumps({"tie_word_embeddings": False}))
++    output = tmp_path / "audit"
++    argv = [sys.executable, str(Path(audit_tensors.__file__)), "--checkpoint", str(target), "--export", str(export),
++            "--config", str(config), "--output", str(output)]
++    if manifest:
++        argv += ["--recovery-manifest", str(manifest)]
++    result = subprocess.run(argv, capture_output=True, text=True)
++    assert result.returncode == 0, result.stdout + result.stderr
++    report = json.loads((output / "report.json").read_text())
++    assert report["status"] == "passed"
++    counters = report["optimizer_counters"]
++    assert counters["absolute_final_step"] == counters["all_optimizer_counters_equal"] == 8
++    assert counters["declared_initial_step"] == (3 if resumed else None)
++    assert counters["scheduler"]["warmup_steps"] == 10
++    assert report["export_dtype"] == "bfloat16"
++    assert report["all_saved_model_tensors_have_optimizer_state"] is True
++    assert report["counts"]["model_tensors"] == 2 and report["counts"]["moment_tensors"] == 4
++
++
++@pytest.mark.parametrize("lora", [{}, False, {"rank": 8}])
++def test_explicit_lora_config_is_not_treated_as_null(tmp_path, lora):
++    checkpoint, export, config = fixture(tmp_path)
++    document = tomllib.loads(config.read_text())
++    document["trainer"]["model"]["lora"] = lora
++    config.write_text(tomli_w.dumps(document))
++    with pytest.raises(ValueError, match="LoRA conversion"):
++        audit_tensors.audit(checkpoint, export, config, lambda row: None)
++
++
+ def fixture(
+     tmp_path, change_state=lambda app: None, change_export=lambda values: None, sharded=False, distributed=False
+ ):
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/test_inspect_optimizer.py b/scripts/parity_diagnostics/checkpoint_audit/test_inspect_optimizer.py
+index a6e687bf..c9ffaa98 100644
+--- a/scripts/parity_diagnostics/checkpoint_audit/test_inspect_optimizer.py
++++ b/scripts/parity_diagnostics/checkpoint_audit/test_inspect_optimizer.py
+@@ -1,40 +1,79 @@
+ """Real tiny CPU DCP files exercise the scalar reader and its refusal paths."""
+ 
++import ast
++import hashlib
++import json
++import subprocess
++import sys
+ import tomllib
++from pathlib import Path
+ 
++import inspect_optimizer
+ import pytest
+ import tomli_w
+ import torch
+ from inspect_optimizer import inspect
+-from torch.distributed.checkpoint import save
+-from torch.distributed.checkpoint.state_dict import get_state_dict
++from torch.distributed.checkpoint import load, save
++from torch.distributed.checkpoint.state_dict import get_state_dict, set_state_dict
+ 
+ 
+-def checkpoint(tmp_path, change=lambda state: None):
++def native_cosine(optimizer, steps, warmup, min_lr=1.5e-7):
++    # Execute the native pure constructor without importing unrelated GPU optimizer dependencies.
++    path = Path(__file__).resolve().parents[3] / "src/prime_rl/trainer/scheduler.py"
++    function = next(node for node in ast.parse(path.read_text()).body
++                    if isinstance(node, ast.FunctionDef) and node.name == "setup_cosine_scheduler")
++    namespace = {**vars(torch.optim.lr_scheduler), "Optimizer": torch.optim.Optimizer}
++    exec(compile(ast.Module(body=[function], type_ignores=[]), str(path), "exec"), namespace)
++    return namespace[function.name](optimizer, steps, warmup, 4e-7, min_lr)
++
++
++def checkpoint(tmp_path, change=lambda state: None, *, steps=7, warmup=0, resume_step=None, min_lr=1.5e-7, groups=1):
++    def make_optimizer(model):
++        parameters = model.parameters() if groups == 1 else [{"params": [model.weight]}, {"params": [model.bias]}]
++        return torch.optim.AdamW(parameters, lr=4e-7)
++
+     model = torch.nn.Linear(2, 2)
+-    optimizer = torch.optim.AdamW(model.parameters(), lr=4e-7)
+-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=7, eta_min=1.5e-7)
+-    for _ in range(7):
++    optimizer = make_optimizer(model)
++    scheduler = native_cosine(optimizer, steps, warmup, min_lr)
++    for step in range(1, steps + 1):
+         model(torch.ones(1, 2)).sum().backward()
+         optimizer.step()
+         optimizer.zero_grad()
+         scheduler.step()
++        if step == resume_step:
++            weights, optimizers = get_state_dict(model, [optimizer])
++            saved = {"app": {"model": weights, "optimizers": optimizers,
++                             "scheduler": scheduler.state_dict(), "progress": {"step": step}}}
++            source = tmp_path / "source" / f"step_{step}" / "trainer"
++            save(saved, checkpoint_id=source)
++            (tmp_path / "saved-scheduler.json").write_text(json.dumps(scheduler.state_dict()))
++            model = torch.nn.Linear(2, 2)
++            optimizer = make_optimizer(model)
++            scheduler = native_cosine(optimizer, steps, warmup, min_lr)
++            weights, optimizers = get_state_dict(model, [optimizer])
++            restored = {"app": {"model": weights, "optimizers": optimizers,
++                                "scheduler": scheduler.state_dict(), "progress": {"step": 0}}}
++            load(restored, checkpoint_id=source)
++            set_state_dict(model, [optimizer], model_state_dict=restored["app"]["model"],
++                           optim_state_dict=restored["app"]["optimizers"])
++            scheduler.load_state_dict(restored["app"]["scheduler"])
++            assert restored["app"]["progress"]["step"] == scheduler.last_epoch == step
+     weights, optimizers = get_state_dict(model, [optimizer])
+     state = {
+         "app": {
+             "model": weights,
+             "optimizers": optimizers,
+             "scheduler": scheduler.state_dict(),
+-            "progress": {"step": 7},
++            "progress": {"step": steps},
+         }
+     }
+     change(state)
+-    target = tmp_path / "checkpoints" / "step_7" / "trainer"
++    target = tmp_path / "checkpoints" / f"step_{steps}" / "trainer"
+     save(state, checkpoint_id=target)
+     config = tmp_path / "rl.toml"
+-    config.write_text("""max_steps = 7
++    config.write_text(f"""max_steps = {steps}
+ [trainer]
+-max_steps = 7
++max_steps = {steps}
+ [trainer.optim]
+ type = "adamw"
+ lr = 4e-7
+@@ -42,12 +81,194 @@ lr = 4e-7
+ weights_only = false
+ [trainer.scheduler]
+ type = "cosine"
+-warmup_steps = 0
+-min_lr = 1.5e-7
++warmup_steps = {warmup}
++min_lr = {min_lr}
+ """)
+     return target, config
+ 
+ 
++def recovery_manifest(tmp_path, config, step=3):
++    """Synthetic producer metadata for the fixture's actual saved CPU interval."""
++    from prime_rl.utils.recovery_plan import digest, science
++
++    def pin(path):
++        return {"path": str(path), "bytes": path.stat().st_size,
++                "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
++
++    def inventory(path):
++        files = {p.relative_to(path).as_posix(): {k: v for k, v in pin(p).items() if k != "path"}
++                 for p in path.rglob("*") if p.is_file()}
++        return {"kind": "directory", "inventory": {"directory": str(path), "files": files,
++                                                    "content_sha256": digest(files)}}
++
++    source = tmp_path / "source" / f"step_{step}" / "trainer"
++    state = json.loads((tmp_path / "saved-scheduler.json").read_text())
++    artifact = inventory(source)
++    file = {"kind": "file", "pin": pin(config)}
++    inputs = {"cpu-fixture": {"sources": [file], "data": [file], "data_identity": "verified_local_bytes",
++                              "coverage": "caller_declared", "attestation": "Synthetic metadata fixture"}}
++    trainer = {"event": "trainer_recovery_checkpoint_saved", "host": "cpu", "pid": 1,
++               "payload": {"step": step, "rank": 0, "world_size": 1, "checkpoint": artifact,
++                           "evidence": {"progress": {"step": step}, "scheduler_last_epoch": step,
++                                        "optimizer_steps": [step], "optimizer_state_count": 2,
++                                        "scheduler_state_sha256": digest(state)}}}
++    trainer["receipt"] = digest(trainer)
++    orchestrator = {"event": "orchestrator_recovery_checkpoint_saved", "host": "cpu", "pid": 2,
++                    "payload": {"step": step}}
++    orchestrator["receipt"] = digest(orchestrator)
++    document = {"schema_version": 1, "inputs": inputs,
++                "restore": {"schema_version": 1, "step": step, "inputs": inputs,
++                            "trainer": {"artifact": artifact, "receipt": trainer},
++                            "orchestrator": {"artifact": file, "receipt": orchestrator}, "rng": file,
++                            "science": {**science({"trainer": tomllib.loads(config.read_text())["trainer"]}),
++                                        "deployment": {"type": "multi_node"}},
++                            "env_info": {"cpu-fixture": {"num_tasks": 1}}, "lifecycles": [pin(config)],
++                            "limits": ["Synthetic producer metadata; actual CPU checkpoint save/load."],
++                            "source": {"directory": str(source), "observation_id": "synthetic-cpu",
++                                       "report": pin(config), "handoff": pin(config), "launch": pin(config),
++                                       "native_source_sha256": "0" * 64, "runtime": {},
++                                       "journals": artifact["inventory"]}}}
++    path = tmp_path / "recovery.json"
++    path.write_text(json.dumps(document))
++    return path
++
++
++@pytest.mark.parametrize("warmup", [0, 1, 3, 5, 10])
++@pytest.mark.parametrize("resumed", [False, True])
++def test_absolute_eight_update_scheduler_and_real_dcp_restore(tmp_path, warmup, resumed):
++    target, config = checkpoint(tmp_path, steps=8, warmup=warmup, resume_step=3 if resumed else None)
++    manifest = recovery_manifest(tmp_path, config) if resumed else None
++    report = inspect(target, config, recovery_manifest=manifest)
++    assert report["all_optimizer_counters_equal"] == report["absolute_final_step"] == 8
++    assert report["scheduler"]["warmup_steps"] == warmup
++    assert report["declared_initial_step"] == (3 if resumed else None)
++    assert report["updates_since_declared_initial_step"] == (5 if resumed else None)
++    if warmup == 10:
++        assert report["scheduler"]["final_learning_rates"] == pytest.approx([3.5e-7])
++
++
++@pytest.mark.parametrize("fault", ["science", "step", "counter", "scheduler", "manifest_digest", "warmup_state", "boolean_count"])
++def test_recovery_or_nested_scheduler_mismatch_refused(tmp_path, fault):
++    def change(value):
++        if fault == "warmup_state":
++            value["app"]["scheduler"]["_schedulers"][0]["last_epoch"] -= 1
++
++    target, config = checkpoint(tmp_path, change, steps=8, warmup=10, resume_step=3)
++    manifest = recovery_manifest(tmp_path, config)
++    document = json.loads(manifest.read_text())
++    retained = document["restore"]
++    receipt = retained["trainer"]["receipt"]
++    if fault == "science":
++        retained["science"]["trainer"]["scheduler"]["warmup_steps"] = 9
++    elif fault == "step":
++        retained["step"] = 8
++    elif fault == "counter":
++        receipt["payload"]["evidence"]["optimizer_steps"] = [2]
++    elif fault == "scheduler":
++        receipt["payload"]["evidence"]["scheduler_state_sha256"] = "0" * 64
++    elif fault == "manifest_digest":
++        receipt["receipt"] = "0" * 64
++    elif fault == "boolean_count":
++        receipt["payload"]["evidence"]["optimizer_state_count"] = True
++    if fault in {"counter", "scheduler", "boolean_count"}:
++        from prime_rl.utils.recovery_plan import digest
++        receipt["receipt"] = digest({key: value for key, value in receipt.items() if key != "receipt"})
++    manifest.write_text(json.dumps(document))
++    with pytest.raises(ValueError):
++        inspect(target, config, recovery_manifest=manifest)
++
++
++@pytest.mark.parametrize("authored", [None, "None", 3])
++def test_native_null_and_authored_resume_remain_explicit(tmp_path, authored):
++    target, config = checkpoint(tmp_path, steps=8, warmup=10, resume_step=3)
++    document = tomllib.loads(config.read_text())
++    if authored is not None:
++        document["trainer"]["ckpt"]["resume_step"] = authored
++    config.write_text(tomli_w.dumps(document))
++    report = inspect(target, config)
++    assert report["declared_initial_step"] == (3 if authored == 3 else None)
++    assert report["all_optimizer_counters_equal"] == 8
++
++
++def test_zero_decay_horizon_is_not_silently_rewritten(tmp_path):
++    target, config = checkpoint(tmp_path, steps=8, warmup=10)
++    document = tomllib.loads(config.read_text())
++    document["trainer"]["scheduler"]["warmup_steps"] = 8
++    config.write_text(tomli_w.dumps(document))
++    with pytest.raises(ValueError, match="zero decay duration"):
++        inspect(target, config)
++    optimizer = torch.optim.AdamW([torch.nn.Parameter(torch.zeros(()))], lr=4e-7)
++    scheduler = native_cosine(optimizer, 8, 8)
++    with pytest.raises(ZeroDivisionError):
++        for _ in range(8):
++            optimizer.step()
++            scheduler.step()
++
++
++@pytest.mark.parametrize("fault", ["progress", "learning_rate"])
++def test_boolean_scalars_are_not_native_numeric_state(tmp_path, fault):
++    def change(value):
++        if fault == "progress":
++            value["app"]["progress"]["step"] = True
++        else:
++            value["app"]["optimizers"]["param_groups"][0]["lr"] = False
++
++    target, config = checkpoint(tmp_path, change, steps=1, min_lr=0)
++    with pytest.raises(ValueError, match="Progress step|learning rate"):
++        inspect(target, config)
++
++
++def test_scalar_cli_cannot_write_inside_checkpoint(tmp_path):
++    target, config = checkpoint(tmp_path)
++    output = target / "audit.json"
++    result = subprocess.run([sys.executable, str(Path(inspect_optimizer.__file__)), "--checkpoint", str(target),
++                             "--config", str(config), "--output", str(output)], capture_output=True, text=True)
++    assert result.returncode != 0 and "outside model artifacts" in result.stderr
++    assert not output.exists()
++
++
++@pytest.mark.parametrize("warmup", [3, 10])
++def test_zero_minimum_and_multiple_groups_restore_native_schedule(tmp_path, warmup):
++    target, config = checkpoint(tmp_path, steps=8, warmup=warmup, resume_step=3, min_lr=0, groups=2)
++    manifest = recovery_manifest(tmp_path, config)
++    report = inspect(target, config, recovery_manifest=manifest)
++    assert report["all_optimizer_counters_equal"] == 8
++    assert len(report["scheduler"]["final_learning_rates"]) == 2
++    assert report["recovery"]["recovery_plan_sha256"]
++
++
++def test_coherent_manifest_at_horizon_is_refused_by_auditor_bound(tmp_path):
++    from prime_rl.utils.recovery_plan import digest, validate_document
++
++    target, config = checkpoint(tmp_path, steps=8, warmup=10, resume_step=3)
++    manifest = recovery_manifest(tmp_path, config)
++    document = json.loads(manifest.read_text())
++    document["restore"]["step"] = 8
++    for role in ("trainer", "orchestrator"):
++        receipt = document["restore"][role]["receipt"]
++        receipt["payload"]["step"] = 8
++        receipt["receipt"] = digest({k: v for k, v in receipt.items() if k != "receipt"})
++    validate_document(document)
++    manifest.write_text(json.dumps(document))
++    with pytest.raises(ValueError, match="earlier native restore step"):
++        inspect(target, config, recovery_manifest=manifest)
++
++
++def test_original_effective_toml_nulls_preserved_and_sparse_replacement_refused(tmp_path):
++    target, config = checkpoint(tmp_path, steps=8, warmup=10, resume_step=3)
++    document = tomllib.loads(config.read_text())
++    document["trainer"]["ckpt"].update(resume_step="None", skip_progress=False, skip_scheduler=False, skip_optimizer=False)
++    document["trainer"]["optim"]["weight_decay"] = 0.01
++    config.write_text(tomli_w.dumps(document))
++    manifest = recovery_manifest(tmp_path, config)
++    assert inspect(target, config, recovery_manifest=manifest)["declared_initial_step"] == 3
++    # Native seal reads the effective TOML bytes, including explicit None strings.
++    del document["trainer"]["optim"]["weight_decay"]
++    config.write_text(tomli_w.dumps(document))
++    with pytest.raises(ValueError, match="original trainer.effective.toml"):
++        inspect(target, config, recovery_manifest=manifest)
++
++
+ @pytest.mark.parametrize("standalone", [False, True])
+ def test_seven_actual_cpu_updates_and_no_model_tensor_read(tmp_path, standalone):
+     target, config = checkpoint(tmp_path)
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index 06802d51..e3b7ffa0 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -21,6 +21,12 @@ Resolution order: CLI > config files (left-to-right) > class defaults. Merging i
+ 
+ Naming: CLI uses kebab-case (`--model.max-model-len`); TOML uses snake_case (`max_model_len`).
+ 
++In `pre_batch_filters` and `post_batch_filters`, monitoring (`enforce=false`)
++never blocks a later enforcing filter. The first enforcing hit drops the rollout
++and stops further checks. Drop counts name the enforcing filter, never a monitor.
++Detection flags are local to each pass: kept rollouts' pre-filter flags are reset
++before the post-filter pass.
++
+ ## Inspect & validate
+ 
+ ```bash
+diff --git a/skills/training/monitor-run/SKILL.md b/skills/training/monitor-run/SKILL.md
+index f4168ca1..66a9a305 100644
+--- a/skills/training/monitor-run/SKILL.md
++++ b/skills/training/monitor-run/SKILL.md
+@@ -9,6 +9,20 @@ description: Monitor an ongoing prime-rl training run — find the output direct
+ 
+ ### On launch
+ 
++Before allocating training GPUs, check the authored environment roster in the
++same runtime with `uv run python -m prime_rl.utils.preflight_envs --orchestrator
++orchestrator.toml --bindings paths.json --output env-preflight`. Add
++`--require-finite` when the experiment requires finite tasksets. The result
++retains task counts, the first-epoch effect of configured exclusions, and cleanup
++status. It does not exercise rollouts or qualify a judge/model.
++
++Each environment's `startup_timeout` bounds both address discovery and the first
++worker's `info` response. Startup errors identify the environment and its log;
++inspect that log before trying again. Broker health alone cannot establish worker
++readiness. A failed partial startup closes previously started local environments;
++external servers are never stopped. This check does not establish that every
++worker in an elastic pool can serve future requests.
++
+ 1. Find the output dir and read the resolved configs at `{output_dir}/configs/` (start with `rl.toml`).
+ 2. Confirm all processes are alive and the run is making progress.
+ 3. Write the initial summary into `{output_dir}/STATUS.md`.
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index dc3d42fa..ddc34d7a 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -169,6 +169,14 @@ eight-update horizon and interval three, not an already-running five-update
+ attempt without recoverable checkpoints. CPU Gloo/DTensor proof does not qualify
+ GPU FSDP, NCCL, model fit or numerical behavior.
+ 
++For an optional final artifact check after the recovered attempt has stopped, use
++the native [CPU auditor](../../../scripts/parity_diagnostics/checkpoint_audit/README.md)
++on immutable checkpoint/export artifacts.
++Use the original `trainer.effective.toml`, the explicit `recovery.json` and the
++exact training PyTorch runtime. Warmup may extend beyond the absolute horizon.
++The auditor validates saved state and declared recovery metadata; native restore,
++completion and cleanup receipts separately establish execution.
++
+ `run-completion.json` records the submitted and effective configs, parent and native
+ source inventories, each rank's observed optimizer steps, final saved artifacts,
+ closed training observations and the original process-supervision report. Completion
+diff --git a/src/prime_rl/orchestrator/envs.py b/src/prime_rl/orchestrator/envs.py
+index e9cf068f..97fc9ff0 100644
+--- a/src/prime_rl/orchestrator/envs.py
++++ b/src/prime_rl/orchestrator/envs.py
+@@ -20,7 +20,10 @@ import atexit
+ import multiprocessing as mp
+ import os
+ import queue
++import signal
+ import sys
++import time
++import uuid
+ from collections.abc import Iterator, Sequence
+ from multiprocessing.process import BaseProcess
+ from pathlib import Path
+@@ -33,17 +36,29 @@ from prime_rl.configs.orchestrator import EnvConfig, EvalEnvConfig, TrainEnvConf
+ from prime_rl.orchestrator.algo import Algorithm, build_algorithm
+ from prime_rl.orchestrator.sampler import Sampler
+ from prime_rl.orchestrator.types import Rollout
++from prime_rl.utils.diagnostic_supervision import OwnedProcesses
+ from prime_rl.utils.logger import get_logger
+ 
+ # Every wire trace validates into this type. WireTaskData (extra="allow") keeps the env's task
+ # fields without importing the env package — the orchestrator never reads them typed (only
+ # task.idx + task.model_dump).
+ ROLLOUT_TYPE = Rollout[vf.WireTaskData]
++ENV_OWNER_MARKER = "PRIME_RL_ENV_OWNER_ID"
+ 
+-# Max wait for a spawned env server to bind and report its address. The child
+-# loads the taskset (possibly downloading a dataset) before reporting, so this
+-# is generous.
+-ENV_SERVER_SPAWN_TIMEOUT = 600.0
++
++async def _finish_cleanup(awaitable):
++    """Repeated cancellation must wait for cleanup before propagating."""
++    task = asyncio.ensure_future(awaitable)
++    cancelled = None
++    while not task.done():
++        try:
++            await asyncio.shield(task)
++        except asyncio.CancelledError as error:
++            cancelled = error
++    result = task.result()
++    if cancelled is not None:
++        raise cancelled
++    return result
+ 
+ 
+ def _run_env_server(
+@@ -51,6 +66,7 @@ def _run_env_server(
+     log_file: str,
+     log_level: str,
+     json_logging: bool,
++    ownership_id: str,
+     legacy: bool = False,
+     **kwargs,
+ ) -> None:
+@@ -63,13 +79,14 @@ def _run_env_server(
+     method. ``legacy`` picks the v0 bridge."""
+     from functools import partial
+ 
++    os.environ[ENV_OWNER_MARKER] = ownership_id
++    fh = open(log_file, "w", buffering=1)
++    os.dup2(fh.fileno(), sys.stdout.fileno())
++    os.dup2(fh.fileno(), sys.stderr.fileno())
+     from verifiers.v1.serve import serve_env
+ 
+     from prime_rl.orchestrator.utils import setup_env_server_logging
+ 
+-    fh = open(log_file, "w", buffering=1)
+-    os.dup2(fh.fileno(), sys.stdout.fileno())
+-    os.dup2(fh.fileno(), sys.stderr.fileno())
+     serve_env(
+         legacy=legacy,
+         log_setup=partial(setup_env_server_logging, log_level, json_logging),
+@@ -88,6 +105,9 @@ class Env:
+         self.requires_group_scoring: bool = False
+         self._env_client: EnvClient | None = None
+         self._env_server_process: BaseProcess | None = None
++        self._death_pipe = None
++        self._log_file: Path | None = None
++        self._owned: OwnedProcesses | None = None
+ 
+     @property
+     def name(self) -> str:
+@@ -101,30 +121,67 @@ class Env:
+ 
+     async def start(self, log_dir: Path, log_level: str | None = None, json_logging: bool = False) -> None:
+         """Spawn the env server (if needed), connect, and cache its ``info``."""
+-        external = self.config.address is not None
+-        address = self.config.address or await self._spawn(log_dir, log_level or "INFO", json_logging)
+-        get_logger().debug(f"Connecting {self.name} to env server {address}")
+-        self._env_client = EnvClient(address=address)
+-        # A spawned server already reported its address *after* binding + loading,
+-        # so it's up — the untimed ``info`` below is enough. An external server has
+-        # no such handshake, so poll until it answers before we block on ``info``.
+-        if external:
+-            await self.env_client.wait_for_server_startup()
+-        info = await self.env_client.info()
+-        self.num_tasks = info.num_tasks
+-        self.requires_group_scoring = info.requires_group_scoring
++        if self._env_client is not None or self._env_server_process is not None:
++            raise RuntimeError(f"Env {self.name} already started")
++        deadline = time.monotonic() + self.config.startup_timeout
++        try:
++            address = self.config.address or await self._spawn(log_dir, log_level or "INFO", json_logging, deadline)
++            get_logger().debug(f"Connecting {self.name} to env server {address}")
++            self._env_client = EnvClient(address=address)
++
++            async def readiness():
++                if self.config.address is not None:
++                    await self.env_client.wait_for_server_startup(timeout=self.config.startup_timeout)
++                return await self.env_client.info()
++
++            # Pool health is answered by the broker; info must reach an initialized worker.
++            task = asyncio.create_task(readiness())
++            try:
++                while not task.done():
++                    self._check_startup(deadline)
++                    await asyncio.wait({task}, timeout=min(0.1, max(0, deadline - time.monotonic())))
++                info = task.result()
++                self._check_startup(None)
++            finally:
++                task.cancel()
++                await asyncio.gather(task, return_exceptions=True)
++            self.num_tasks = info.num_tasks
++            self.requires_group_scoring = info.requires_group_scoring
++        except BaseException:
++            await self.close()
++            raise
+         num_tasks = self.num_tasks if self.num_tasks is not None else "infinite"
+         get_logger().info(f"Env {self.name} ready: num_tasks={num_tasks} group_scoring={self.requires_group_scoring}")
+ 
+-    async def _spawn(self, log_dir: Path, log_level: str, json_logging: bool) -> str:
++    def _check_startup(self, deadline: float | None, phase: str = "waiting for an initialized worker") -> None:
++        process = self._env_server_process
++        reason = None
++        if process is not None and process.exitcode is not None:
++            reason = f"server exited with code {process.exitcode}"
++        elif deadline is not None and time.monotonic() >= deadline:
++            reason = f"startup exceeded {self.config.startup_timeout}s {phase}"
++        if reason is not None:
++            tail = ""
++            if self._log_file is not None and self._log_file.exists():
++                with self._log_file.open("rb") as stream:
++                    stream.seek(max(0, self._log_file.stat().st_size - 4096))
++                    tail = stream.read().decode(errors="replace")
++            location = f"log={self._log_file}" if self._log_file is not None else f"address={self.config.address}"
++            raise RuntimeError(f"Env {self.name}: {reason}; {location}\n{tail}")
++
++    async def _spawn(self, log_dir: Path, log_level: str, json_logging: bool, deadline: float) -> str:
+         """Spawn a v1 EnvServer child process (it loads the env; we never do).
+         The server binds an OS-assigned port (``:0``) and reports the concrete
+         address back over a queue — no free-port guess, no TOCTOU race. Its output
+         goes to ``<log_dir>/<name>.log`` (``log_dir`` is already the train/eval-split
+         ``.../logs/envs/{train,eval}`` the orchestrator passes in)."""
+         ctx = mp.get_context("spawn")
++        if not hasattr(os, "pidfd_open") or not hasattr(signal, "pidfd_send_signal"):
++            raise RuntimeError("Owned environment cleanup requires Linux pidfd support in this Python runtime")
++        ownership_id = uuid.uuid4().hex
+         address_queue: mp.Queue = ctx.Queue()
+         log_file = log_dir / f"{self.name}.log"
++        self._log_file = log_file
+         log_file.parent.mkdir(parents=True, exist_ok=True)
+         get_logger().debug(f"Spawning env server {self.name} (id={self.config.env_id}, log={log_file})")
+         server_kwargs = (
+@@ -137,26 +194,39 @@ class Env:
+             if self.config.is_legacy
+             else dict(legacy=False, config=self.config)
+         )
++        parent_pipe, child_pipe = ctx.Pipe()
++        self._death_pipe = parent_pipe
+         process = ctx.Process(
+             target=_run_env_server,
+             kwargs=dict(
+                 log_file=str(log_file),
+                 log_level=log_level,
+                 json_logging=json_logging,
++                ownership_id=ownership_id,
+                 **vf.pool_serve_kwargs(self.config.pool),
+                 address="tcp://127.0.0.1:0",
+                 address_queue=address_queue,
++                death_pipe=child_pipe,
+                 **server_kwargs,
+             ),
+             daemon=False,
+         )
+-        process.start()
+-        self._env_server_process = process
+         try:
+-            address = await asyncio.to_thread(address_queue.get, timeout=ENV_SERVER_SPAWN_TIMEOUT)
+-        except queue.Empty:
+-            raise RuntimeError(f"Env server {self.name} did not report its address within {ENV_SERVER_SPAWN_TIMEOUT}s")
++            self._owned = OwnedProcesses(None, ownership_id, marker_name=ENV_OWNER_MARKER)
++            process.start()
++            self._env_server_process = process
++            self._owned.root_pid = process.pid
++            self._owned.refresh()
++            child_pipe.close()
++            while True:
++                self._check_startup(deadline, "waiting for the server address")
++                try:
++                    address = address_queue.get_nowait()
++                    break
++                except queue.Empty:
++                    await asyncio.sleep(min(0.1, max(0, deadline - time.monotonic())))
+         finally:
++            child_pipe.close()
+             address_queue.close()
+             address_queue.join_thread()
+         get_logger().debug(f"Env server {self.name} bound at {address}")
+@@ -193,11 +263,49 @@ class Env:
+         )
+         return [ROLLOUT_TYPE.model_construct(**dict(wire)) for wire in wires]
+ 
+-    def shutdown(self) -> None:
+-        if self._env_server_process is None:
+-            return
+-        self._env_server_process.terminate()
+-        self._env_server_process = None
++    def _begin_shutdown(self) -> None:
++        try:
++            if self._owned is not None:
++                self._owned.refresh()
++        finally:
++            try:
++                if self._death_pipe is not None:
++                    self._death_pipe.close()
++                    self._death_pipe = None
++            finally:
++                process = self._env_server_process
++                if process is not None and process.is_alive():
++                    process.terminate()
++
++    def shutdown(self, deadline: float | None = None) -> None:
++        deadline = time.monotonic() + 20 if deadline is None else deadline
++        self._begin_shutdown()
++        process = self._env_server_process
++        if process is not None:
++            if self._owned is None:
++                raise RuntimeError(f"Env {self.name}: missing ownership record for server {process.pid}")
++            now = time.monotonic()
++            self._owned.terminate(timeout=max(0, deadline - now))
++            process.join(timeout=5)
++            if process.is_alive():
++                raise RuntimeError(f"Env {self.name}: server {process.pid} survived cleanup")
++            self._env_server_process = None
++            self._owned = None
++
++    async def close(self) -> None:
++        """Close our client and reap our server; external servers remain untouched."""
++
++        async def cleanup():
++            client, self._env_client = self._env_client, None
++            actions = [asyncio.to_thread(self.shutdown)]
++            if client is not None:
++                actions.append(client.close())
++            results = await asyncio.gather(*actions, return_exceptions=True)
++            failures = [result for result in results if isinstance(result, BaseException)]
++            if failures:
++                raise BaseExceptionGroup(f"Env {self.name} cleanup failed", failures)
++
++        await _finish_cleanup(cleanup())
+ 
+ 
+ class TrainEnv(Env):
+@@ -237,6 +345,11 @@ class Envs(Generic[EnvT]):
+ 
+     _envs: dict[str, EnvT]
+ 
++    def __init__(self, envs: Sequence[EnvT]):
++        self._envs = {env.name: env for env in envs}
++        if len(self._envs) != len(envs):
++            raise ValueError("Environment names must be unique within a group")
++
+     @property
+     def names(self) -> list[str]:
+         return list(self._envs.keys())
+@@ -257,27 +370,42 @@ class Envs(Generic[EnvT]):
+     async def start(self, log_dir: Path, log_level: str | None = None, json_logging: bool = False) -> None:
+         """Spawn env servers (where needed) and connect, one at a time. Each server
+         binds an OS-assigned port and reports it back, so there's no port race."""
+-        for env in self:
+-            await env.start(log_dir=log_dir, log_level=log_level, json_logging=json_logging)
+         atexit.register(self.shutdown)
++        try:
++            for env in self:
++                await env.start(log_dir=log_dir, log_level=log_level, json_logging=json_logging)
++        except BaseException:
++            await self.close()
++            raise
++
++    async def close(self) -> None:
++        """Close every client/server, including after partially successful startup."""
++
++        async def cleanup():
++            results = await asyncio.gather(*(env.close() for env in self), return_exceptions=True)
++            failures = [result for result in results if isinstance(result, BaseException)]
++            if failures:
++                raise BaseExceptionGroup("Environment cleanup failed", failures)
++            atexit.unregister(self.shutdown)
++
++        await _finish_cleanup(cleanup())
+ 
+     def shutdown(self) -> None:
+         """Terminate all spawned env server processes."""
+-        processes = [env._env_server_process for env in self if env._env_server_process is not None]
+-        if not processes:
+-            return
+-        logger = get_logger()
+-        logger.debug(f"Shutting down {len(processes)} env server(s)")
+-        for p in processes:
+-            p.terminate()
+-        for p in processes:
+-            p.join(timeout=25)
+-            if p.is_alive():
+-                logger.warning(f"Env server {p.pid} did not exit after 25s, force killing")
+-                p.kill()
+-                p.join(timeout=5)
++        failures = []
++        deadline = time.monotonic() + 20
++        for env in self:
++            try:
++                env._begin_shutdown()
++            except Exception as error:
++                failures.append(error)
+         for env in self:
+-            env._env_server_process = None
++            try:
++                env.shutdown(deadline=deadline)
++            except Exception as error:
++                failures.append(error)
++        if failures:
++            raise ExceptionGroup("Environment shutdown failed", failures)
+ 
+ 
+ class TrainEnvs(Envs[TrainEnv]):
+diff --git a/src/prime_rl/orchestrator/filters.py b/src/prime_rl/orchestrator/filters.py
+index ef8a72f1..02c624bb 100644
+--- a/src/prime_rl/orchestrator/filters.py
++++ b/src/prime_rl/orchestrator/filters.py
+@@ -12,7 +12,7 @@ import math
+ from dataclasses import dataclass
+ from typing import TYPE_CHECKING, Protocol
+ 
+-from prime_rl.configs.orchestrator import FilterConfig, LengthFilterConfig
++from prime_rl.configs.orchestrator import FilterConfig
+ from prime_rl.utils.logger import get_logger
+ 
+ if TYPE_CHECKING:
+@@ -172,10 +172,10 @@ def apply_filters(filters: list[RolloutFilter], rollouts: list[Rollout]) -> None
+     """Flag ``Rollout``\\ s in place with per-filter detection + drop decision.
+ 
+     Each rollout's ``filter_results`` dict records per-filter detection bools;
+-    ``is_filtered`` is True iff an enforcing filter detected it. First matching
+-    filter wins per rollout (no double-counting). Reward and trajectory tokens
+-    are left untouched so the rollout can still contribute to baseline
+-    calculations and metric aggregation.
++    ``is_filtered`` is True iff an enforcing filter detected it. Monitoring
++    detections do not stop subsequent checks; the first matching enforcing
++    filter stops the pass and owns the drop reason. Reward and trajectory
++    tokens are left untouched for baseline calculations and metric aggregation.
+     """
+     for rollout in rollouts:
+         rollout.filter_results = {f.name: False for f in filters}
+@@ -191,4 +191,4 @@ def apply_filters(filters: list[RolloutFilter], rollouts: list[Rollout]) -> None
+                 rollout.filter_results[filt.name] = True
+                 if filt.enforce:
+                     rollout.is_filtered = True
+-                break
++                    break
+diff --git a/src/prime_rl/orchestrator/train_sink.py b/src/prime_rl/orchestrator/train_sink.py
+index b1974b33..de7efe7f 100644
+--- a/src/prime_rl/orchestrator/train_sink.py
++++ b/src/prime_rl/orchestrator/train_sink.py
+@@ -293,8 +293,9 @@ class TrainSink:
+             if r.is_filtered:
+                 self.pre_filter_dropped += 1
+                 num_filtered += 1
+-                for name, hit in r.filter_results.items():
+-                    if hit:
++                for filt in self.pre_filters:
++                    if filt.enforce and r.filter_results.get(filt.name):
++                        name = filt.name
+                         self.pre_filter_dropped_by_name[name] = self.pre_filter_dropped_by_name.get(name, 0) + 1
+                         filtered_by_name[name] = filtered_by_name.get(name, 0) + 1
+                 continue
+diff --git a/src/prime_rl/utils/diagnostic_supervision.py b/src/prime_rl/utils/diagnostic_supervision.py
+index 588bbc4b..6f2e5dd8 100644
+--- a/src/prime_rl/utils/diagnostic_supervision.py
++++ b/src/prime_rl/utils/diagnostic_supervision.py
+@@ -66,9 +66,9 @@ def live_thread_group(pid, state):
+ class OwnedProcesses:
+     """Track PID start times so cleanup cannot signal a reused unrelated PID."""
+ 
+-    def __init__(self, root_pid, ownership_id):
++    def __init__(self, root_pid, ownership_id, *, marker_name="PRIME_RL_SUPERVISOR_ID"):
+         self.root_pid = root_pid
+-        self.ownership_marker = f"PRIME_RL_SUPERVISOR_ID={ownership_id}".encode()
++        self.ownership_marker = f"{marker_name}={ownership_id}".encode()
+         self.known = {}
+         self.cleanup_pids = set()
+         self.cleanup_events = []
+diff --git a/src/prime_rl/utils/preflight_envs.py b/src/prime_rl/utils/preflight_envs.py
+new file mode 100644
+index 00000000..3ff4e629
+--- /dev/null
++++ b/src/prime_rl/utils/preflight_envs.py
+@@ -0,0 +1,136 @@
++"""Start the authored environment servers, inspect task availability, and close them."""
++
++from __future__ import annotations
++
++import argparse
++import asyncio
++import hashlib
++import json
++import tomllib
++import traceback
++from pathlib import Path
++
++from prime_rl.configs.orchestrator import OrchestratorConfig
++from prime_rl.orchestrator.envs import Env, Envs, EvalEnvs, _finish_cleanup
++from prime_rl.orchestrator.train_source import TrainSource, validate_exclude_tasks
++from prime_rl.utils.prepare_components import _unique_object, bind
++
++
++async def preflight(config: OrchestratorConfig, output: Path, *, require_finite: bool = False) -> dict:
++    """Use the same startup path and exclusion semantics as training, without model requests."""
++    train = Envs([Env(item) for item in config.train.env])
++    evaluation = EvalEnvs(config.eval.env) if config.eval is not None else Envs([])
++    report = {
++        "schema_version": 1,
++        "status": "failed",
++        "scope": (
++            "Environment startup and task availability, with cleanup of the native spawned Verifiers pool; "
++            "no rollout, judge quality, model or GPU qualification."
++        ),
++        "require_finite": require_finite,
++        "environments": [],
++        "unused_exclusion_names": [],
++        "cleanup_completed": False,
++    }
++    try:
++        if not len(train) and not len(evaluation):
++            raise ValueError("No training or evaluation environments configured")
++        exclusions = validate_exclude_tasks(config.exclude_tasks_path) if config.exclude_tasks_path is not None else {}
++        report["unused_exclusion_names"] = sorted(set(exclusions) - set(train.names))
++        for group, envs in (("train", train), ("eval", evaluation)):
++            await envs.start(output / "logs" / group, config.log.vf_level, config.log.json_logging)
++            for env in envs:
++                record = {
++                    "group": group,
++                    "name": env.name,
++                    "env_id": env.config.env_id,
++                    "external": env.config.address is not None,
++                    "num_tasks": env.num_tasks,
++                    "requires_group_scoring": env.requires_group_scoring,
++                    "startup_timeout": env.config.startup_timeout,
++                }
++                report["environments"].append(record)
++                if require_finite and env.num_tasks is None:
++                    raise ValueError(
++                        f"Env {env.name} has an infinite taskset; finite tasks required for this preflight"
++                    )
++                if group == "train" and env.num_tasks == 0:
++                    raise ValueError(f"Training env {env.name} has no tasks")
++                if group == "eval":
++                    record["selected_examples"] = len(env.examples)
++        if len(train):
++            source = TrainSource(train, seed=config.seed, exclude_tasks=exclusions)
++            for record in report["environments"]:
++                if record["group"] != "train":
++                    continue
++                name = record["name"]
++                examples = source.examples[name]
++                record.update(
++                    first_epoch_tasks=None if examples is None else len(examples),
++                    initial_cursor=source.cursors[name],
++                    excluded_indices=len(exclusions.get(name, set())),
++                    full_pool_fallback=bool(
++                        record["num_tasks"]
++                        and len({i for i in exclusions.get(name, set()) if 0 <= i < record["num_tasks"]})
++                        == record["num_tasks"]
++                    ),
++                )
++        report["status"] = "passed"
++    except BaseException:
++        report["failure"] = traceback.format_exc()
++        raise
++    finally:
++
++        async def cleanup():
++            results = await asyncio.gather(evaluation.close(), train.close(), return_exceptions=True)
++            failures = [result for result in results if isinstance(result, BaseException)]
++            report["cleanup_completed"] = not failures
++            if failures:
++                report["status"] = "failed"
++                report["cleanup_errors"] = [repr(error) for error in failures]
++                raise BaseExceptionGroup("Environment preflight cleanup failed", failures)
++
++        try:
++            await _finish_cleanup(cleanup())
++        except BaseException:
++            report["status"] = "failed"
++            report["cleanup_interruption"] = traceback.format_exc()
++            raise
++        finally:
++            with (output / "result.json").open("x") as stream:
++                json.dump(report, stream, indent=2, allow_nan=False)
++                stream.write("\n")
++    return report
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--orchestrator", type=Path, required=True)
++    parser.add_argument("--bindings", type=Path)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--require-finite", action="store_true")
++    args = parser.parse_args()
++    raw = args.orchestrator.read_bytes()
++    values = json.loads(args.bindings.read_text(), object_pairs_hook=_unique_object) if args.bindings else {}
++    document, used = bind(tomllib.loads(raw.decode()), values)
++    config = OrchestratorConfig.model_validate(document)
++    args.output.mkdir(parents=True, exist_ok=False)
++    with (args.output / "inputs.json").open("x") as stream:
++        json.dump(
++            {
++                "orchestrator_sha256": hashlib.sha256(raw).hexdigest(),
++                "bound_names": sorted(used),
++                "config": config.model_dump(mode="json"),
++                "require_finite": args.require_finite,
++            },
++            stream,
++            indent=2,
++            allow_nan=False,
++        )
++        stream.write("\n")
++    report = asyncio.run(preflight(config, args.output, require_finite=args.require_finite))
++    print(json.dumps({"status": report["status"], "result": str(args.output / "result.json")}))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/fixtures/env_startup_fixture.py b/tests/fixtures/env_startup_fixture.py
+new file mode 100644
+index 00000000..d4d364a3
+--- /dev/null
++++ b/tests/fixtures/env_startup_fixture.py
+@@ -0,0 +1,44 @@
++"""Synthetic legacy environment loaded by real spawned Verifiers servers."""
++
++import json
++import os
++import signal
++import time
++from pathlib import Path
++
++
++def load_environment(mode="healthy", tasks=3, pid_directory=None):
++    if mode in {"slow_ignore_term", "healthy_ignore_term"}:
++        signal.signal(signal.SIGTERM, signal.SIG_IGN)
++    if pid_directory:
++        Path(pid_directory, str(os.getpid())).write_text(
++            json.dumps(
++                {"mode": mode, "start_ticks": Path("/proc/self/stat").read_text().rsplit(") ", 1)[1].split()[19]}
++            )
++        )
++    if mode == "load_failure":
++        raise RuntimeError("deliberate taskset initialization failure")
++    if mode in {"slow", "slow_ignore_term"}:
++        time.sleep(60)
++    if mode == "die_in_info":
++        from verifiers.v1.legacy import LegacyEnvServer
++
++        async def die(*args, **kwargs):
++            os._exit(23)
++
++        LegacyEnvServer._handle = die
++    if mode == "infinite_info":
++        from verifiers.v1.legacy import LegacyEnvServer
++
++        original = LegacyEnvServer._handle
++
++        async def infinite(self, *args, **kwargs):
++            self.num_tasks = None
++            return await original(self, *args, **kwargs)
++
++        LegacyEnvServer._handle = infinite
++    from datasets import Dataset
++    from verifiers import SingleTurnEnv
++
++    dataset = Dataset.from_dict({"question": ["synthetic prompt"] * tasks, "answer": ["1"] * tasks})
++    return SingleTurnEnv(dataset=dataset)
+diff --git a/tests/unit/orchestrator/test_env_startup.py b/tests/unit/orchestrator/test_env_startup.py
+new file mode 100644
+index 00000000..c87f1349
+--- /dev/null
++++ b/tests/unit/orchestrator/test_env_startup.py
+@@ -0,0 +1,243 @@
++import asyncio
++import json
++import time
++from pathlib import Path
++
++import pytest
++
++from prime_rl.configs.orchestrator import EnvConfig
++from prime_rl.orchestrator.envs import Env, Envs
++
++
++@pytest.fixture
++def fixture_path(monkeypatch):
++    path = Path(__file__).parents[2] / "fixtures"
++    monkeypatch.syspath_prepend(str(path))
++    return path
++
++
++def env(tmp_path, mode="healthy", *, workers=1, timeout=30, name=None):
++    pids = tmp_path / (name or mode)
++    pids.mkdir()
++    return Env(
++        EnvConfig(
++            id="env_startup_fixture",
++            name=name or mode,
++            args={"mode": mode, "pid_directory": str(pids)},
++            pool={"type": "static", "num_workers": workers},
++            startup_timeout=timeout,
++        )
++    )
++
++
++def assert_gone(directory):
++    for record in directory.iterdir():
++        path = Path(f"/proc/{record.name}/stat")
++        try:
++            fields = path.read_text().rsplit(") ", 1)[1].split()
++        except FileNotFoundError:
++            continue
++        assert fields[0] == "Z" or fields[19] != json.loads(record.read_text())["start_ticks"]
++
++
++def test_real_server_info_and_external_client_cleanup(fixture_path, tmp_path):
++    async def run():
++        owned = env(tmp_path)
++        try:
++            await owned.start(tmp_path / "logs")
++            assert owned.num_tasks == 3
++            child = owned._env_server_process
++            external = Env(EnvConfig(id="env_startup_fixture", address=owned.env_client.address, startup_timeout=5))
++            await external.start(tmp_path / "external")
++            assert external.num_tasks == 3
++            await external.close()
++            assert child.is_alive()
++        finally:
++            await owned.close()
++        assert not child.is_alive() and child.exitcode is not None
++        assert_gone(tmp_path / "healthy")
++
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize(
++    "mode,match",
++    [("load_failure", "deliberate taskset initialization failure"), ("die_in_info", "exited with code 23")],
++)
++def test_child_failure_before_and_after_address(fixture_path, tmp_path, mode, match):
++    async def run():
++        owned = env(tmp_path, mode, timeout=30)
++        began = time.monotonic()
++        with pytest.raises(RuntimeError, match=match):
++            await owned.start(tmp_path / "logs")
++        assert time.monotonic() - began < 20
++        assert owned._env_server_process is None and owned._env_client is None
++        assert_gone(tmp_path / mode)
++
++    asyncio.run(run())
++
++
++def test_real_pool_worker_initialization_failure_is_bounded(fixture_path, tmp_path):
++    async def run():
++        owned = env(tmp_path, "load_failure", workers=2, timeout=12)
++        began = time.monotonic()
++        with pytest.raises(RuntimeError, match="startup exceeded.*initialized worker"):
++            await owned.start(tmp_path / "logs")
++        assert 12 <= time.monotonic() - began < 25
++        assert len(list((tmp_path / "load_failure").iterdir())) == 2
++        assert_gone(tmp_path / "load_failure")
++        assert owned._env_server_process is None and owned._env_client is None
++
++    asyncio.run(run())
++
++
++def test_cancelled_queue_wait_reaps_child_without_background_thread(fixture_path, tmp_path):
++    async def run():
++        owned = env(tmp_path, "slow")
++        task = asyncio.create_task(owned.start(tmp_path / "logs"))
++        deadline = time.monotonic() + 15
++        while not list((tmp_path / "slow").iterdir()):
++            assert time.monotonic() < deadline
++            await asyncio.sleep(0.1)
++        task.cancel()
++        with pytest.raises(asyncio.CancelledError):
++            await task
++        assert owned._env_server_process is None
++        assert_gone(tmp_path / "slow")
++
++    began = time.monotonic()
++    asyncio.run(run())
++    assert time.monotonic() - began < 20
++
++
++def test_partial_collection_startup_closes_prior_servers(fixture_path, tmp_path):
++    async def run():
++        healthy = env(tmp_path, name="first")
++        broken = env(tmp_path, "load_failure", name="second")
++        collection = Envs([healthy, broken])
++        with pytest.raises(RuntimeError, match="initialization failure"):
++            await collection.start(tmp_path / "logs")
++        assert all(item._env_server_process is None and item._env_client is None for item in collection)
++        assert_gone(tmp_path / "first")
++        assert_gone(tmp_path / "second")
++
++    asyncio.run(run())
++
++
++def test_four_unresponsive_pool_workers_are_stopped_without_external_owners(fixture_path, tmp_path):
++    async def run():
++        unrelated = env(tmp_path, name="external-owner")
++        try:
++            await unrelated.start(tmp_path / "logs")
++            client = Env(EnvConfig(id="env_startup_fixture", address=unrelated.env_client.address, startup_timeout=5))
++            await client.start(tmp_path / "external")
++            broken = env(tmp_path, "slow_ignore_term", workers=4, timeout=30)
++            began = time.monotonic()
++            with pytest.raises(RuntimeError, match="startup exceeded"):
++                await broken.start(tmp_path / "logs")
++            assert time.monotonic() - began < 60
++            assert len(list((tmp_path / "slow_ignore_term").iterdir())) == 4
++            assert_gone(tmp_path / "slow_ignore_term")
++            assert broken._env_server_process is None and broken._owned is None
++            await client.close()
++            assert unrelated._env_server_process.is_alive()
++            assert (await unrelated.env_client.info()).num_tasks == 3
++        finally:
++            await unrelated.close()
++        assert_gone(tmp_path / "external-owner")
++
++    asyncio.run(run())
++
++
++def test_repeated_cancellation_waits_for_all_owned_pool_workers(fixture_path, tmp_path):
++    async def run():
++        owned = [env(tmp_path, "healthy_ignore_term", workers=3, name=name) for name in ("first", "second")]
++        collection = Envs(owned)
++        await collection.start(tmp_path / "logs")
++        for item in owned:
++            deadline = time.monotonic() + 15
++            while len(list((tmp_path / item.name).iterdir())) != 3:
++                assert time.monotonic() < deadline
++                await asyncio.sleep(0.1)
++        task = asyncio.create_task(collection.close())
++        began = time.monotonic()
++        for _ in range(5):
++            await asyncio.sleep(0.1)
++            task.cancel()
++        with pytest.raises(asyncio.CancelledError):
++            await task
++        assert time.monotonic() - began < 27
++        for item in owned:
++            assert item._env_server_process is None and item._owned is None
++            assert_gone(tmp_path / item.name)
++
++    asyncio.run(run())
++
++
++def test_synchronous_shutdown_reaps_orphaned_workers_by_marker(fixture_path, tmp_path):
++    async def run():
++        owned = [env(tmp_path, "healthy_ignore_term", workers=3, name=name) for name in ("first", "second")]
++        collection = Envs(owned)
++        owners = []
++        try:
++            await collection.start(tmp_path / "logs")
++            for item in owned:
++                deadline = time.monotonic() + 15
++                while len(list((tmp_path / item.name).iterdir())) != 3:
++                    assert time.monotonic() < deadline
++                    await asyncio.sleep(0.1)
++                owner = item._owned
++                owners.append((owner, tmp_path / item.name))
++                assert not {int(record.name) for record in (tmp_path / item.name).iterdir()} & owner.known.keys()
++                process = item._env_server_process
++                process.kill()
++                await asyncio.to_thread(process.join, 5)
++                assert not process.is_alive()
++            began = time.monotonic()
++            await asyncio.to_thread(collection.shutdown)
++            assert time.monotonic() - began < 32
++            for item in owned:
++                assert item._env_server_process is None and item._owned is None
++                assert_gone(tmp_path / item.name)
++        finally:
++            await collection.close()
++            for owner, directory in owners:
++                owner.known.update(
++                    {
++                        int(record.name): int(json.loads(record.read_text())["start_ticks"])
++                        for record in directory.iterdir()
++                    }
++                )
++                await asyncio.to_thread(owner.terminate, 0)
++
++    asyncio.run(run())
++
++
++def test_ownership_read_failure_still_notifies_and_stops_direct_child(fixture_path, tmp_path, monkeypatch):
++    async def run():
++        owned = env(tmp_path)
++        await owned.start(tmp_path / "logs")
++        process = owned._env_server_process
++        original = owned._owned.refresh
++
++        def fail():
++            raise OSError("injected ownership read failure")
++
++        try:
++            monkeypatch.setattr(owned._owned, "refresh", fail)
++            with pytest.raises(OSError, match="ownership read failure"):
++                owned._begin_shutdown()
++            assert owned._death_pipe is None
++            await asyncio.to_thread(process.join, 5)
++            assert not process.is_alive()
++        finally:
++            monkeypatch.setattr(owned._owned, "refresh", original)
++            await owned.close()
++
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize("timeout", [0, -1, float("nan"), float("inf")])
++def test_startup_timeout_must_be_finite_positive(timeout):
++    with pytest.raises(ValueError):
++        EnvConfig(id="env_startup_fixture", startup_timeout=timeout)
+diff --git a/tests/unit/orchestrator/test_filters.py b/tests/unit/orchestrator/test_filters.py
+index d2a0489a..f4808bb3 100644
+--- a/tests/unit/orchestrator/test_filters.py
++++ b/tests/unit/orchestrator/test_filters.py
+@@ -1,12 +1,14 @@
+ import math
+ import uuid
+ 
++import pytest
+ import verifiers.v1 as vf
+ 
+-from prime_rl.configs.orchestrator import GibberishFilterConfig, RepetitionFilterConfig
++from prime_rl.configs.orchestrator import GibberishFilterConfig, RepetitionFilterConfig, ZeroAdvantageFilterConfig
+ from prime_rl.orchestrator.filters import (
+     GibberishFilter,
+     RepetitionFilter,
++    ZeroAdvantageFilter,
+     apply_filters,
+     setup_filter,
+     setup_filters,
+@@ -286,9 +288,10 @@ def test_apply_filters_preserves_clean_rollouts():
+     assert rollout.is_filtered is False
+ 
+ 
+-def test_apply_filters_first_filter_wins():
++@pytest.mark.parametrize("second_enforce", [True, False])
++def test_apply_filters_first_filter_wins(second_enforce):
+     gibberish_filter = _make_gibberish_filter(enforce=True)
+-    repetition_filter = _make_repetition_filter(window=2, enforce=True)
++    repetition_filter = _make_repetition_filter(window=2, enforce=second_enforce)
+ 
+     rollout = _make_rollout(
+         completion_ids=[120_000, 1, 2],
+@@ -402,3 +405,72 @@ def test_apply_filters_monitor_only_mixed_batch():
+     assert dirty.reward == 1.0
+     assert clean.is_filtered is False
+     assert dirty.is_filtered is False
++
++
++def test_apply_filters_monitor_hits_do_not_bypass_enforcement():
++    filters = setup_filters(
++        [
++            GibberishFilterConfig(enforce=False),
++            RepetitionFilterConfig(window=2, enforce=False),
++            ZeroAdvantageFilterConfig(enforce=True),
++        ],
++        vocab_size=256_000,
++        kind="pre-batch",
++    )
++    assert [(f.name, f.enforce) for f in filters] == [
++        ("gibberish", False),
++        ("repetition", False),
++        ("zero_advantage", True),
++    ]
++    rollout = _make_rollout([120_000, 1, 2], [-20.0, -0.001, -0.001])
++    rollout.advantages = [0.0, 0.0, 0.0]
++    original_nodes = [node.model_dump() for node in rollout.nodes]
++
++    apply_filters(filters, [rollout])
++
++    assert rollout.filter_results == {"gibberish": True, "repetition": True, "zero_advantage": True}
++    assert rollout.is_filtered is True
++    assert rollout.reward == 1.0
++    assert rollout.advantages == [0.0, 0.0, 0.0]
++    assert [node.model_dump() for node in rollout.nodes] == original_nodes
++
++
++def test_apply_filters_multiple_monitors_record_detections_without_dropping():
++    rollout = _make_rollout([120_000, 1, 2], [-20.0, -0.001, -0.001])
++
++    apply_filters([_make_gibberish_filter(), _make_repetition_filter(window=2)], [rollout])
++
++    assert rollout.filter_results == {"gibberish": True, "repetition": True}
++    assert rollout.is_filtered is False
++
++
++def test_apply_filters_first_enforcing_hit_stops_after_monitor_hit():
++    rollout = _make_rollout([120_000, 1, 2], [-20.0, -0.001, -0.001])
++    rollout.advantages = [0.0, 0.0, 0.0]
++
++    apply_filters(
++        [
++            _make_gibberish_filter(),
++            _make_repetition_filter(window=2, enforce=True),
++            ZeroAdvantageFilter("zero_advantage"),
++        ],
++        [rollout],
++    )
++
++    assert rollout.filter_results == {"gibberish": True, "repetition": True, "zero_advantage": False}
++    assert rollout.is_filtered is True
++
++
++def test_apply_filters_no_hits_clears_previous_pass_annotations():
++    rollout = _make_rollout([10, 20, 30], [-1.0, -1.0, -1.0])
++    rollout.advantages = [1.0, 1.0, 1.0]
++    rollout.is_filtered = True
++    rollout.filter_results = {"old_reason": True}
++
++    apply_filters(
++        [_make_gibberish_filter(), _make_repetition_filter(window=2), ZeroAdvantageFilter("zero_advantage")],
++        [rollout],
++    )
++
++    assert rollout.filter_results == {"gibberish": False, "repetition": False, "zero_advantage": False}
++    assert rollout.is_filtered is False
+diff --git a/tests/unit/orchestrator/test_sample_mixer.py b/tests/unit/orchestrator/test_sample_mixer.py
+index 52b2e7fc..972cf769 100644
+--- a/tests/unit/orchestrator/test_sample_mixer.py
++++ b/tests/unit/orchestrator/test_sample_mixer.py
+@@ -8,6 +8,7 @@ import pytest
+ 
+ from prime_rl.configs.orchestrator import OrchestratorConfig, SampleMixerConfig
+ from prime_rl.orchestrator.dispatcher import RolloutDispatcher
++from prime_rl.orchestrator.filters import GibberishFilter, RepetitionFilter, ZeroAdvantageFilter
+ from prime_rl.orchestrator.train_sink import TrainSink, allocate_env_quotas, compute_env_max_quotas
+ from prime_rl.orchestrator.train_source import TrainSource
+ from prime_rl.orchestrator.types import GroupState, InflightRollout, Policy
+@@ -81,6 +82,46 @@ def _make_sink(
+     )
+ 
+ 
++@pytest.mark.parametrize("stage", ["pre", "post", "both", "handoff"])
++def test_train_sink_monitor_hits_do_not_bypass_enforcement(stage):
++    sink = _make_sink([_make_env("test")], batch_size=4)
++    filters = [
++        GibberishFilter("gibberish", token_id_threshold=100_000, logprob_threshold=-15.0),
++        RepetitionFilter("repetition", window=2, logprob_threshold=-0.01),
++        ZeroAdvantageFilter("zero_advantage"),
++    ]
++    if stage in {"pre", "both"}:
++        sink.pre_filters = filters
++    elif stage == "handoff":
++        sink.pre_filters = filters[:-1]
++    if stage in {"post", "both", "handoff"}:
++        sink.post_filters = filters
++    group_id = uuid.uuid4()
++    group = [_make_rollout("test", 0, n_tokens=3, group_id=group_id) for _ in range(4)]
++    for i, rollout in enumerate(group):
++        rollout.branches = [
++            SimpleNamespace(token_ids=[120_000, 1, 2], logprobs=[-20.0, -0.001, -0.001], sampled_mask=[True] * 3)
++        ]
++        rollout.advantages = [float(i % 2)] * 3
++    sink.pending_groups[group_id] = group
++
++    asyncio.run(sink.process_group(group_id))
++    if stage == "handoff":
++        assert len(sink.pending_batch) == 4
++        assert all(r.filter_results == {} for r in group)
++    batch = sink.process_batch()
++
++    assert len(batch.samples) == 2
++    assert batch.samples[0] is group[1].samples[0]
++    assert batch.samples[1] is group[3].samples[0]
++    assert group[0].is_filtered and group[2].is_filtered
++    assert not group[1].is_filtered and not group[3].is_filtered
++    assert group[0].filter_results == {"gibberish": True, "repetition": True, "zero_advantage": True}
++    assert sink.pre_filter_seen == 4
++    assert sink.pre_filter_dropped == (2 if stage in {"pre", "both"} else 0)
++    assert sink.pre_filter_dropped_by_name == ({"zero_advantage": 2} if stage in {"pre", "both"} else {})
++
++
+ def test_allocate_env_quotas_exact_sum_and_proportions():
+     quotas = allocate_env_quotas(1024, {"math": 0.25, "ifeval": 0.35, "eu": 0.25, "safety": 0.15})
+     assert sum(quotas.values()) == 1024
+diff --git a/tests/unit/test_preflight_envs.py b/tests/unit/test_preflight_envs.py
+new file mode 100644
+index 00000000..1f429fcc
+--- /dev/null
++++ b/tests/unit/test_preflight_envs.py
+@@ -0,0 +1,198 @@
++import asyncio
++import json
++import os
++import subprocess
++import sys
++import threading
++import time
++from pathlib import Path
++
++import pytest
++import tomli_w
++
++from prime_rl.configs.orchestrator import OrchestratorConfig
++from prime_rl.utils.diagnostic_supervision import OwnedProcesses, Stop
++from prime_rl.utils.preflight_envs import preflight
++
++
++def run_preflight(
++    tmp_path, *, modes=("healthy",), exclusions=None, finite=False, evaluation=False, workers=1, timeout=30
++):
++    fixture = Path(__file__).parents[1] / "fixtures"
++    groups = []
++    for index, mode in enumerate(modes):
++        pids = tmp_path / f"pids-{index}"
++        pids.mkdir()
++        groups.append(
++            {
++                "id": "env_startup_fixture",
++                "name": f"custom-{index}",
++                "startup_timeout": timeout,
++                "pool": {"type": "static", "num_workers": workers},
++                "args": {
++                    "mode": "${MODE}" if index == 0 else mode,
++                    "pid_directory": str(pids),
++                    "tasks": 0 if mode == "empty" else 3,
++                },
++            }
++        )
++    (tmp_path / "exclusions.json").write_text(json.dumps(exclusions or {}))
++    document = {"train": {"env": groups}, "exclude_tasks_path": "${EXCLUSIONS}"}
++    if evaluation:
++        pids = tmp_path / "pids-eval"
++        pids.mkdir()
++        document["eval"] = {
++            "env": [
++                {
++                    "id": "env_startup_fixture",
++                    "name": "heldout",
++                    "num_examples": 2,
++                    "pool": {"type": "static", "num_workers": 1},
++                    "args": {"pid_directory": str(pids)},
++                }
++            ]
++        }
++    config = tmp_path / "orchestrator.toml"
++    config.write_text(tomli_w.dumps(document))
++    bindings = tmp_path / "bindings.json"
++    bindings.write_text(json.dumps({"MODE": modes[0], "EXCLUSIONS": str(tmp_path / "exclusions.json")}))
++    output = tmp_path / "result"
++    original = config.read_bytes()
++    command = [
++        sys.executable,
++        "-B",
++        "-m",
++        "prime_rl.utils.preflight_envs",
++        "--orchestrator",
++        str(config),
++        "--bindings",
++        str(bindings),
++        "--output",
++        str(output),
++    ]
++    if finite:
++        command.append("--require-finite")
++    result = subprocess.run(
++        command,
++        env={**os.environ, "PYTHONPATH": str(fixture) + os.pathsep + os.environ.get("PYTHONPATH", "")},
++        capture_output=True,
++        text=True,
++        timeout=120,
++    )
++    assert (output / "result.json").exists(), result.stderr
++    report = json.loads((output / "result.json").read_text())
++    assert config.read_bytes() == original
++    for directory in tmp_path.glob("pids-*"):
++        for record in directory.iterdir():
++            try:
++                fields = Path(f"/proc/{record.name}/stat").read_text().rsplit(") ", 1)[1].split()
++            except FileNotFoundError:
++                continue
++            assert fields[0] == "Z" or fields[19] != json.loads(record.read_text())["start_ticks"]
++    return result, report, output
++
++
++def test_cli_authored_roster_bindings_exclusions_and_eval(tmp_path):
++    result, report, output = run_preflight(
++        tmp_path,
++        modes=("healthy", "healthy"),
++        exclusions={"custom-0": [0, 1, 2], "custom-1": [1], "unused": [0]},
++        evaluation=True,
++    )
++    assert result.returncode == 0, result.stderr
++    assert report["status"] == "passed" and report["cleanup_completed"] is True
++    first, second, evaluation = report["environments"]
++    assert first["full_pool_fallback"] is True and first["first_epoch_tasks"] == 3
++    assert second["full_pool_fallback"] is False and second["first_epoch_tasks"] == 2
++    assert evaluation["selected_examples"] == 2
++    assert report["unused_exclusion_names"] == ["unused"]
++    assert json.loads((output / "inputs.json").read_text())["bound_names"] == ["EXCLUSIONS", "MODE"]
++
++
++def test_cli_partial_failure_is_nonzero_with_cleanup_receipt(tmp_path):
++    result, report, _ = run_preflight(tmp_path, modes=("healthy", "load_failure"))
++    assert result.returncode != 0 and report["status"] == "failed"
++    assert report["cleanup_completed"] is True
++    assert "initialization failure" in report["failure"]
++
++
++def test_cli_cleanup_receipt_covers_four_sigterm_ignoring_workers(tmp_path):
++    result, report, _ = run_preflight(tmp_path, modes=("slow_ignore_term",), workers=4, timeout=30)
++    assert result.returncode != 0 and report["status"] == "failed"
++    assert report["cleanup_completed"] is True
++    assert "startup exceeded" in report["failure"]
++    assert len(list((tmp_path / "pids-0").iterdir())) == 4
++
++
++@pytest.mark.parametrize("finite", [False, True])
++def test_infinite_wire_count_is_supported_or_explicitly_refused(tmp_path, finite):
++    result, report, _ = run_preflight(
++        tmp_path, modes=("infinite_info",), exclusions={"custom-0": [3, 5]}, finite=finite
++    )
++    assert report["cleanup_completed"] is True
++    if finite:
++        assert result.returncode != 0 and "infinite taskset" in report["failure"]
++    else:
++        assert result.returncode == 0, result.stderr
++        row = report["environments"][0]
++        assert row["num_tasks"] is None and row["first_epoch_tasks"] is None and row["initial_cursor"] == 6
++
++
++def test_empty_training_dataset_fails(tmp_path):
++    result, report, _ = run_preflight(tmp_path, modes=("empty",))
++    assert result.returncode != 0
++    assert report["cleanup_completed"] and "has no tasks" in report["failure"]
++
++
++@pytest.mark.parametrize("cleanup_fails", [False, True])
++def test_cancelled_preflight_retains_cleanup_outcome(tmp_path, monkeypatch, cleanup_fails):
++    monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "fixtures"))
++    pid_directory = tmp_path / "pids"
++    pid_directory.mkdir()
++    output = tmp_path / "result"
++    output.mkdir()
++    config = OrchestratorConfig.model_validate(
++        {
++            "train": {
++                "env": [
++                    {
++                        "id": "env_startup_fixture",
++                        "pool": {"type": "static", "num_workers": 1},
++                        "args": {"pid_directory": str(pid_directory)},
++                    }
++                ]
++            }
++        }
++    )
++    cleaning = threading.Event()
++    original = OwnedProcesses.terminate
++
++    def delayed(self, timeout=20):
++        result = original(self, timeout=timeout)
++        cleaning.set()
++        time.sleep(0.5)
++        if cleanup_fails:
++            raise Stop("injected cleanup failure after child exit")
++        return result
++
++    monkeypatch.setattr(OwnedProcesses, "terminate", delayed)
++
++    async def run():
++        task = asyncio.create_task(preflight(config, output))
++        deadline = time.monotonic() + 30
++        while not cleaning.is_set():
++            assert time.monotonic() < deadline and not task.done()
++            await asyncio.sleep(0.05)
++        task.cancel()
++        with pytest.raises(BaseExceptionGroup if cleanup_fails else asyncio.CancelledError):
++            await task
++
++    asyncio.run(run())
++    report = json.loads((output / "result.json").read_text())
++    assert report["status"] == "failed"
++    assert report["cleanup_completed"] is not cleanup_fails
++    if cleanup_fails:
++        assert "injected cleanup failure after child exit" in str(report["cleanup_errors"])
++    else:
++        assert "cleanup_errors" not in report
++        assert "CancelledError" in report["cleanup_interruption"]

@@ -154,6 +154,23 @@ this one. The [integration review](../../docs/reviews/prime-rl-single-node-recov
 covers CPU preparation, lifecycle and four-rank full-state recovery. GPU model
 fit, NCCL transfer, actual serving and site recovery remain unqualified.
 
+For **new experiments with the reviewed validation fixes**, optionally apply
+`recovery-validation.patch` after the nine-patch source above:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/recovery-validation.patch"
+test "$(git write-tree)" = 5efbf739fa91632f3b40345aadb4dc70fc92c179
+```
+
+This adds [bounded environment startup and cleanup](https://github.com/OpenEuroLLM/post-training-hub/issues/5),
+[warmup/recovery artifact audits](https://github.com/OpenEuroLLM/post-training-hub/issues/6),
+and [correct monitor/enforcement ordering](https://github.com/OpenEuroLLM/post-training-hub/issues/7).
+See the [CPU integration review](../../docs/reviews/prime-rl-recovery-validation-20261222.json)
+for the tested scope. Filtering changes which rollouts train; this is a corrected
+repeat. Prepare a new run with this source; its config producer identity differs.
+Keep existing `0c309` snapshots unchanged and resume them with their original
+source. The patch does not migrate frozen runs or establish GPU qualification.
+
 Owner and removal plan remain those in `ORDINARY_BF16_PIN.json`: replace the
 reconstruction stack with a published owner-native revision after review and
 matching qualification. Recovery algorithms stay in Prime-RL.

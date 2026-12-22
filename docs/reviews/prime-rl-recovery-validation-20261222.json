@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "kind": "native_recovery_validation_integration",
+  "date": "2026-12-22",
+  "decision": "accepted_for_opt_in_source_and_scoped_cpu_support",
+  "native": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "base_commit": "0c309b3b7bcb10d5860c639170d210e419ef2c47",
+    "commit": "9d8318655e0d26c2b711a56b3adec69a63895c40",
+    "tree": "5efbf739fa91632f3b40345aadb4dc70fc92c179",
+    "production_content_sha256": "e75522f3d4f7fd54b0d6932d080203d5f32d2e196881301974b8a7b73b171c52",
+    "deliveries": [
+      {
+        "scope": "checkpoint auditor",
+        "original_commit": "ac860566b412576cce005b61504845425f274bf2",
+        "integrated_commit": "938f003d59a4d60ce79e00dccdbc58d00c619f0a"
+      },
+      {
+        "scope": "monitor/enforcement",
+        "original_commit": "d180b66bb7333ef610b819c61e17af4e90d2c0df",
+        "integrated_commit": "78baef28e40edabcc8ac3df57c9f7e12d77dc135"
+      },
+      {
+        "scope": "environment startup",
+        "original_commit": "1a88b5254578de95deab4443b5c68e33d85720d1",
+        "integrated_commit": "9d8318655e0d26c2b711a56b3adec69a63895c40"
+      }
+    ],
+    "all_20_delivered_files_byte_identical": true,
+    "source_join_report": {
+      "bytes": 3202,
+      "sha256": "0cac427a8189eb84aaad62cbe323a004cd55d488f0cd33046d8174dd67ca5741"
+    }
+  },
+  "issues": [
+    "https://github.com/OpenEuroLLM/post-training-hub/issues/5",
+    "https://github.com/OpenEuroLLM/post-training-hub/issues/6",
+    "https://github.com/OpenEuroLLM/post-training-hub/issues/7"
+  ],
+  "behavior": [
+    "Native environment startup waits for address and one initialized worker with an authored finite timeout; failure/cancellation retains cleanup outcome for the owned spawned Verifiers pool.",
+    "Checkpoint audits support authored warmup and recovery metadata while retaining absolute final optimizer counters; artifact evidence alone does not prove actual restore.",
+    "Monitor-only filter matches continue to the enforcing filters; only enforcing hits count as drop reasons. First enforcing hit wins and flags remain local to each filter pass."
+  ],
+  "compatibility": {
+    "hub_base_commit": "40f53a5ea64c53025b963ae888561e84bb88553c",
+    "hub_reader_changes": false,
+    "expected_updates_remains_absolute": true,
+    "original_nine_patch_files_and_records_unchanged_from": "c15fe73",
+    "new_preparation_required": true,
+    "reason": "EnvConfig.startup_timeout changes the native config producer identity and effective config; source identity remains strict.",
+    "frozen_original_bundle_decoder_cases": {
+      "accepted_by_original": 4,
+      "refused_by_corrected": 4
+    },
+    "old_bundle_original_probe": {
+      "bytes": 527,
+      "sha256": "1176b23f4b330a75d98a9b1dbb7465ac0601f5bdb2c829d10252b6eedf7a1e89"
+    },
+    "old_bundle_corrected_probe": {
+      "bytes": 1343,
+      "sha256": "0e14445fd66de4a54cfdfb27162ee0a09ffe7b6e11125fa777cfdaa321394e93"
+    },
+    "scientific_boundary": "Corrected filtering changes retained rollout selection. New source is a corrected repeat, not exact historical replay; frozen snapshots resume only with their original source."
+  },
+  "owner_validation": {
+    "checkpoint_auditor": {
+      "passed": 127,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "result": {
+        "bytes": 21787,
+        "sha256": "0c0d9f5483045949e60a19d785e33c1643db4d9b10d702d12fb2816db8773f48"
+      },
+      "scope": "Actual CPU DCP save/restore, full tensor/export checks and two-rank Gloo fixtures."
+    },
+    "monitor_enforcement": {
+      "passed": 52,
+      "known_base_failure_deselected": 1,
+      "decisive_regressions_failing_on_base": 7,
+      "result": {
+        "bytes": 864,
+        "sha256": "6234d074b0c0b899189104af7e1b5c92eb4bd5c41f2d27fcd96017d9f61bf9df"
+      },
+      "base_limitation": "Existing test_stat expects five aggregate keys; native Stat emits six. Independently reproduced on unchanged 0c309."
+    },
+    "environment_startup": {
+      "passed": 22,
+      "regression_passed": 296,
+      "regression_deselected": 92,
+      "result": {
+        "bytes": 862,
+        "sha256": "f80ca6d1862238af25485509554f66a2954c906acfd95c7df311755e9dcaef69"
+      },
+      "regression_result": {
+        "bytes": 1187,
+        "sha256": "9cb9b9b8d264d964fd2de0fbdab7623d7cb54595d0224aa716d8d9894f83a43a"
+      },
+      "scope": "Actual CPU spawned Verifiers servers/workers, cancellation, orphan cleanup and standalone authored-config preflight CLI."
+    },
+    "counts_are_separate_suites_not_unique_cases": true
+  },
+  "integration_validation": {
+    "focused_native_passed": 9,
+    "focused_scope": "Four warmup/recovery standalone audit cases, four native TrainSink monitor/enforcement cases and one actual environment-preflight CLI case.",
+    "result": {
+      "bytes": 1695,
+      "sha256": "6930185193b58cbb897b59a77004a1f9ff9a029514ddcb94e4b7672602d4a597"
+    },
+    "actual_native_to_hub_preparation_cases": 4,
+    "layouts": "Single node; 1/2 policy replicas; optional judge off/on. Synthetic parents and configured provider hashes.",
+    "downgrade_refusals": 16,
+    "native_preparation_report": {
+      "bytes": 9377,
+      "sha256": "fd3e9d6c71ff576305044abedfa51f250f7b82a7618a440ebbf87bc15a55f2c2"
+    },
+    "hub_consumer_report": {
+      "bytes": 6026,
+      "sha256": "0a257bf65a7e7429a38b8bd946357ec7025703f742e76ecdcf34827ee6d5cb5d"
+    },
+    "no_training_or_serving_executed_in_matrix": true
+  },
+  "public_reconstruction": {
+    "patches_checked": 10,
+    "every_intermediate_tree_matches_native_commit": true,
+    "frozen_c15fe73_nine_patch_bytes_and_records_unchanged": true,
+    "nine_patch_tree": "ef01540f9b21765b12a51568e0b2aaac011aa758",
+    "final_tree": "5efbf739fa91632f3b40345aadb4dc70fc92c179",
+    "report": {
+      "bytes": 2607,
+      "sha256": "4c48f108f33a65ceca53563535615ebab8b29416f8dfc7baa46e46ea99945c1b"
+    },
+    "scope": "Private Git index reconstruction only; no runtime or site execution."
+  },
+  "reviews": [
+    {
+      "scope": "checkpoint auditor",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT",
+      "basis": "Independent static review; tests executed by implementation agents.",
+      "receipt": {
+        "bytes": 1076,
+        "sha256": "d38883891f1b43381493e34c2b70b4eaa04b048c5ea6e44676ccb9f19d58e969"
+      },
+      "review": {
+        "bytes": 6144,
+        "sha256": "7f8bc2245cc52dfc5f2b624d50c3da501e23bbe91dd517c80a58b1b396c9dd47"
+      },
+      "packet": {
+        "bytes": 134084,
+        "sha256": "964f38d1406593bcecafd66bdb2caad9c0f8ce70e21cf4f6b562741e4698b61f"
+      }
+    },
+    {
+      "scope": "checkpoint auditor",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT",
+      "basis": "Independent static review; tests executed by implementation agents.",
+      "receipt": {
+        "bytes": 1172,
+        "sha256": "5093d085269f2ac90c335358b52796312ef22f22b8f4810808850d52e4834518"
+      },
+      "review": {
+        "bytes": 3750,
+        "sha256": "07a2ae689f82e4d9babd5b99f5eb9b13bdaa52551afa7ba35a43bb95f3a2741b"
+      },
+      "packet": {
+        "bytes": 134084,
+        "sha256": "964f38d1406593bcecafd66bdb2caad9c0f8ce70e21cf4f6b562741e4698b61f"
+      }
+    },
+    {
+      "scope": "monitor/enforcement",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT; final source unchanged; requested checks completed",
+      "basis": "Independent static review; tests executed by implementation agents.",
+      "receipt": {
+        "bytes": 1451,
+        "sha256": "3d14dde9d7ee82f206c01fdc448f03bde033fb36232e87f5d38134d76faab5b7"
+      },
+      "review": {
+        "bytes": 10355,
+        "sha256": "ea5028b3ef5375eda7c9143883eb402674226bd1fdb0a8d910dd3cd753d984f9"
+      },
+      "packet": {
+        "bytes": 78579,
+        "sha256": "83f1f97e5428a547edcaae6b965b2e7790b399f661e116ca0f48eca6b17b9609"
+      }
+    },
+    {
+      "scope": "monitor/enforcement",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT; final source unchanged",
+      "basis": "Independent static review; tests executed by implementation agents.",
+      "receipt": {
+        "bytes": 1401,
+        "sha256": "dd8adc4fe51257cbc3c3fabb4c01906cbf0e719c4607d08b5514e53cc338dd73"
+      },
+      "review": {
+        "bytes": 8605,
+        "sha256": "a31804365d145f770c3176a344f5147999eec4f02cbd361a5d6dd44d7ae1a90e"
+      },
+      "packet": {
+        "bytes": 78579,
+        "sha256": "83f1f97e5428a547edcaae6b965b2e7790b399f661e116ca0f48eca6b17b9609"
+      }
+    },
+    {
+      "scope": "environment startup",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT; final 22-case and 296-case regression conditions fulfilled",
+      "basis": "Independent static review; tests executed by implementation agents.",
+      "receipt": {
+        "bytes": 1078,
+        "sha256": "95e04d4d37b800daaf0ad01e0f187dfb2c87f842a71ac8e8e2495583727488d2"
+      },
+      "review": {
+        "bytes": 4399,
+        "sha256": "42e84dff01e80f07196382207bc137dffcabf340aad51786424a62f632b758a9"
+      },
+      "packet": {
+        "bytes": 88535,
+        "sha256": "6f01a5d89b1a34c23a82b2ad2c84303b371f0760708ac3a18b6378e1e591d2bd"
+      }
+    },
+    {
+      "scope": "environment startup",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT; final 22-case and 296-case regression conditions fulfilled",
+      "basis": "Independent static review; tests executed by implementation agents.",
+      "receipt": {
+        "bytes": 1170,
+        "sha256": "ada0bac64db59c69f726108e3fff69e785d35dbfc10efcdedb3acc53c49678c9"
+      },
+      "review": {
+        "bytes": 3603,
+        "sha256": "b4b06999d605f554cb972cf40a64e88dab7bc78432b76d39e2e10653a4793c56"
+      },
+      "packet": {
+        "bytes": 88535,
+        "sha256": "6f01a5d89b1a34c23a82b2ad2c84303b371f0760708ac3a18b6378e1e591d2bd"
+      }
+    }
+  ],
+  "limits": [
+    "No GPU, site, numerical parity, reward quality, model serving, full campaign or release qualification is added.",
+    "One initialized worker does not establish all-worker readiness or subsequent worker health.",
+    "The auditor must use the exact training runtime and original effective config; optional recovery metadata does not establish source equality or actual execution.",
+    "No historical filter impact is measured and no exact historical execution patch has been recovered.",
+    "CPU suite totals and earlier GPU qualifications retain their original source/environment scope.",
+    "Original frozen trial, native snapshots and Hub bundles are unchanged. No automatic migration or source upgrade is introduced."
+  ]
+}
