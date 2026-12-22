@@ -146,8 +146,25 @@ this snapshot is not a live scheduler observation.
   now has 79 passing native CPU checks and accepted Opus/Neon reviews. It screens
   authored task groups through the real sampler, GRPO, filters and mixer without
   starting a trainer. The Hub retains its source patch and evidence; its readers
-  are unchanged. Actual cohort execution and two complete nine-arm batches remain
-  tracked in [issue #8](https://github.com/OpenEuroLLM/post-training-hub/issues/8).
+  are unchanged. The first [fixed math screen](../qualification/prime_rl/tensorwave/math-cohort-8k4k-20261222.json)
+  failed its unchanged requirement of at least 16 eligible samples from three
+  distinct tasks per language. With 8,192 context and a 4,096 output cap, 61/64
+  samples hit the cap; three English samples stopped with recorded reward 1.
+  Replay confirmed four eligible English samples from one task—including a
+  capped negative-advantage sample—and none in Finnish. No rollout errors or
+  nonfinite values were recorded. Post-step cleanup was observed; rewards were
+  not regraded, and durable API/BF16 adapter-closure receipts were absent. Slurm
+  FAILED followed screen rejection, without timeout or cancellation evidence.
+  No training, recovery, numerical matching or nine-arm qualification follows.
+  [Independent, Opus and Neon reviews](reviews/math-cohort-8k4k-20261222.json)
+  retain the verdicts and editorial corrections. Run3d's retained recipe and
+  per-update length means motivate testing 32,768 context and math completion
+  caps; success remains unproven. Two complete nine-arm batches remain tracked
+  in [issue #8](https://github.com/OpenEuroLLM/post-training-hub/issues/8).
+
+  Reducing the number of test examples does not require reducing historical
+  generation limits. Deliberately smaller limits change what a screen can
+  establish.
 
 - **Preferred PP1 producer (22 December):** the [two-node attempt](../qualification/megatron/lumi-pp1-first-reduction-memory-20261222.json)
   (TP1/PP1/CP2/DP8, S512) completed model/optimizer initialization and checkpoint

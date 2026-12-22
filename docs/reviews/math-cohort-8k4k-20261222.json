@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "scope": "Independent sealed-evidence replay, actual Opus scientific-claims review and Neon human-summary review for the fixed8K/4Kmath screen. No new implementation or whole-Hub qualification.",
+  "result": "../../qualification/prime_rl/tensorwave/math-cohort-8k4k-20261222.json",
+  "root_disposition": "Accepted outcome audit; cohort rejected. Applied documented editorial corrections after final model calls.",
+  "reviews": [
+    {
+      "round": "actual-01",
+      "reviewer": "opus",
+      "requested_model": "claude-opus-5-5",
+      "actual_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "finish_reason": "end_turn",
+      "complete": true,
+      "verdict": "CHANGES REQUESTED",
+      "review_sha256": "11ffc381c9334ec3bbfc32eae35366854ee9e6b726fa3531f052696c142df9c8",
+      "request_sha256": "8504f02ec683ad6f0943ee8aabd48a646186206a9bdb596b609583ca2022d3b5",
+      "response_sha256": "21c9648bde8bd864bc6e5498e57abee20f79ab644943017ce0d628d4d9db3253"
+    },
+    {
+      "round": "actual-01",
+      "reviewer": "neon",
+      "requested_model": "gemini-4-neon",
+      "actual_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "finish_reason": "stop",
+      "complete": true,
+      "verdict": "CHANGES REQUESTED",
+      "review_sha256": "04769cffb63fbc31886c0ca492d5ffa572a8763a03bb8280b60beb45d4e94558",
+      "request_sha256": "6f33ffbc5a01bd0369ac5c89d028d68b9931089dc544fc2ae1b65ef7126e2fcc",
+      "response_sha256": "b30ad687bb93d786c9e66c8db6fd61704fec19eb26b60dde9f911f33e0c8a017"
+    },
+    {
+      "round": "actual-02",
+      "reviewer": "opus",
+      "requested_model": "claude-opus-5-5",
+      "actual_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "finish_reason": "end_turn",
+      "complete": true,
+      "verdict": "CHANGES REQUESTED",
+      "review_sha256": "839e08bcea1450224e1fd1ee8e24c80096f5b15e77f9285d9b244728d9c25287",
+      "request_sha256": "1b41f81df0b656e7c7f8e589b901ccf53be129b6619917a0d62bb1ba37e78d7a",
+      "response_sha256": "99bfa5c37a2e383067d70e23148927184acc5f2a0c8cddff8ba25f5272a7efc3"
+    },
+    {
+      "round": "actual-02",
+      "reviewer": "neon",
+      "requested_model": "gemini-4-neon",
+      "actual_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "finish_reason": "stop",
+      "complete": true,
+      "verdict": "ACCEPT",
+      "review_sha256": "a9b4e8955b04ca1aa110572e6cea8f6cb1bfbed466c120814e2156dc16f1eb0c",
+      "request_sha256": "1e241d3831b7184d995916986ab1c5fcca95f221ebf2f01fb13726b5fe35226f",
+      "response_sha256": "247ba6e6a5990d55f29f24b607d767c0a48d8e23ae23dc93164687ad3ea70dcb"
+    }
+  ],
+  "dispositions": [
+    {
+      "request": "Make 16 eligible samples and 3 distinct tasks unambiguously required thresholds, not achieved counts.",
+      "applied": "Opening now explicitly says requirement of at least 16 eligible samples from three distinct tasks per language. Actual 4/1 English and 0 Finnish remain separate."
+    },
+    {
+      "request": "Tie Slurm FAILED to recorded exit chain and distinguish timeout/cancellation.",
+      "applied": "Final paragraph states screen rejection exit2 then helper exit1, without timeout/cancellation evidence."
+    },
+    {
+      "request": "Use recorded rather than occurred for zero-error/nonfinite claims.",
+      "applied": "Final paragraph says were recorded."
+    },
+    {
+      "request": "Remove causal ambiguity from the lesson.",
+      "applied": "Two independent sentences use Opus suggested form while preserving Neon\u2019s concise historical-budget lesson."
+    },
+    {
+      "request": "Retain revised scope/caveats and budget attribution.",
+      "applied": "Kept post-step named-host cleanup, unregraded recorded rewards, missing durable API and BF16 adapter closure, all broader qualification exclusions, historical context/math caps, truncation dominance, and success-unproven wording."
+    }
+  ],
+  "exact_final_text_reapproved_by_models": false,
+  "final_public_summary_sha256": "f21be8fcfbf4743b1e1b90e02a772ff60d8690d5ade80db991bf067c9c52503e",
+  "reviewer_summary_correction": "Neon\u2019s supporting review text says 16 tasks; this evidence has16 groups over8 paired math indices (8groups/language). Final public paragraph makes no16-task claim. The exact aggregate packet and independent audit remain controlling.",
+  "independent_audit": {
+    "bytes": 8170,
+    "sha256": "abfd8d4236a119fd942ed71bead6b25ff6d2de5422655a1727e7b08a01c0fcc4"
+  },
+  "raw_prompts_or_completions_shared": false,
+  "validation": "All39 sealed files/archive entries verified; exact native replay of64 arrivals and16groups; completed request/token/mask/logprob joins; native controls and observed process cleanup checked. Durable nativeAPI/BF16 closure remains unqualified."
+}

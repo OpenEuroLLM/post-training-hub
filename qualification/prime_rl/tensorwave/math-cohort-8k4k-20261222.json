@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "kind": "native_stationary_math_cohort",
+  "date": "2026-12-22",
+  "site": "tensorwave",
+  "simulation": false,
+  "decision": "yield_rejected_execution_and_process_cleanup_audited",
+  "accepted_cohort": false,
+  "native_commit": "6de9871cb3a90e1f4eaea7c6945bd002ddc104f9",
+  "hub_worker_commit": "bacf74f504ab7cea28bca5aaf63093f53f7f816e",
+  "recipe": {
+    "policy_context_tokens": 8192,
+    "completion_cap_tokens": 4096,
+    "group_size": 4,
+    "math_tasks_available_per_language": 64,
+    "fixed_groups_per_language": 8,
+    "policy_replicas": 2,
+    "policy_devices_per_replica": 1,
+    "transport": "filesystem",
+    "weight_consistency": "request_drain",
+    "trainer_started": false
+  },
+  "yield": {
+    "groups": 16,
+    "rollouts": 64,
+    "arms": {
+      "english-math": {
+        "rollouts": 32,
+        "eligible": 4,
+        "distinct_eligible_tasks": [
+          61
+        ],
+        "finish_reasons": {
+          "length": 29,
+          "stop": 3
+        },
+        "raw_rewards": {
+          "0.0": 29,
+          "1.0": 3
+        },
+        "format_valid": 3,
+        "zero_advantage_rollouts": 28,
+        "output_tokens": 124992
+      },
+      "finnish-math": {
+        "rollouts": 32,
+        "eligible": 0,
+        "distinct_eligible_tasks": [],
+        "finish_reasons": {
+          "length": 32
+        },
+        "raw_rewards": {
+          "0.0": 32
+        },
+        "format_valid": 0,
+        "zero_advantage_rollouts": 32,
+        "output_tokens": 131072
+      }
+    },
+    "required_per_arm": {
+      "eligible_rollouts": 16,
+      "distinct_tasks": 3
+    },
+    "native_errors": 0,
+    "nonfinite_rollouts": 0,
+    "quota_batches": 0,
+    "rollout_elapsed_seconds": 1087.3329112194479
+  },
+  "exit_chain": {
+    "screen": 2,
+    "owned_helper_operator": 1,
+    "slurm": "FAILED 1:0",
+    "reason": "Native rejected screen triggers owned helper nonzero-child failure; no timeout/cancellation evidence.",
+    "slurm_limit_seconds": 4800,
+    "owned_helper_limit_seconds": 3900,
+    "screen_limit_seconds": 2700
+  },
+  "recorded_requests": {
+    "journal_events": {
+      "request_consistency_initialized": 2,
+      "request_started": 64,
+      "native_bf16_request_started": 64,
+      "request_completed": 64,
+      "native_bf16_request_completed": 64,
+      "worker_initial_state": 2,
+      "native_bf16_sampler_loaded": 2
+    },
+    "sample_identity_join": {
+      "rollouts": 64,
+      "completed_requests": 64,
+      "matches": true,
+      "float_encoding": "Native sample_identity float32 bytes; all prompt/output token IDs and sampling masks included."
+    },
+    "stationary_generation": 0,
+    "engine_count": 2,
+    "bf16_runtime_provider_load_and_request_bindings_verified": true,
+    "numerical_matching_qualified": false
+  },
+  "process_cleanup": {
+    "owned_pid_starttime_pairs_absent": 38,
+    "same_source_processes": 0,
+    "gpu_device_holders": 0,
+    "all_eight_gpu_idle_observation": true,
+    "http_and_rpc_listeners_closed": true,
+    "scope": "Independent post-step observation on the owned node; no durable native API/adapter terminal closure claim."
+  },
+  "durable_native_api_terminal_closure_qualified": false,
+  "evidence": {
+    "packet": {
+      "bytes": 6624740,
+      "sha256": "1d10866703a8b0680d386d894d411da4aa8a08186b33bc1479fae4898bf135a3",
+      "regular_files_verified": 39
+    },
+    "terminal_audit": {
+      "bytes": 8170,
+      "sha256": "abfd8d4236a119fd942ed71bead6b25ff6d2de5422655a1727e7b08a01c0fcc4"
+    },
+    "native_replay": {
+      "bytes": 7104,
+      "sha256": "e40fcc7fed1bbfec899b51a1936eee2550020e2e6348fc120c3760fbd559498c"
+    },
+    "rollout_detail": {
+      "bytes": 61689,
+      "sha256": "29956e0a70643ddcc139fb18b46c9fddd170b939b7979ca5c66629ef432cf7a3"
+    },
+    "cohort": {
+      "bytes": 1314,
+      "sha256": "f65a402cf5d02db98e42f53d679eade2f371bcd8b3a01e6d64b562e6e3c4626a"
+    },
+    "preparation_audit": {
+      "bytes": 5428,
+      "sha256": "973bd215cf5305bac0c163fc57e6d24110f65fa8aad7f60421886a7d500d0573"
+    }
+  },
+  "interpretation": "61 of 64 responses reached the 4,096-token completion cap. Three English responses stopped with reward 1. Four eligible rollouts belong to their single mixed-reward group, including its reward 0 response with a negative advantage. The remaining 60 rollouts have zero advantage. Neither language meets the fixed target of 16 eligible rollouts across at least three tasks.",
+  "next_experiment": "Test the archived Run3d context and math completion budgets of 32,768 tokens on the same bounded cohorts. Preserve fixed eligibility criteria and record a new attempt. Truncation dominated this screen; longer budgets are not a demonstrated remedy.",
+  "historical_budget_source": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run3d_j67615/orch_config.toml",
+  "tracking_issue": "https://github.com/OpenEuroLLM/post-training-hub/issues/8",
+  "limits": [
+    "No durable request_consistency_closed or orchestrator acknowledgement receipts. Both native terminal verifiers correctly refuse full API closure; retained closed request intervals only.",
+    "No native_bf16_sampler_closed receipt or terminal adapter counters. Runtime controls/load/request bindings are checked, not complete adapter-lifetime qualification.",
+    "Recorded PID/start-time, ports, device-holder scan and GPU telemetry establish post-step observations on the named host; they are not claims about later host state.",
+    "Raw math rewards are retained observations, not independently regraded answers. Native shaping, advantages and pre-batch filters were replayed exactly.",
+    "No optimizer, trainer, weight update, NCCL, judge-service, numerical matching, learning, recovery or accepted cohort claim.",
+    "Fixed selected tasks and caps characterize this screen only. Truncation is observed; it does not prove that increasing context/completion limits will produce useful yield."
+  ],
+  "review": "../../../docs/reviews/math-cohort-8k4k-20261222.json"
+}
