@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "status": "passed_scoped_judge_serving_gate",
+  "simulation": false,
+  "site": "tensorwave",
+  "scope": "One actual TP2/DP1 judge startup, generated response, initialized worker ownership join and owned process cleanup. No training, numerical-parity or rubric-quality qualification.",
+  "native_revision": "0c309b3b7bcb10d5860c639170d210e419ef2c47",
+  "source_hub_revision": "c15fe73f1469f75db52f159d3085fc9db9c77e77",
+  "evidence_archive": {
+    "sha256": "7c50d876f32c0b4ace1d804f2ab2d13779955dd4f731c7c00b94d77f554aff51",
+    "bytes": 19434
+  },
+  "evidence_files": 15,
+  "config": {
+    "change_from_prepared": "output_dir only",
+    "judge_model_label": "Qwen3.8-27B",
+    "tensor_parallel": 2,
+    "data_parallel": 1,
+    "max_model_len": 4096,
+    "max_num_seqs": 16,
+    "gpu_memory_utilization": 0.85,
+    "worker_reported_model_dtype": "torch.bfloat16",
+    "native_fp32_lm_head": true,
+    "native_fp32_router_logits": true,
+    "uniform_bf16_arithmetic": false,
+    "judge_model_config_sha256": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab"
+  },
+  "observed": {
+    "vllm_reported_version": "0.26.0",
+    "devices": "two AMD Instinct MI325X, gfx942",
+    "http_status": 200,
+    "prompt": "Reply with the number 1.",
+    "response_content": "1",
+    "finish_reason": "stop",
+    "prompt_tokens": 19,
+    "completion_tokens": 2,
+    "fresh_nonce_joined": true,
+    "worker_count": 2,
+    "tp_ranks": [
+      0,
+      1
+    ],
+    "current_logical_devices": [
+      0,
+      1
+    ],
+    "distinct_device_uuids_observed": true,
+    "both_worker_pid_lifetimes_joined_to_native_owned_processes": true,
+    "intentionally_stopped": true,
+    "native_exit_code": 0,
+    "operator_exit_code": 0,
+    "owned_processes_stopped": true,
+    "native_cleanup_error": null
+  },
+  "warnings": {
+    "resource_tracker_semaphores": 2,
+    "resource_tracker_shared_memory_objects": 4,
+    "interpretation": "Shutdown reported objects for the Python resource tracker to clean up. This is not evidence that OS resources remained after shutdown; no post-shutdown OS resource inventory was collected.",
+    "native_process_manager_force_kill_logged": true
+  },
+  "limits": [
+    "A single completion does not qualify rubric scoring, judge quality, concurrency capacity, correctness, throughput or training.",
+    "Physical GPU ordinals are derived from scheduler selectors; actual worker-local device properties and distinct UUIDs were observed. No independent ordinal-to-UUID inventory was collected.",
+    "BF16 dtype and FP32 head/router flags are effective and worker-reported configuration, not an exhaustive arithmetic or resident-weight audit.",
+    "Container and parent model pins are retained in the prepared runtime; this audit did not rehash remote assets or make site calls."
+  ],
+  "runtime_pins": {
+    "container_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+    "native_production_source_sha256": "29f4819bcf51a08e779ff78221a0dc8f45f418d2eb9b626f890390dfa7c0d85c",
+    "qualification_runtime_profile_sha256": "2b3e25d127919eedf959db7bb956ea662bf63b956c6bb5a875ed187999054c90"
+  }
+}

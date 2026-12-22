@@ -125,6 +125,12 @@ this snapshot is not a live scheduler observation.
   The retained LUMI recovery source and uninterrupted control use two arms
   (`english-math` and `judge-eu31-think`); they do not establish nine-arm replay.
 
+  TensorWave's [two-GPU judge serving check](../qualification/prime_rl/tensorwave/tp2-judge-serving-20261222.json)
+  now passes startup, a real response, both worker ownership checks and process
+  cleanup on the prepared BF16 configuration. This qualifies that serving check;
+  rubric quality, nine-arm training and interrupted-run recovery remain separate.
+  Shutdown resource-tracker warnings are retained in the evidence.
+
 - **Preferred PP1 producer (22 December):** the [two-node attempt](../qualification/megatron/lumi-pp1-first-reduction-memory-20261222.json)
   (TP1/PP1/CP2/DP8, S512) completed model/optimizer initialization and checkpoint
   loading, then reached gradient finalization on its first forward/backward pass.
