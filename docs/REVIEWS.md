@@ -1,5 +1,11 @@
 # Independent reviews
 
+The [native SFT timing review](reviews/native-sft-timing-20261222.json) records
+Opus 5.5 high and Gemini 4 Neon high acceptance of opt-in synchronized windows.
+Native producers own the timers and token counts; the Hub pins their sources.
+CPU protocol and reconstruction checks pass. GPU timing, numerical correctness,
+capacity and the final Prelude layout remain separate qualification decisions.
+
 The [single-node recovery review](reviews/prime-rl-single-node-recovery-20261222.json)
 records native CPU lifecycle/recovery, Hub runtime and consumer checks, and actual
 Opus 5.5 high and Gemini 4 Neon high reviews. Public patches reconstruct every

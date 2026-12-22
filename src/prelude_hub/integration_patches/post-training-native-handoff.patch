@@ -130,7 +130,7 @@ index 28b7929..d03cbaf 100644
  
  def main() -> None:
 diff --git a/scripts/train.py b/scripts/train.py
-index 68d29e9..167401f 100644
+index 68d29e9..112d931 100644
 --- a/scripts/train.py
 +++ b/scripts/train.py
 @@ -46,6 +46,7 @@ import re
@@ -141,7 +141,7 @@ index 68d29e9..167401f 100644
  from pathlib import Path
  
  # Ensure the project root is on ``sys.path`` so that ``post_training`` is
-@@ -316,31 +317,43 @@ def main() -> None:
+@@ -316,31 +317,49 @@ def main() -> None:
      frozen_path = run_dir / "config.yaml"
      config.save(frozen_path)
  
@@ -199,7 +199,13 @@ index 68d29e9..167401f 100644
 +
 +        if trace is not None:
 +            trace.start_training(resume_from)
-+        train_result = trainer.train(resume_from_checkpoint=resume_from)
++        timing_context = nullcontext()
++        if config.debug.timing_window is not None:
++            from post_training.utils.synchronized_timing import SynchronizedTiming
++
++            timing_context = SynchronizedTiming(trainer, config.debug.timing_window, run_dir, resume_from)
++        with timing_context:
++            train_result = trainer.train(resume_from_checkpoint=resume_from)
 +        logger.info("Training complete.")
 +
 +        # ── Log metrics ─────────────────────────────────────────────────
@@ -556,7 +562,7 @@ index a6ba479..995273d 100644
          for line in problems[:20]:
              logger.error("resume_check rank %d: %s", args.process_index, line)
 diff --git a/src/post_training/config.py b/src/post_training/config.py
-index 3c7775e..4b2c21f 100644
+index 3c7775e..6362179 100644
 --- a/src/post_training/config.py
 +++ b/src/post_training/config.py
 @@ -224,6 +224,13 @@ class DataConfig:
@@ -582,15 +588,50 @@ index 3c7775e..4b2c21f 100644
      bind_mounts: list[str] = field(default_factory=list)
      env_file: str | None = None
      path: str = "/usr/local/bin:/usr/bin:/bin"
-@@ -328,6 +337,8 @@ class DebugConfig:
+@@ -319,6 +328,14 @@ class SlurmConfig:
+     module_purge: bool = False
+ 
+ 
++@dataclass
++class TimingWindowConfig:
++    """An opt-in, synchronized window of fresh SFT optimizer updates."""
++
++    warmup_updates: int = 4
++    measured_updates: int = 32
++
++
+ @dataclass
+ class DebugConfig:
+     """Debug / quick-iteration mode."""
+@@ -328,6 +345,9 @@ class DebugConfig:
      # Fingerprint weights + optimizer state at each save and verify them after a
      # resume (see post_training/callbacks/resume_check.py).
      resume_check: bool = False
 +    # Per-rank native boundary evidence; opt-in and not a throughput benchmark.
 +    qualification_trace: bool = False
++    timing_window: TimingWindowConfig | None = None
  
  
  @dataclass
+@@ -451,6 +471,18 @@ class PostTrainingConfig:
+         """Run cross-field validation."""
+         from post_training.backend import get_backend
+ 
++        if self.debug.timing_window is not None:
++            window = self.debug.timing_window
++            if (type(window.warmup_updates) is not int or window.warmup_updates < 1
++                    or type(window.measured_updates) is not int or window.measured_updates < 1):
++                raise ValueError("Timing window needs positive warmup_updates and measured_updates.")
++            if self.backend != "trl" or self.method != "sft" or self.debug.qualification_trace:
++                raise ValueError("Timing window requires TRL SFT with qualification_trace disabled.")
++            if self.resolve_max_steps() != window.warmup_updates + window.measured_updates:
++                raise ValueError("Timing window requires max_steps equal to warmup + measured updates.")
++            steps = self.checkpointing.inference_checkpoint_steps
++            if steps is not None and 0 < steps < window.warmup_updates + window.measured_updates:
++                raise ValueError("Keep inference checkpoints at or after the final measured update.")
+         get_backend(self.backend).validate(self)
+ 
+     def resolve_max_steps(self) -> int | None:
 diff --git a/src/post_training/data/frozen_conditioning.py b/src/post_training/data/frozen_conditioning.py
 new file mode 100644
 index 0000000..3919dc3
@@ -1352,7 +1393,7 @@ index 0000000..13817da
 +        pa.StructArray.from_arrays([instructions], names=["thinking_instruction"]),
 +    )
 diff --git a/src/post_training/methods/common.py b/src/post_training/methods/common.py
-index 4859cd4..7ea86c5 100644
+index 4859cd4..b7c8b07 100644
 --- a/src/post_training/methods/common.py
 +++ b/src/post_training/methods/common.py
 @@ -54,7 +54,14 @@ def build_tokenizer(config: PostTrainingConfig) -> AutoTokenizer:
@@ -1376,7 +1417,7 @@ index 4859cd4..7ea86c5 100644
      callbacks.append(ThroughputCallback())
      callbacks.append(MFUCallback())
 -    callbacks.append(GpuMemoryCallback())
-+    if not config.debug.qualification_trace:
++    if not config.debug.qualification_trace and config.debug.timing_window is None:
 +        callbacks.append(GpuMemoryCallback())
      callbacks.append(CheckpointPermissionsCallback())
  
@@ -1994,4 +2035,205 @@ index 0000000..15db848
 +            for owner, name, original in reversed(self.restore):
 +                setattr(owner, name, original)
 +            self.stream.close()
++        return False
+diff --git a/src/post_training/utils/synchronized_timing.py b/src/post_training/utils/synchronized_timing.py
+new file mode 100644
+index 0000000..53b14c2
+--- /dev/null
++++ b/src/post_training/utils/synchronized_timing.py
+@@ -0,0 +1,195 @@
++"""Synchronized observation of native Trainer updates; disabled by default.
++
++The window includes input retrieval, forward/backward, optimizer/scheduler and
++zero_grad. Final callbacks/logging/checkpointing are outside it. Counting uses
++actual collated tensors and never adds a per-batch device-to-host synchronization.
++No training arithmetic, precision or optimizer setting is changed.
++"""
++
++import json
++import math
++import time
++from functools import wraps
++from pathlib import Path
++
++import torch
++
++
++class SynchronizedTiming:
++    def __init__(self, trainer, window, run_dir, resume_from=None):
++        if resume_from is not None:
++            raise ValueError("Timing window supports fresh runs only; use a new run directory.")
++        self.trainer = trainer
++        self.first = window.warmup_updates + 1
++        self.last = window.warmup_updates + window.measured_updates
++        self.expected = window.measured_updates
++        self.hooks = []
++        self.started = False
++        self.finished = False
++        self.completed = 0
++        self.microbatches = 0
++        self.invalid = []
++        self.record = {"schema_version": 1, "framework": "trl", "status": "incomplete",
++                       "first_update": self.first, "last_update": self.last,
++                       "clock": "perf_counter", "runtime_qualified": False}
++        self.root = Path(run_dir) / "matched-timing"
++
++    def _replace(self, owner, name, wrapper):
++        original = getattr(owner, name)
++        self.hooks.append((owner, name, name in vars(owner), vars(owner).get(name)))
++        setattr(owner, name, wraps(original)(wrapper(original)))
++
++    def __enter__(self):
++        trainer = self.trainer
++
++        def begin(original):
++            def call(*args, **kwargs):
++                self._validate_runtime()
++                return original(*args, **kwargs)
++            return call
++
++        def batches(original):
++            def call(*args, **kwargs):
++                update = trainer.state.global_step + 1
++                if update == self.first and not self.started:
++                    self._start()
++                result = original(*args, **kwargs)
++                if self.started and not self.finished:
++                    for inputs in result[0]:
++                        self._count(inputs)
++                return result
++            return call
++
++        def end(original):
++            def call(*args, **kwargs):
++                update = trainer.state.global_step
++                if self.started and not self.finished:
++                    if update != self.first + self.completed:
++                        self.invalid.append("nonconsecutive optimizer updates")
++                    if trainer.accelerator.optimizer_step_was_skipped:
++                        self.invalid.append("optimizer update skipped")
++                    self.completed += 1
++                    if update == self.last:
++                        self._stop()
++                return original(*args, **kwargs)
++            return call
++
++        self._replace(trainer.callback_handler, "on_train_begin", begin)
++        self._replace(trainer, "get_batch_samples", batches)
++        self._replace(trainer.callback_handler, "on_step_end", end)
++        return self
++
++    def _validate_runtime(self):
++        trainer = self.trainer
++        args, state = trainer.args, trainer.state
++        if not torch.cuda.is_available() or not torch.distributed.is_initialized():
++            raise ValueError("Timing window requires initialized GPU distributed training.")
++        if state.global_step != 0 or args.max_steps != self.last:
++            raise ValueError("Timing window requires fresh training with the exact update budget.")
++        if str(trainer.accelerator.distributed_type).split(".")[-1] not in {"DEEPSPEED", "MULTI_GPU"}:
++            raise ValueError("Timing window supports data-parallel Trainer/DeepSpeed only.")
++        parallelism = getattr(trainer.accelerator, "parallelism_config", None)
++        if parallelism is not None and any(getattr(parallelism, key, 1) != 1
++                                           for key in ("tp_size", "cp_size", "sp_size")):
++            raise ValueError("Timing window does not support tensor/context/sequence parallelism.")
++        if args.eval_strategy != "no" or args.logging_first_step:
++            raise ValueError("Disable evaluation and first-step logging for the timing window.")
++        if args.logging_strategy != "no" and state.logging_steps <= self.last:
++            raise ValueError("Set logging_steps above the last measured update.")
++        if args.save_strategy != "no" and (args.save_strategy != "steps" or state.save_steps < self.last):
++            raise ValueError("Save only at or after the final measured update.")
++        self.rank = torch.distributed.get_rank()
++        self.world = torch.distributed.get_world_size()
++        self.device = trainer.accelerator.device
++        self.counts = torch.zeros((self.expected, 3), dtype=torch.int64, device=self.device)
++        self.root.mkdir(parents=True, exist_ok=True)
++        path = self.root / f"rank-{self.rank}.json"
++        self.record.update(rank=self.rank, world_size=self.world)
++        # An existing result must not silently be mistaken for this attempt.
++        with path.open("x") as stream:
++            json.dump(self.record, stream)
++        self.path = path
++
++    def _start(self):
++        torch.cuda.synchronize()
++        torch.distributed.barrier()
++        torch.cuda.synchronize()
++        self.memory_start = self._memory()
++        torch.cuda.reset_peak_memory_stats()
++        self.start_time = time.perf_counter()
++        self.started = True
++
++    @staticmethod
++    def _memory():
++        free, total = torch.cuda.mem_get_info()
++        return {"allocated_bytes": torch.cuda.memory_allocated(),
++                "reserved_bytes": torch.cuda.memory_reserved(),
++                "device_free_bytes": free, "device_total_bytes": total}
++
++    def _count(self, inputs):
++        ids, labels = inputs["input_ids"], inputs["labels"]
++        if ids.shape != labels.shape:
++            raise ValueError("Timing requires collated input_ids and labels with matching shapes.")
++        attention = inputs.get("attention_mask")
++        if attention is not None:
++            real = attention.sum(dtype=torch.int64)
++        else:
++            pad = self.trainer.processing_class.pad_token_id
++            if pad is None or pad == self.trainer.processing_class.eos_token_id:
++                raise ValueError("Without attention_mask, timing requires a distinct PAD token.")
++            real = (ids != pad).sum(dtype=torch.int64)
++        supervised = (labels[..., 1:] != -100).sum(dtype=torch.int64)
++        values = torch.stack((real, supervised, ids.new_full((), ids.numel(), dtype=torch.int64)))
++        # Accelerate normally places batches on device already. The nonblocking
++        # copy also permits CPU-collated inputs without draining the GPU stream.
++        self.counts[self.completed].add_(values.to(self.device, non_blocking=True))
++        self.microbatches += 1
++
++    def _stop(self):
++        torch.cuda.synchronize()
++        elapsed = time.perf_counter() - self.start_time
++        # Snapshot memory before observer collectives allocate additional buffers.
++        local = {"rank": self.rank, "elapsed_seconds": elapsed,
++                 "completed_updates": self.completed, "microbatches": self.microbatches,
++                 "peak_allocated_bytes": torch.cuda.max_memory_allocated(),
++                 "peak_reserved_bytes": torch.cuda.max_memory_reserved(),
++                 "memory_start": self.memory_start, "memory_end": self._memory(),
++                 "invalid": self.invalid}
++        if self.completed != self.expected or self.microbatches != self.expected * self.trainer.args.gradient_accumulation_steps:
++            local["invalid"].append("incomplete update or microbatch window")
++        if not math.isfinite(elapsed) or elapsed <= 0:
++            local["invalid"].append("invalid elapsed time")
++        local["per_update_counts"] = self.counts.tolist()
++        # All ranks stop first. Collective costs and final callbacks are excluded.
++        maximum = torch.tensor(elapsed, dtype=torch.float64, device=self.device)
++        torch.distributed.all_reduce(maximum, op=torch.distributed.ReduceOp.MAX)
++        torch.distributed.all_reduce(self.counts, op=torch.distributed.ReduceOp.SUM)
++        ranks = [None] * self.world
++        torch.distributed.all_gather_object(ranks, local)
++        per_update = self.counts.tolist()
++        total = self.counts.sum(dim=0).tolist()
++        maximum = maximum.item()
++        self.record.update(status="window_completed", elapsed_seconds_max=maximum,
++                           real_input_tokens=total[0], supervised_shifted_targets=total[1],
++                           physical_input_slots=total[2], per_update_counts=per_update, ranks=ranks,
++                           memory_scope="PyTorch allocator peaks after warmup; excludes non-PyTorch memory")
++        if any(rank["invalid"] for rank in ranks) or min(total) <= 0:
++            raise RuntimeError("Timing window failed update/count checks; inspect rank records.")
++        self.finished = True
++        self.record.update(input_tokens_per_second=total[0] / maximum,
++                           supervised_targets_per_second=total[1] / maximum)
++
++    def __exit__(self, exc_type, error, traceback):
++        for owner, name, had_attribute, value in reversed(self.hooks):
++            if had_attribute:
++                setattr(owner, name, value)
++            else:
++                delattr(owner, name)
++        self.record["status"] = "completed" if self.finished and error is None else "incomplete"
++        if error is not None:
++            self.record["error"] = f"{type(error).__name__}: {error}"
++        if hasattr(self, "path"):
++            self.path.write_text(json.dumps(self.record, indent=2, allow_nan=False) + "\n")
++        if error is None and not self.finished:
++            raise RuntimeError("Training ended before the synchronized timing window completed.")
 +        return False

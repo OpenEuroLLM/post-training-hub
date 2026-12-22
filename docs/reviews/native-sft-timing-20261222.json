@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "status": "native_source_and_cpu_validated_gpu_unqualified",
+  "problem": "Comparable PP1 timing needs synchronized native update boundaries, actual supervised-token denominators and memory peaks reset after warmup.",
+  "behavior": "Explicit native options measure a fresh SFT update window; default runs remain unchanged. Hub reconstructs and pins the native implementations.",
+  "native_sources": [
+    {
+      "repository": "OpenEuroLLM/post-training",
+      "public_base": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+      "ordinary_handoff_baseline": "914be31",
+      "native_commit": "8106d403565a2c7d40327f83cf0bde6eda0c0f3a",
+      "handoff_patch_sha256": "d838c4c96ad915341213ac88617a095fc09e4de1e91b72e13c68dd1f5c61e65f"
+    },
+    {
+      "repository": "LumiOpen/model-factory-projects",
+      "public_base": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60",
+      "previous_native_commit": "51eea21b9a5e0cfab0027f0da308652482aaeb56",
+      "native_commit": "d838705b1de1c3d7e496024e4d5c1a6786a81ae5",
+      "handoff_patch_sha256": "5262063aefe100ef0b8c92fc13a9606a85539cad18167075cb995291519465e2",
+      "framework_base": "6c910959b27df154d7adbba80f041bd73ed24260",
+      "timing_patch_sha256": "f5a4cf31b2f73f8d2a0c93bdf3a451452b3a2c55296c2fbf131b663ef84101fe"
+    }
+  ],
+  "window": {
+    "warmup_updates": 4,
+    "measured_updates": 32,
+    "first_measured_update": 5,
+    "last_measured_update": 36,
+    "duration": "world MAX after device synchronization and local stop",
+    "counts": "world SUM of actual per-update shifted supervised targets, real input tokens and physical slots; CP partitions counted once",
+    "memory": "per-rank start/end and post-warmup allocator peaks, observed before result collectives",
+    "final_inference_export": "Update 36 is after the timer stops; earlier periodic exports are rejected."
+  },
+  "reviews": [
+    {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "scope": "native source and CPU protocol",
+      "verdict": "ACCEPT",
+      "review_sha256": "7bee664fc5ef4ea6508a8b94dc88c3f35050bdfb0b5b4810897ce8eab21c85e8",
+      "receipt_sha256": "c9e0a09f52f4c0241d57fc8c59b767ca92d6d2eba8c494d6b5e51b63fea41455"
+    },
+    {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "scope": "native source and CPU protocol",
+      "verdict": "ACCEPT",
+      "review_sha256": "ea6ec92f35a24ec7af564454c78c91fc0b192e55243968dee1f5af5656fd329f",
+      "receipt_sha256": "b6b16ebad4e9bcdffdf4488daeca59a5cc367ac612a7f12e8d0dd98798aa43fa"
+    },
+    {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "scope": "final export guard",
+      "verdict": "ACCEPT",
+      "review_sha256": "97abdb1a284f7538280669ea5a57d388dd07007ae53f78cfeca1697259de8ec3",
+      "receipt_sha256": "fe930207ac3581564c17714b5ce46693789300f84ef9184ee3940e173566fe5e"
+    },
+    {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "scope": "final export guard",
+      "verdict": "ACCEPT",
+      "review_sha256": "9891160880e9aea546452b51fe5f16a89b9890a6a9b13e94fa5cda0798a5605a",
+      "receipt_sha256": "f329c88b124e919cf3b9293f265e5950e7d467d9cd472d7f77fdfbff6e695080"
+    }
+  ],
+  "findings_resolved": [
+    {
+      "finding": "Creating a scalar with Tensor.new_tensor on a GPU can introduce a hidden per-microbatch blocking copy.",
+      "resolution": "Use device new_full and dispatch guards against host/scalar materialization."
+    },
+    {
+      "finding": "A failed exclusive creation initially overwrote stale evidence during cleanup.",
+      "resolution": "Own the path only after exclusive creation succeeds; preserve the prior file."
+    },
+    {
+      "finding": "The initial timing guard unnecessarily rejected the ordinary final inference export.",
+      "resolution": "Allow disabled exports and intervals at/after the final update; reject earlier exports and retain typed YAML regression cases."
+    }
+  ],
+  "validation": {
+    "native_trl_tests": 100,
+    "native_prelude_tests": 484,
+    "hub_focused_tests": 334,
+    "source_reconstruction": "Both public-base handoffs match the native committed files; seven-patch framework reconstruction and tamper checks passed.",
+    "distributed_cpu": "Actual two-rank Gloo MAX/SUM with asymmetric counts; device/clock ports simulated.",
+    "native_loop_cpu": "Actual Transformers Trainer/model/optimizer loop with explicit CPU device/profile ports.",
+    "retained_inputs": "640 repeated retained occurrences. Actual collators and observer methods count 441 input tokens and 285 targets per occurrence, with 441 TRL slots or 512 Megatron slots. No full dataset acquisition.",
+    "private_evidence_sha256": {
+      "native_source_integrity": "bcbb8394259e4149935d8741fd957627cf3a7ccced8a0408746ef856fc22e1ee",
+      "trl_tests": "7578566dd8562c2a912569fefc3c254f86d129c4d766fa44ce19e3340764d4f1",
+      "native_tests": "c3833fe591f1f41b65a0abc801d785a4701e63600955e1843e2922c920be8e4a",
+      "hub_focused_tests": "948624588236d6aa6864bbc2b515af95753ce4cbe3191d4a0ac8dd9bc5522ada",
+      "retained_input_check": "f103a094b75c7d3fe077a1064004e8601b3df0e951296ade31e04812a80735e6"
+    },
+    "hub_base_revision": "c15fe73f1469f75db52f159d3085fc9db9c77e77"
+  },
+  "limits": [
+    "No site or GPU execution for this change. CPU device ports and Gloo do not qualify GPU timing, kernels, capacity or numerical behavior.",
+    "The candidate remains TRL DP16/GA1 versus Megatron TP1/PP1/CP2/DP8/GA2 at 512 tokens and global batch 16, with distinct pinned runtime profiles. No final production layout is selected.",
+    "Selected-image source/precision audit, ordinary PP1 capacity trial, all-rank GPU count/timing checks, numerical correctness and final checkpoint/export remain separate gates.",
+    "Native Timer uses time.time; TRL uses perf_counter. Existing native bookkeeping remains measured.",
+    "Every expected rank must have completed evidence and the trainer must exit successfully; raw timing records do not establish scientific qualification.",
+    "Full Hub CPU qualification belongs to the root integration check; focused tests do not replace it."
+  ],
+  "ownership_and_removal": "Native repositories own the observers. Reconstruction patches are temporary: replace them with reviewed published producer revisions preserving these contracts, then requalify and remove the patches."
+}

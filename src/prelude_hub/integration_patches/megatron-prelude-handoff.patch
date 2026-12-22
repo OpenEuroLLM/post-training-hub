@@ -703,10 +703,10 @@ index 0000000..5d51239
 +    return records
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..7846b70
+index 0000000..442cbbd
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,461 @@
+@@ -0,0 +1,467 @@
 +"""Standalone native Prelude SFT preparation and per-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
@@ -759,6 +759,8 @@ index 0000000..7846b70
 +PACKED_PP_PATCH_SHA256 = "60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532"
 +PACKED_PP_ENTRYPOINT_SHA256 = "a2359fc18c496316db183b3f5e1f3478f85bbbb9de3ac33a12deb7f4d275b855"
 +POST_LOAD_MEMORY_PATCH_SHA256 = "14668166e2cf8ff061ec7cac6957150907bcc33a8f4827c9b19a1eb017cc5259"
++TIMING_WINDOW_PATCH_SHA256 = "f5a4cf31b2f73f8d2a0c93bdf3a451452b3a2c55296c2fbf131b663ef84101fe"
++TIMING_WINDOW_ENTRYPOINT_SHA256 = "c90125c5a75a48b47aa2cc51ab6261523e4133db6c9cc03f467411d45da2d1e7"
 +TOKENIZER_FILE = "megatron/core/tokenizers/text/libraries/sft_tokenizer.py"
 +VENDOR = Path(__file__).resolve().parents[2] / "third_party/sft-megatron"
 +
@@ -804,6 +806,7 @@ index 0000000..7846b70
 +    param_grad_init_patch = vendor / "remap-before-grad-buffer.patch"
 +    packed_pp_patch = vendor / "packed-pp-padded-boundaries.patch"
 +    post_load_memory_patch = vendor / "post-load-memory-reclaim.patch"
++    timing_window_patch = vendor / "synchronized-timing-window.patch"
 +    _need(file_pin(archive_path)["sha256"] == ARCHIVE_SHA256, "Megatron base archive differs from the retained immutable archive.")
 +    _need(file_pin(patch)["sha256"] == PATCH_SHA256, "Megatron vendor patch differs.")
 +    _need(file_pin(parsed_scale_patch)["sha256"] == PARSED_SCALE_PATCH_SHA256, "Megatron parsed-scale patch differs.")
@@ -811,23 +814,26 @@ index 0000000..7846b70
 +    _need(file_pin(param_grad_init_patch)["sha256"] == PARAM_GRAD_INIT_PATCH_SHA256, "Megatron parameter-buffer initialization patch differs.")
 +    _need(file_pin(packed_pp_patch)["sha256"] == PACKED_PP_PATCH_SHA256, "Megatron packed PP boundary patch differs.")
 +    _need(file_pin(post_load_memory_patch)["sha256"] == POST_LOAD_MEMORY_PATCH_SHA256, "Megatron post-load memory-reclaim patch differs.")
++    _need(file_pin(timing_window_patch)["sha256"] == TIMING_WINDOW_PATCH_SHA256, "Megatron timing-window patch differs.")
 +    with tarfile.open(archive_path) as archive:
 +        archive.extractall(output, filter="data")
 +    source = output / ("Megatron-LM-" + BASE)
 +    _need(source.is_dir(), "Base archive has an unexpected root directory.")
 +    source.rename(output / "megatron")
 +    source = output / "megatron"
-+    for applied in (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch, post_load_memory_patch):
++    for applied in (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch, post_load_memory_patch, timing_window_patch):
 +        subprocess.run(["git", "apply", str(applied.resolve())], cwd=source,
 +                       env={**os.environ, "GIT_CEILING_DIRECTORIES": str(output)}, check=True, capture_output=True)
 +    entrypoint = file_pin(source / "pretrain_gpt.py")
-+    _need(entrypoint["sha256"] == PACKED_PP_ENTRYPOINT_SHA256, "Reconstructed packed PP entrypoint differs.")
++    _need(entrypoint["sha256"] == TIMING_WINDOW_ENTRYPOINT_SHA256, "Reconstructed native entrypoint differs.")
 +    write(output / "native-source.json", {"framework_base": BASE,
 +        "patches": [{"name": path.name, **file_pin(path)} for path in
-+                    (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch, post_load_memory_patch)],
++                    (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch, post_load_memory_patch, timing_window_patch)],
 +        "pretrain_gpt.py": entrypoint,
 +        "param_and_grad_buffer.py": file_pin(source / "megatron/core/distributed/param_and_grad_buffer.py"),
 +        "training.py": file_pin(source / "megatron/training/training.py"),
++        "synchronized_timing.py": file_pin(source / "megatron/training/synchronized_timing.py"),
++        "arguments.py": file_pin(source / "megatron/training/arguments.py"),
 +        "utils.py": file_pin(source / "megatron/core/utils.py"),
 +        "finalize_model_grads.py": file_pin(source / "megatron/core/distributed/finalize_model_grads.py"),
 +        "runtime_qualified": False})
@@ -1516,10 +1522,10 @@ index 0000000..c75778c
 +    return [python or sys.executable, *(["-B"] if bytecode else []), "-m", "torch.distributed.run",
 +            *placement, f"--nproc-per-node={processes}", *script]
 diff --git a/workflows/third_party/sft-megatron/PROVENANCE b/workflows/third_party/sft-megatron/PROVENANCE
-index c545a19..38908c5 100644
+index c545a19..21858be 100644
 --- a/workflows/third_party/sft-megatron/PROVENANCE
 +++ b/workflows/third_party/sft-megatron/PROVENANCE
-@@ -17,3 +17,69 @@ pack_sft_data.py
+@@ -17,3 +17,80 @@ pack_sft_data.py
    luomajouni/context-extension-scripts (private), branch feature/llama-reasoning-packing at
    1f2bfb954814b5785b7fcb7615b41d0fbb5106cc plus its uncommitted change (19+/5-), verbatim.
    sha256 fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47
@@ -1589,6 +1595,17 @@ index c545a19..38908c5 100644
 +  Each named phase is emitted once per process. No per-update cache release is
 +  added. This is a candidate correction, not a proven cause or capacity result.
 +  sha256 14668166e2cf8ff061ec7cac6957150907bcc33a8f4827c9b19a1eb017cc5259
++
++synchronized-timing-window.patch
++  Native opt-in TP1/PP1 packed-SFT timing around actual train_step boundaries.
++  Reuses Megatron Timer; counts CP-local input tokens, physical slots and shifted
++  supervised targets, reducing counts by world SUM and elapsed by world MAX only
++  after the final synchronized update. All-rank memory peaks reset after warmup.
++  Disabled by default. No science, optimizer, dtype, attention or export changes.
++  See workflows/docs/synchronized-timing.md. CPU protocol/source tests do not
++  qualify GPU synchronization, performance, native collectives or numerical results.
++  No extra per-microbatch host/device synchronization; count scalars use device fills.
++  sha256 f5a4cf31b2f73f8d2a0c93bdf3a451452b3a2c55296c2fbf131b663ef84101fe
 diff --git a/workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch b/workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch
 new file mode 100644
 index 0000000..e19c04b
@@ -1801,6 +1818,257 @@ index 0000000..65ab84d
 +                 if self.param_data is not None:
 +                     if is_nvfp4tensor(param):
 +                         # Remap the NVFP4 tensor's internal rowwise uint8 storage so it
+diff --git a/workflows/third_party/sft-megatron/synchronized-timing-window.patch b/workflows/third_party/sft-megatron/synchronized-timing-window.patch
+new file mode 100644
+index 0000000..abaf9d0
+--- /dev/null
++++ b/workflows/third_party/sft-megatron/synchronized-timing-window.patch
+@@ -0,0 +1,245 @@
++diff --git a/megatron/training/arguments.py b/megatron/training/arguments.py
++index d90100b..e52bd15 100644
++--- a/megatron/training/arguments.py
+++++ b/megatron/training/arguments.py
++@@ -2611,6 +2611,11 @@ def _add_training_args(parser):
++     train_factory = ArgumentGroupFactory(TrainingConfig)
++     group = train_factory.build_group(parser, "training")
++ 
+++    group.add_argument('--timing-window-warmup-updates', type=int, default=None,
+++                       help='Opt-in synchronized PP1 SFT timing: warmup update count.')
+++    group.add_argument('--timing-window-measured-updates', type=int, default=None,
+++                       help='Opt-in synchronized PP1 SFT timing: measured update count.')
+++
++     group.add_argument('--batch-size', type=int, default=None,
++                        help='Old batch size parameter, do not use. '
++                        'Use --micro-batch-size instead')
++diff --git a/megatron/training/synchronized_timing.py b/megatron/training/synchronized_timing.py
++new file mode 100644
++index 0000000..b5e7fd1
++--- /dev/null
+++++ b/megatron/training/synchronized_timing.py
++@@ -0,0 +1,160 @@
+++"""Opt-in PP1/TP1 SFT update timing, using Megatron's synchronized Timer.
+++
+++Counts CP-local tokens once and sums over the world (CP partitions, DP samples).
+++No scalar leaves the GPU per microbatch. Model/optimizer arithmetic is unchanged.
+++"""
+++
+++import json
+++import math
+++from pathlib import Path
+++
+++import torch
+++
+++from megatron.core.timers import Timer
+++
+++_WINDOW = None
+++
+++
+++def initialize(args, iteration, num_microbatches, pad_token_id):
+++    global _WINDOW
+++    _WINDOW = None
+++    warmup = args.timing_window_warmup_updates
+++    measured = args.timing_window_measured_updates
+++    if warmup is None and measured is None:
+++        return None
+++    if warmup is None or measured is None or warmup < 1 or measured < 1:
+++        raise ValueError('Timing window needs positive warmup and measured update counts.')
+++    last = warmup + measured
+++    if iteration != 0 or args.train_iters != last or not args.finetune:
+++        raise ValueError('Timing window requires a fresh finetune with the exact update budget.')
+++    if args.tensor_model_parallel_size != 1 or args.pipeline_model_parallel_size != 1:
+++        raise ValueError('Timing window supports TP1/PP1 only; CP partitions are counted once.')
+++    if not args.packed_sft or args.micro_batch_size != 1:
+++        raise ValueError('Timing window requires packed SFT with micro-batch-size 1.')
+++    unsupported = ('perform_rl_step', 'skip_train', 'iterations_to_skip', 'rampup_batch_size',
+++                   'mtp_num_layers', 'virtual_pipeline_model_parallel_size',
+++                   'save_params_interval', 'save_activations_interval',
+++                   'save_tokens_per_expert_interval', 'save_wgrads_interval', 'save_dgrads_interval')
+++    if any(getattr(args, name, None) for name in unsupported):
+++        raise ValueError('Timing window does not support skips, rampup, RL, MTP or tensor dumps.')
+++    if args.cuda_graph_impl != 'none':
+++        raise ValueError('Timing window does not support CUDA graph replay.')
+++    if (args.log_interval <= last or (args.log_memory_interval is not None and args.log_memory_interval <= last)
+++            or args.eval_iters or (args.save_interval is not None and args.save_interval < last)):
+++        raise ValueError('Disable evaluation and keep logging/checkpoint intervals outside the timing window.')
+++    if not args.save:
+++        raise ValueError('Timing window needs a run-specific --save directory for rank records.')
+++    if not torch.cuda.is_available() or not torch.distributed.is_initialized():
+++        raise ValueError('Timing window requires initialized GPU distributed training.')
+++    if type(pad_token_id) is not int or pad_token_id < 0:
+++        raise ValueError('Timing window needs the dataset tokenizer PAD ID.')
+++    _WINDOW = TimingWindow(args, num_microbatches, pad_token_id)
+++    return _WINDOW
+++
+++
+++def observe_batch(tokens, loss_mask):
+++    if _WINDOW is not None and _WINDOW.active:
+++        _WINDOW.count(tokens, loss_mask)
+++
+++
+++class TimingWindow:
+++    def __init__(self, args, num_microbatches, pad_token_id):
+++        self.first = args.timing_window_warmup_updates + 1
+++        self.last = args.timing_window_warmup_updates + args.timing_window_measured_updates
+++        self.expected = args.timing_window_measured_updates
+++        self.microbatches_per_update = num_microbatches
+++        self.rank = torch.distributed.get_rank()
+++        self.world = torch.distributed.get_world_size()
+++        self.device = torch.cuda.current_device()
+++        self.pad_token_id = pad_token_id
+++        self.counts = torch.zeros((self.expected, 3), dtype=torch.int64, device=self.device)
+++        self.microbatches = self.completed = 0
+++        self.active = self.finished = False
+++        self.invalid = []
+++        self.timer = Timer('matched-update-window')
+++        root = Path(args.save) / 'matched-timing'
+++        root.mkdir(parents=True, exist_ok=True)
+++        self.path = root / f'rank-{self.rank}.json'
+++        self.record = {'schema_version': 1, 'framework': 'megatron', 'status': 'incomplete',
+++                       'rank': self.rank, 'world_size': self.world, 'first_update': self.first,
+++                       'last_update': self.last, 'clock': 'native Timer (time.time)',
+++                       'runtime_qualified': False}
+++        with self.path.open('x') as stream:
+++            json.dump(self.record, stream)
+++
+++    def before_update(self, iteration):
+++        if iteration + 1 == self.first:
+++            torch.cuda.synchronize()
+++            torch.distributed.barrier()
+++            torch.cuda.synchronize()
+++            self.memory_start = self._memory()
+++            torch.cuda.reset_peak_memory_stats()
+++            # Native Timer synchronizes again immediately before reading its clock.
+++            self.timer.start()
+++            self.active = True
+++
+++    @staticmethod
+++    def _memory():
+++        free, total = torch.cuda.mem_get_info()
+++        return {"allocated_bytes": torch.cuda.memory_allocated(),
+++                "reserved_bytes": torch.cuda.memory_reserved(),
+++                "device_free_bytes": free, "device_total_bytes": total}
+++
+++    def count(self, tokens, loss_mask):
+++        if tokens.shape != loss_mask.shape:
+++            raise ValueError('Timing requires CP-local tokens and shifted loss_mask of equal shape.')
+++        values = torch.stack(((tokens != self.pad_token_id).sum(dtype=torch.int64),
+++                              loss_mask.sum(dtype=torch.int64),
+++                              tokens.new_full((), tokens.numel(), dtype=torch.int64)))
+++        self.counts[self.completed].add_(values)
+++        self.microbatches += 1
+++
+++    def after_update(self, iteration, skipped, should_exit, should_checkpoint):
+++        if not self.active:
+++            return
+++        if iteration + 1 != self.first + self.completed:
+++            self.invalid.append('nonconsecutive optimizer updates')
+++        if skipped or should_exit or should_checkpoint:
+++            self.invalid.append('skipped/interrupted/checkpoint-requested update')
+++        self.completed += 1
+++        if iteration + 1 != self.last:
+++            return
+++        self.timer.stop()  # Synchronizes device before reading its clock; no trailing barrier.
+++        elapsed = self.timer.elapsed(reset=False)
+++        self.active = False
+++        local = {'rank': self.rank, 'elapsed_seconds': elapsed,
+++                 'completed_updates': self.completed, 'microbatches': self.microbatches,
+++                 'peak_allocated_bytes': torch.cuda.max_memory_allocated(),
+++                 'peak_reserved_bytes': torch.cuda.max_memory_reserved(),
+++                 'memory_start': self.memory_start, 'memory_end': self._memory(), 'invalid': self.invalid}
+++        if self.completed != self.expected or self.microbatches != self.expected * self.microbatches_per_update:
+++            local['invalid'].append('incomplete update or microbatch window (including reruns)')
+++        if not math.isfinite(elapsed) or elapsed <= 0:
+++            local['invalid'].append('invalid elapsed time')
+++        local['per_update_counts'] = self.counts.tolist()
+++        maximum = torch.tensor(elapsed, dtype=torch.float64, device=self.device)
+++        torch.distributed.all_reduce(maximum, op=torch.distributed.ReduceOp.MAX)
+++        torch.distributed.all_reduce(self.counts, op=torch.distributed.ReduceOp.SUM)
+++        ranks = [None] * self.world
+++        torch.distributed.all_gather_object(ranks, local)
+++        per_update = self.counts.tolist()
+++        total, maximum = self.counts.sum(dim=0).tolist(), maximum.item()
+++        self.record.update(elapsed_seconds_max=maximum, real_input_tokens=total[0],
+++                           supervised_shifted_targets=total[1], physical_input_slots=total[2], per_update_counts=per_update, ranks=ranks,
+++                           memory_scope='PyTorch allocator peaks after warmup; excludes non-PyTorch memory')
+++        if any(rank['invalid'] for rank in ranks) or min(total) <= 0:
+++            self._write()
+++            raise RuntimeError('Timing window failed update/count checks; inspect rank records.')
+++        self.record.update(status='window_completed', input_tokens_per_second=total[0] / maximum,
+++                           supervised_targets_per_second=total[1] / maximum)
+++        self.finished = True
+++        self._write()
+++
+++    def finish(self):
+++        if not self.finished:
+++            raise RuntimeError('Training ended before the synchronized timing window completed.')
+++        self.record['status'] = 'completed'
+++        self._write()
+++
+++    def _write(self):
+++        self.path.write_text(json.dumps(self.record, indent=2, allow_nan=False) + '\n')
++diff --git a/megatron/training/training.py b/megatron/training/training.py
++index b10aaa1..611f89f 100644
++--- a/megatron/training/training.py
+++++ b/megatron/training/training.py
++@@ -2851,6 +2851,10 @@ def train(
++         )
++     num_floating_point_operations_since_last_log_event = 0.0
++ 
+++    from megatron.training.synchronized_timing import initialize as initialize_timing_window
+++    timing_window = None
+++    if args.timing_window_warmup_updates is not None or args.timing_window_measured_updates is not None:
+++        timing_window = initialize_timing_window(args, iteration, get_num_microbatches(), get_tokenizer().pad_id)
++     num_microbatches = get_num_microbatches()
++     eval_duration = 0.0
++     eval_iterations = 0
++@@ -3068,6 +3072,8 @@ def train(
++             max_attention_logit = None
++         else:
++             ft_integration.on_training_step_start()
+++            if timing_window is not None:
+++                timing_window.before_update(iteration)
++             (
++                 loss_dict,
++                 skipped_iter,
++@@ -3080,6 +3086,8 @@ def train(
++             ) = train_step(
++                 forward_step_func, train_data_iterator, model, optimizer, opt_param_scheduler, config, forward_backward_func, iteration=iteration
++             )
+++            if timing_window is not None:
+++                timing_window.after_update(iteration, skipped_iter, should_exit, should_checkpoint)
++             ft_integration.on_training_step_end()
++         if should_checkpoint:
++             save_checkpoint_and_time(
++@@ -3283,6 +3291,9 @@ def train(
++         if should_exit:
++             break
++ 
+++    if timing_window is not None:
+++        timing_window.finish()
+++
++     # Destroy CUDA Graphs.
++     if args.cuda_graph_impl == "transformer_engine" and cuda_graph_helper.graphs_created():
++         cuda_graph_helper.delete_cuda_graphs()
++diff --git a/pretrain_gpt.py b/pretrain_gpt.py
++index 5bee449..0d95f0a 100644
++--- a/pretrain_gpt.py
+++++ b/pretrain_gpt.py
++@@ -58,6 +58,7 @@ from megatron.training.utils import (
++     get_blend_and_blend_per_split,
++     is_first_or_last_pipeline_stage,
++ )
+++from megatron.training.synchronized_timing import observe_batch
++ from model_provider import model_provider
++ 
++ try:
++@@ -288,6 +289,7 @@ def forward_step(data_iterator, model: GPTModel, return_schedule_plan: bool = Fa
++         vp_stage = get_attr_wrapped_model(model, "vp_stage")
++         tokens, labels, loss_mask, attention_mask, position_ids, packed_seq_params = get_batch(data_iterator, vp_stage)
++     timers('batch-generator').stop()
+++    observe_batch(tokens, loss_mask)
++ 
++     with stimer:
++         if args.use_legacy_models:
 diff --git a/workflows/third_party/sft-megatron/unset-eval-interval.patch b/workflows/third_party/sft-megatron/unset-eval-interval.patch
 new file mode 100644
 index 0000000..e5361ec
