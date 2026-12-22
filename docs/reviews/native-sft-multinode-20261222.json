@@ -1,0 +1,118 @@
+{
+  "changes": [
+    "Native preparation derives world size, TP/PP/CP, DP and accumulation from explicit positive layout and batch settings and verifies the actual native parser.",
+    "Training authenticates the actually imported producer helpers against frozen preparation, publishes one immutable native participant per selected Slurm rank, and uses the actual rank-zero hostname for rendezvous.",
+    "Native cancellation forwards signals and waits for Torchrun worker cleanup; collection rejects incomplete, failed, cancelled or altered participants.",
+    "The Hub passes node/device bindings, the existing site timeout and actual shared worker-step evidence into the native adapter; one-node behavior and the generic Kubernetes launcher remain covered."
+  ],
+  "date": "2026-12-22",
+  "evidence_pins": {
+    "candidate_source_manifest": {
+      "bytes": 3826,
+      "sha256": "4a6f194301ad012d491c2d77f34d3789bd0402394cd8a907f8910254dfa7d36d"
+    },
+    "native_reconstruction": {
+      "bytes": 2596,
+      "sha256": "d9cd94772e461cab6e74de4da5b7980b4ca4840d1d37c5bb7cfb75ea1ca78c41"
+    }
+  },
+  "kind": "native_sft_multinode_integration_ledger",
+  "limits": [
+    "No full-Hub qualification, GPU/RCCL, numerical, performance, resume, 64K or CP semantics acceptance is claimed.",
+    "Vocabulary remains exactly 262145; TP2/TP4 padding changes remain unsupported.",
+    "Actual site hostname resolution and Slurm KillWait versus Torchrun cleanup remain preflight observations to obtain; missing hard-kill evidence remains non-success.",
+    "A short two-node CP1 public run is a separate qualification; a short-context CP4 semantic gate precedes any 64K candidate."
+  ],
+  "release_eligible": false,
+  "reviews": {
+    "independent": {
+      "evidence": {
+        "bytes": 12888,
+        "sha256": "ecb196a96f9fd30d04519c702a59231e1e2488dd515a83b457da4e37b56e3f01"
+      },
+      "focused_hub_tests": 4,
+      "native_tests": 42,
+      "reconstructed_members": 13,
+      "source_pins": 20,
+      "status": "accepted_local_source_and_cpu_scope"
+    },
+    "opus": {
+      "earlier_truncated_review_counted_as_acceptance": false,
+      "model": "claude-opus-5-5",
+      "reasoning_effort": "high",
+      "receipt": {
+        "bytes": 4504,
+        "sha256": "4eb61ce59f31ebf657b2cb1168dab30fd7fbfe95e98a4b55e2149592035b24f1"
+      },
+      "review": {
+        "bytes": 8370,
+        "sha256": "9cb2d58960475d70221fe3dc549ba7f9f5f9f93836d56e06e2c70bcc55db56ac"
+      },
+      "status": "complete_no_blockers",
+      "stop_reason": "end_turn"
+    }
+  },
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "source": {
+    "hub_candidate_commit": "daf667ef352561695f4171d6d7ba1cadc27f6833",
+    "hub_integrated_commit": "9314bef161ac3005e71587d271943033ef095ac6",
+    "hub_repository": "OpenEuroLLM/post-training-hub",
+    "native_commit": "9f4cb50ad90c1f4909318df44b58be9d747ddb1b",
+    "native_repository": "LumiOpen/model-factory-projects",
+    "reconstructed_members": 13,
+    "reconstruction_matches_native_commit": true,
+    "reconstruction_patch_sha256": "4c527c370b4cb0c5df7d0d73252ec18348be5bc18795f8cae6810c079b0601cc"
+  },
+  "status": "implemented_and_reviewed_cpu_scope",
+  "summary": "Native Prelude SFT supports explicit Slurm node counts through the existing public SFT command and shared Slurm adapter, with immutable per-node rendezvous/process evidence and complete-population collection.",
+  "validation": [
+    {
+      "evidence": {
+        "bytes": 2305,
+        "sha256": "9610c739fd78c3263d638c12003f31b0733e68696d008922f45bf7ed51ada001"
+      },
+      "passed": 276,
+      "scope": "nine native SFT test modules",
+      "skip_reason": "unchanged tests requiring explicitly bound native base archive",
+      "skipped": 21
+    },
+    {
+      "evidence": {
+        "bytes": 99,
+        "sha256": "88329ad84e1b1f463a44bd90dded981289551516985ee4ab29875e717bf4235d"
+      },
+      "passed": 31,
+      "scope": "native shared launch/project tests"
+    },
+    {
+      "evidence": {
+        "bytes": 1510,
+        "sha256": "bdd02cc76143fbf1ad154f29ae8316b8e9423e5a975fa51f237b88406a95d76c"
+      },
+      "passed": 466,
+      "scope": "focused Hub SFT suite"
+    },
+    {
+      "branch_percent": 100,
+      "branches": 106,
+      "evidence": {
+        "bytes": 44902,
+        "sha256": "13558301984a800829a9571802ac07871bb906455b89d7568d7d5fc1c1b216da"
+      },
+      "scope": "three changed Hub modules",
+      "statement_percent": 100,
+      "statements": 639
+    },
+    {
+      "cases": 4,
+      "limit": "Model and expensive runtime validation were simulated; no GPU execution.",
+      "observed_child_pids_absent": 8,
+      "scope": "four real two-Torchrun CPU/Gloo cases: success, follower failure, cancellation and SIGTERM-ignoring workers"
+    },
+    {
+      "checks": "Two local workers; compressed Slurm node list normalized to rank order; actual receipt and native collector paths; scheduler command responses simulated.",
+      "scope": "shared Hub adapter to real reconstructed native collector"
+    }
+  ]
+}

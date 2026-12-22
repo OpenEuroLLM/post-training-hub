@@ -66,6 +66,18 @@ Keep authored files fixed until preparation completes. Unknown or missing proces
 evidence must not become completion. Content pins and cross-record checks detect
 changed retained evidence; they are not third-party execution attestation.
 
+For multi-node Megatron training, the same Slurm adapter starts one native
+container worker per selected node. Native preparation validates explicit
+TP/PP/CP and batch settings against the bound device world and records derived
+DP and accumulation. Participants use the actual step's rank-zero hostname and
+bound port, with rendezvous bounded by site wall time. Collection joins every
+native participant to the shared worker-step and terminal evidence; missing,
+failed, cancelled or changed followers cannot establish success. Preparation and
+collection remain one-node operations. Existing frozen one-node attempts retain
+their original workers and evidence contract. Layout changes require separate
+numerical and GPU qualification; vocabulary padding and native resume remain
+unsupported.
+
 N08: `sft status ATTEMPT` is a read-only saved-result query, checking metadata
 identity without rereading dataset payloads. Its result declares
 `verification: metadata`; execution boundaries perform full payload checks.

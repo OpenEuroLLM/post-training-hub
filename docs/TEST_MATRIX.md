@@ -186,6 +186,16 @@ construction failures do not leak file descriptors.
 
 ## Megatron SFT adapter (explicit unqualified exploration)
 
+`tests/test_sft_megatron_multinode_contract.py` joins the real shared adapter's
+rank-ordered worker evidence and terminal reader to the reconstructed native
+collector, including a compressed Slurm host list. Scheduler commands are
+simulated. `test_sft_megatron.py` also checks explicit node/device counts,
+native rendezvous budget, complete worker-step forwarding and invalid layout
+bindings. The native owner's `test_prelude_sft_multinode.py` exercises two real
+CPU Torchrun/Gloo workers, missing or changed followers, cancellation and cleanup
+of workers that ignore SIGTERM. The [source-bound review](reviews/native-sft-multinode-20261222.json)
+records coverage and its GPU, context-parallel and resume limits.
+
 `tests/test_sft_megatron.py` exercises common canonical example retention,
 public collection errors that identify the native exit code and retained log when
 the collector produces no report, preservation of structured native failures,

@@ -81,6 +81,17 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Native two-node SFT implementation (22 December, `9314bef`):** the
+  [reviewed integration](reviews/native-sft-multinode-20261222.json) uses the
+  existing public SFT command and shared Slurm adapter. Native workers derive
+  the effective layout, agree on the actual rank-zero host, and retain every
+  participant's launch and process outcome. Opus and independent review accept
+  the local contract; four real CPU distributed scenarios cover success,
+  follower failure, cancellation and workers ignoring SIGTERM. The 466-test
+  focused Hub SFT suite passes with 100% coverage of the three changed modules.
+  Physical two-node GPU execution, context-parallel semantics and 64K capacity
+  remain separate checks.
+
 - **Public Megatron SFT on LUMI (22 December):** the [independent actual-run review](../qualification/megatron/lumi-public-singleton-eos-smoke-20261222.json)
   accepts three BF16 updates at sequence length 512, native checkpoint
   serialization, HF export and public collection. All 117 configuration checks
