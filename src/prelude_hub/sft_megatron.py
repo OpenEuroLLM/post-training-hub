@@ -24,7 +24,7 @@ from .sft_implementation import MEGATRON_OWNER, MEGATRON_SOURCE, validate_megatr
 from .store import _file_metadata, _read_regular, _write
 
 PATCHES = {
-    "megatron-prelude-handoff.patch": "49beecdc696d63b7de0f80c6d851f599815acd20b42c046fa97cc08d2270c5e1",
+    "megatron-prelude-handoff.patch": "4c527c370b4cb0c5df7d0d73252ec18348be5bc18795f8cae6810c079b0601cc",
     "megatron-bridge-config-audit.patch": "ea5de9df57473fad783c3b12d196ee0042bc41c8e7de267cc6847bb39d9a25c4",
     "megatron-bridge-optional-modelopt.patch": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5",
 }
@@ -133,9 +133,8 @@ def _assets(values, site):
     _need(type(values.get("master_port")) is int and 1024 <= values["master_port"] <= 65535,
           "Bind a dedicated unprivileged master_port.")
     slurm = site["slurm"]
-    _need(type(slurm.get("num_nodes")) is int and slurm["num_nodes"] == 1
-          and type(slurm.get("gpus_per_node")) is int and slurm["gpus_per_node"] == 8,
-          "The native profile requires one node with eight devices, TP1/PP4/DP2/CP1.")
+    _need(all(type(slurm.get(key)) is int and slurm[key] > 0 for key in ("num_nodes", "gpus_per_node")),
+          "Bind positive native node and per-node device counts; native preparation validates the effective layout.")
     python = values.get("native_python", sys.executable)
     _need(isinstance(python, str) and Path(python).is_absolute() and Path(python).is_file(),
           "Bind an existing absolute native_python interpreter.")
@@ -249,6 +248,11 @@ def prepare_megatron(authored_inputs, bindings, output):
                 "checkpoint": str(paths["megatron_checkpoint"]), "checkpoint_receipt": str(paths["megatron_checkpoint_receipt"]),
                 "launch": {"nodes": site["slurm"]["num_nodes"], "gpus_per_node": site["slurm"]["gpus_per_node"],
                            "master_port": values["master_port"]}, "simulation": values.get("simulation")}
+            if native_bindings["launch"]["nodes"] > 1:
+                from .sft_execution import _sites
+
+                _, _, timeout = _sites(output, {"site": site, "bindings": values, "implementation": "megatron-prelude"})
+                native_bindings["launch"]["rendezvous_timeout_seconds"] = timeout
             _write(output / "native-bindings.json", canonical_json(native_bindings))
             worker = output / "producer/workflows/components/workers/prelude_sft_prepare.py"
             _invoke([python, str(worker), "prepare", "--recipe", str(output / "recipe.json"),
@@ -270,7 +274,8 @@ def prepare_megatron(authored_inputs, bindings, output):
                     container.get("path", "/usr/local/bin:/usr/bin:/bin"), python,
                     str(worker), str(native)]
             _write(output / "command.json", canonical_json({"argv": argv, "cwd": str(native / "run"),
-                "execution_owner": "shared site container; native worker owns Torchrun", "nodes": 1, "gpus_per_node": 8}))
+                "execution_owner": "shared site container; native worker owns Torchrun",
+                "nodes": site["slurm"]["num_nodes"], "gpus_per_node": site["slurm"]["gpus_per_node"]}))
             body = {"schema_version": 2, "kind": "native_campaign_handoff", "campaign": authored["name"],
                 "adapter": "megatron-prelude-native@1", "implementation": "megatron-prelude",
                 "status": "prepared_only", "authored_files": pins, "declared_model": documents["model"],
@@ -292,7 +297,7 @@ def prepare_megatron(authored_inputs, bindings, output):
     return {"campaign": authored["name"], "status": "prepared_only", "output": str(output),
             "handoff_id": manifest["handoff_id"], "source_rows": data.source_rows, "prepared_examples": data.examples,
             "runtime_qualified": False, "release_eligible": False, "argv": argv,
-            "next": "Run in the selected site container once, with one task and eight devices; native owns Torchrun."}
+            "next": "Run one native task per selected node in the shared site container; native owns Torchrun."}
 
 
 def collect_megatron(handoff, output, *, execution_receipt):
@@ -322,6 +327,8 @@ def collect_megatron(handoff, output, *, execution_receipt):
     receipt = {"schema_version": 1, "kind": "prelude_native_sft_process",
         "preparation_id": manifest["native_preparation_id"], "exit_code": process.get("exit_code"),
         "scheduler": process.get("scheduler"), "simulation": process.get("simulation")}
+    if "worker_step" in process:
+        receipt["worker_step"] = process["worker_step"]
     _write(output / "execution.json", canonical_json(receipt))
     worker = handoff / "producer/workflows/components/workers/prelude_sft_collect.py"
     code = _invoke([manifest["native_python"], str(worker), "--prepared", str(native),

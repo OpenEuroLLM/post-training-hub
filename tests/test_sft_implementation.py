@@ -146,7 +146,7 @@ def test_unsupported_layout_vocabulary_and_asset_paths_are_rejected(flag, change
     args = config["megatron_args"]
     index = args.index(flag)
     if change == "wrong":
-        args[index + 1] = "2"
+        args[index + 1] = "0"
     else:
         del args[index:index + 2]
         if change == "trailing":
@@ -171,3 +171,13 @@ def test_native_recipe_is_preserved_without_renormalizing_science():
     config["model"] = {"hidden_size": 4096}
     with pytest.raises(HubError, match="INVALID_FIELDS"):
         validate_megatron_recipe(config)
+
+
+def test_explicit_layout_is_left_to_native_world_and_batch_validation():
+    config = recipe()
+    args = config["megatron_args"]
+    for flag, value in (("--context-parallel-size", "2"), ("--pipeline-model-parallel-size", "2"), ("--seq-length", "65536")):
+        args[args.index(flag) + 1] = value
+    original = deepcopy(config)
+    assert validate_megatron_recipe(config) == 65536
+    assert config == original

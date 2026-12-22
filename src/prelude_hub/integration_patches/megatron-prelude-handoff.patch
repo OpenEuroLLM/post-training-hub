@@ -1,9 +1,9 @@
 diff --git a/workflows/components/workers/prelude_sft_collect.py b/workflows/components/workers/prelude_sft_collect.py
 new file mode 100644
-index 0000000..86550a4
+index 0000000..ffc9dbb
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_collect.py
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,137 @@
 +"""Collect one native SFT process and export its exact final checkpoint.
 +
 +Scheduler observation is supplied by the site owner. Unknown, failed or changed
@@ -24,6 +24,8 @@ index 0000000..86550a4
 +from prelude_sft_data import canonical, file_pin, lineage_simulation
 +from prelude_sft_prepare import _need, inventory, read, verify, write
 +from prelude_sft_runtime import fresh_import_environment
++from prelude_sft_launch import node_execution
++from prelude_sft_prepare import verify_worker_sources
 +
 +
 +def execution(root, preparation, receipt_path):
@@ -31,6 +33,8 @@ index 0000000..86550a4
 +    _need(type(receipt.get("schema_version")) is int and receipt["schema_version"] == 1 and receipt.get("kind") == "prelude_native_sft_process"
 +          and receipt.get("preparation_id") == preparation["preparation_id"],
 +          "Execution receipt must identify this native preparation.")
++    if preparation["launch"]["nodes"] > 1:
++        return distributed_execution(root, preparation, receipt_path, receipt)
 +    process = read(root / "run/process.json")
 +    launch = read(root / "run/launch.json")
 +    _need(process.get("preparation_id") == launch.get("preparation_id") == preparation["preparation_id"]
@@ -55,8 +59,36 @@ index 0000000..86550a4
 +            "native_process_pin": file_pin(root / "run/process.json"), "completed": completed}
 +
 +
++def distributed_execution(root, preparation, receipt_path, receipt):
++    scheduler = receipt.get("scheduler")
++    _need(isinstance(scheduler, dict)
++          and isinstance(scheduler.get("job_id"), str) and re.fullmatch(r"[1-9][0-9]*", scheduler["job_id"])
++          and isinstance(scheduler.get("step_id"), str) and re.fullmatch(r"[0-9]+", scheduler["step_id"])
++          and scheduler.get("state") in {"COMPLETED", "FAILED", "CANCELLED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL"}
++          and isinstance(scheduler.get("ended_at"), str) and bool(scheduler["ended_at"])
++          and isinstance(scheduler.get("observation_sha256"), str)
++          and re.fullmatch(r"sha256:[0-9a-f]{64}", scheduler["observation_sha256"])
++          and type(scheduler.get("restart_count")) is int and scheduler["restart_count"] >= 0,
++          "Retain terminal scheduler evidence for the exact distributed native step.")
++    terminal_code = scheduler.get("exit_code")
++    _need(type(receipt.get("exit_code")) is int and isinstance(terminal_code, dict)
++          and set(terminal_code) == {"status", "signal"}
++          and all(type(value) is int for value in terminal_code.values()),
++          "Retain explicit integer process and scheduler exit status and signal.")
++    records = node_execution(root, preparation, receipt)
++    nodes_ok = all(record["process"]["exit_code"] == 0 and record["process"].get("termination_signal") is None
++                   for record in records)
++    completed = receipt["exit_code"] == 0 and scheduler["state"] == "COMPLETED" and terminal_code == {"status": 0, "signal": 0}
++    _need(receipt["exit_code"] != 0 or completed and nodes_ok,
++          "A zero distributed exit requires successful terminal evidence and every native node's successful exit.")
++    _need(not completed or nodes_ok, "Failed or cancelled native follower cannot qualify distributed completion.")
++    return {"receipt": receipt, "receipt_pin": file_pin(receipt_path),
++            "native_processes": records, "completed": completed}
++
++
 +def collect(root, receipt_path, bridge, reference, output):
 +    preparation = verify(root)
++    verify_worker_sources(preparation)
 +    _need(bridge.resolve() == Path(read(root / "bindings.json")["bridge"]),
 +          "Collect with the same Bridge tree whose exporter imports passed preparation.")
 +    _need(file_pin(__file__) == preparation["files"][Path(__file__).name], "Collect with this preparation's frozen native worker.")
@@ -465,13 +497,215 @@ index 0000000..cae02f0
 +
 +if __name__ == "__main__":
 +    raise SystemExit(main())
+diff --git a/workflows/components/workers/prelude_sft_launch.py b/workflows/components/workers/prelude_sft_launch.py
+new file mode 100644
+index 0000000..d171d80
+--- /dev/null
++++ b/workflows/components/workers/prelude_sft_launch.py
+@@ -0,0 +1,196 @@
++"""Slurm step rendezvous and per-node native process evidence; no scheduler launch."""
++
++import json
++import hashlib
++import os
++import re
++import signal
++import subprocess
++import time
++from uuid import uuid4
++
++from prelude_sft_data import canonical, unique_pairs
++
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def regular_json(path):
++    need(path.is_file() and not path.is_symlink(), f"Missing regular native node record: {path}")
++    value = json.loads(path.read_bytes(), object_pairs_hook=unique_pairs)
++    need(isinstance(value, dict), f"Expected native node mapping: {path}")
++    return value
++
++
++def publish(path, value):
++    """Publish complete immutable bytes without exposing a partial record."""
++    temporary = path.with_name(path.name + "." + uuid4().hex + ".tmp")
++    try:
++        with temporary.open("xb") as stream:
++            stream.write(canonical(value) + b"\n")
++            stream.flush()
++            os.fsync(stream.fileno())
++        os.link(temporary, path)
++    finally:
++        temporary.unlink(missing_ok=True)
++
++
++def placement(preparation, environment):
++    launch = preparation["launch"]
++    nodes = launch["nodes"]
++    rank = environment.get("SLURM_NODEID", "")
++    need(rank.isascii() and rank.isdecimal() and 0 <= int(rank) < nodes
++         and environment.get("SLURM_PROCID") == rank and environment.get("SLURM_LOCALID") == "0"
++         and environment.get("SLURM_STEP_NUM_NODES") == str(nodes)
++         and environment.get("SLURM_STEP_NUM_TASKS") == str(nodes),
++         "Native launch requires one Slurm task on each selected node with consistent ranks.")
++    job, step = environment.get("SLURM_JOB_ID", ""), environment.get("SLURM_STEP_ID", "")
++    restart = environment.get("SLURM_RESTART_COUNT", "0")
++    host, hosts = environment.get("SLURMD_NODENAME", ""), environment.get("SLURM_STEP_NODELIST", "")
++    need(re.fullmatch(r"[1-9][0-9]*", job) and re.fullmatch(r"[0-9]+", step)
++         and re.fullmatch(r"[0-9]+", restart) and re.fullmatch(r"[A-Za-z0-9_.-]+", host)
++         and hosts, "Native launch requires observed Slurm job, step, host and restart identities.")
++    return {"preparation_id": preparation["preparation_id"], "slurm_job_id": job,
++            "slurm_step_id": step, "node_rank": int(rank), "node_name": host,
++            "nodes": nodes, "gpus_per_node": launch["gpus_per_node"],
++            "master_port": launch["master_port"], "step_node_list": hosts, "restart_count": int(restart)}
++
++
++def validate_participants(records, own):
++    count = own["nodes"]
++    need(len(records) == count, "Native participants do not cover the selected nodes.")
++    for rank, record in enumerate(records):
++        need(set(record) == set(own) and type(record.get("node_rank")) is int and record["node_rank"] == rank
++             and all(record[key] == own[key] and type(record[key]) is type(own[key])
++                     for key in own if key not in {"node_rank", "node_name"})
++             and isinstance(record.get("node_name"), str) and re.fullmatch(r"[A-Za-z0-9_.-]+", record["node_name"]),
++             "Native participants disagree on preparation, step or placement.")
++    need(len({record["node_name"] for record in records}) == count,
++         "Native participants repeat a physical node.")
++    need(records[own["node_rank"]] == own, "Native participant differs from this worker's observation.")
++
++
++def rendezvous(root, preparation, environment, *, timeout_seconds):
++    own = placement(preparation, environment)
++    directory = root / "run/nodes"
++    directory.mkdir(exist_ok=True)
++    need(not directory.is_symlink(), "Native node evidence directory cannot be a symlink.")
++    node = directory / str(own["node_rank"])
++    node.mkdir()  # A second worker for this rank must never overwrite evidence.
++    publish(node / "participant.json", own)
++    expected = {str(rank) for rank in range(own["nodes"])}
++    deadline = time.monotonic() + timeout_seconds
++    while True:
++        need({path.name for path in directory.iterdir()} <= expected,
++             "Unexpected rank directory in native evidence.")
++        paths = [directory / str(rank) / "participant.json" for rank in range(own["nodes"])]
++        need(all(not path.parent.is_symlink() for path in paths), "Native rank directories cannot be symlinks.")
++        if all(path.exists() for path in paths):
++            records = [regular_json(path) for path in paths]
++            validate_participants(records, own)
++            return node, records
++        if time.monotonic() >= deadline:
++            raise TimeoutError("Timed out waiting for all native Slurm participants; evidence is retained.")
++        time.sleep(min(0.05, max(0, deadline - time.monotonic())))
++
++
++def run_process(command, *, cwd, environment):
++    """Forward cancellation and let Torchrun reap its workers before recording exit.
++
++    Elastic workers may have their own sessions. Killing Torchrun's group before
++    its worker cleanup finishes can orphan those workers. Torchrun owns that
++    cleanup grace; the enclosing Slurm step owns the final execution deadline.
++    """
++    process = subprocess.Popen(command, cwd=cwd, env=environment, start_new_session=True)
++    caught = None
++
++    def cancel(signum, _frame):
++        nonlocal caught
++        caught = signum
++        try:
++            os.killpg(process.pid, signum)
++        except ProcessLookupError:
++            pass
++
++    handlers = {sig: signal.signal(sig, cancel) for sig in (signal.SIGINT, signal.SIGTERM)}
++    try:
++        return process.wait(), caught
++    finally:
++        for sig, handler in handlers.items():
++            signal.signal(sig, handler)
++
++
++def node_execution(root, preparation, receipt):
++    """Join all native node records to the shared scheduler's actual rank mapping."""
++    count = preparation["launch"]["nodes"]
++    directory = root / "run/nodes"
++    need(directory.is_dir() and not directory.is_symlink()
++         and {path.name for path in directory.iterdir()} == {str(rank) for rank in range(count)},
++         "Native evidence must cover exactly the selected node ranks.")
++    scheduler, step = receipt["scheduler"], receipt.get("worker_step")
++    need(isinstance(step, dict) and set(step) == {"job_id", "step_id", "node_count", "node_list", "restart_count", "nodes", "observation_sha256"}
++         and step.get("job_id") == scheduler.get("job_id")
++         and step.get("step_id") == scheduler.get("step_id")
++         and type(step.get("node_count")) is int and step["node_count"] == count
++         and type(step.get("restart_count")) is int and step["restart_count"] == scheduler.get("restart_count")
++         and isinstance(step.get("nodes"), list) and len(step["nodes"]) == count,
++         "Retain the exact shared scheduler worker-step evidence for all native nodes.")
++    records, participants = [], []
++    from prelude_sft_data import file_pin
++    for rank in range(count):
++        node = directory / str(rank)
++        need(not node.is_symlink(), "Native rank directory cannot be a symlink.")
++        participant, launch, process = [regular_json(node / name) for name in ("participant.json", "launch.json", "process.json")]
++        observed = step["nodes"][rank]
++        need(isinstance(observed, dict) and set(observed) == {"node_id", "node_name", "cpus", "gpu_ids", "observation_sha256"}
++             and type(observed.get("node_id")) is int and observed["node_id"] == rank
++             and observed.get("node_name") == participant.get("node_name")
++             and type(observed.get("cpus")) is int and observed["cpus"] > 0
++             and isinstance(observed.get("gpu_ids"), list)
++             and all(isinstance(gpu, str) and re.fullmatch(r"[A-Za-z0-9_.:-]+", gpu) for gpu in observed["gpu_ids"])
++             and len(observed["gpu_ids"]) == preparation["launch"]["gpus_per_node"]
++             and len(set(observed["gpu_ids"])) == len(observed["gpu_ids"]),
++             "Native node identity or devices disagree with scheduler worker evidence.")
++        need(launch.get("placement") == participant and launch.get("preparation_id") == preparation["preparation_id"]
++             and launch.get("slurm_job_id") == participant.get("slurm_job_id")
++             and launch.get("slurm_step_id") == participant.get("slurm_step_id")
++             and launch.get("python") == preparation["python"]
++             and all(process.get(key) == value for key, value in launch.items())
++             and type(process.get("exit_code")) is int
++             and (process.get("termination_signal") is None or type(process["termination_signal"]) is int
++                  and process["termination_signal"] in (signal.SIGINT, signal.SIGTERM)),
++             "Native node launch/process records disagree.")
++        participants.append(participant)
++        records.append({"participant": participant, "launch": launch, "process": process,
++                        "files": {name: file_pin(node / name) for name in ("participant.json", "launch.json", "process.json")}})
++    own = participants[0]
++    validate_participants(participants, own)
++    need(isinstance(step.get("observation_sha256"), str)
++         and all(isinstance(record.get("observation_sha256"), str)
++                 and re.fullmatch(r"sha256:[0-9a-f]{64}", record["observation_sha256"]) for record in step["nodes"])
++         and step["observation_sha256"] == "sha256:" + hashlib.sha256(canonical(
++             [record["observation_sha256"] for record in step["nodes"]])).hexdigest(),
++         "Shared scheduler worker observation hashes disagree.")
++    need(own["preparation_id"] == preparation["preparation_id"]
++         and own["slurm_job_id"] == scheduler["job_id"] and own["slurm_step_id"] == scheduler["step_id"]
++         and own["restart_count"] == scheduler["restart_count"]
++         and own["nodes"] == count and own["gpus_per_node"] == preparation["launch"]["gpus_per_node"]
++         and own["master_port"] == preparation["launch"]["master_port"]
++         and step["node_list"] == ",".join(record["node_name"] for record in participants)
++         and type(own["nodes"]) is int and type(own["gpus_per_node"]) is int and type(own["master_port"]) is int
++         and type(own["restart_count"]) is int
++         and isinstance(scheduler.get("node_names"), list) and len(scheduler["node_names"]) == count
++         and {record["node_name"] for record in participants} == set(scheduler["node_names"]),
++         "Native participants disagree with the retained preparation or terminal step.")
++    for rank, record in enumerate(records):
++        launch = record["launch"]
++        need(launch.get("participants") == participants and launch.get("effective_layout") == preparation["effective_layout"],
++             "Native launch changed the complete placement or effective layout.")
++        from torchrun_command import torchrun_command
++        expected = torchrun_command([str(root / "megatron/pretrain_gpt.py"), *regular_json(root / "resolved.json")["argv"]],
++            nodes=count, node_rank=rank, processes=own["gpus_per_node"], master_addr=own["node_name"],
++            master_port=own["master_port"], python=launch.get("python"), bytecode=True)
++        need(launch.get("argv") == expected, "Native Torchrun command differs from the retained preparation and placement.")
++    return records
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..9640285
+index 0000000..5c5a63f
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,367 @@
-+"""Standalone native Prelude SFT preparation and one-node launch.
+@@ -0,0 +1,430 @@
++"""Standalone native Prelude SFT preparation and per-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
 +an already selected site container; this tool never obtains an allocation.
@@ -511,6 +745,8 @@ index 0000000..9640285
 +    verify_dataset_helper_ready,
 +    verify_runtime,
 +)
++from torchrun_command import torchrun_command
++from prelude_sft_launch import publish, rendezvous, run_process
 +
 +BASE = "6c910959b27df154d7adbba80f041bd73ed24260"
 +ARCHIVE_SHA256 = "01d756e37c651874435ab29a7d7c7a2e3b17b94b2af343de214b6cd46cbf0135"
@@ -590,9 +826,7 @@ index 0000000..9640285
 +        else:
 +            _need(current is not None, "Native values require an option.")
 +            options[current].append(arg)
-+    required = {"--tensor-model-parallel-size": "1", "--pipeline-model-parallel-size": "4",
-+        "--context-parallel-size": "1", "--vocab-size": "262145", "--make-vocab-size-divisible-by": "1",
-+        "--micro-batch-size": "1", "--global-batch-size": "8",
++    required = {"--vocab-size": "262145", "--make-vocab-size-divisible-by": "1",
 +        "--split": "100,0,0", "--dataloader-type": "single",
 +        "--tokenizer-model": "TOKENIZER_DIRECTORY", "--data-path": "FROZEN_COMMON_ROWS_JSONL",
 +        "--load": "IDENTIFIED_CONVERTED_CHECKPOINT"}
@@ -601,14 +835,33 @@ index 0000000..9640285
 +    for flag in ("--calculate-per-token-loss", "--packed-sft", "--reset-position-ids", "--reset-attention-mask",
 +                 "--finetune", "--no-load-optim", "--no-load-rng"):
 +        _need(options.get(flag) == [], f"This fresh-run profile requires {flag}.")
-+    for flag in ("--seq-length", "--train-iters"):
++    for flag in ("--seq-length", "--train-iters", "--tensor-model-parallel-size", "--pipeline-model-parallel-size",
++                 "--context-parallel-size", "--micro-batch-size", "--global-batch-size"):
 +        values = options.get(flag, [])
-+        _need(len(values) == 1 and values[0].isdigit() and int(values[0]) > 0, f"Set explicit positive {flag}.")
++        _need(len(values) == 1 and values[0].isascii() and values[0].isdecimal() and int(values[0]) > 0,
++              f"Set explicit positive {flag}.")
 +    _need(not {"--save", "--data-cache-path", "--ckpt-format", "--tensorboard-dir", "--log-dir",
 +               "--train-data-path", "--valid-data-path", "--test-data-path", "--mock-data", "--yaml-cfg",
-+               "--use-checkpoint-args", "--use-mp-args-from-checkpoint-args"} & options.keys(),
++               "--use-checkpoint-args", "--use-mp-args-from-checkpoint-args", "--rampup-batch-size"} & options.keys(),
 +          "Checkpoint/cache/log output locations and checkpoint format belong to native preparation.")
 +    return options
++
++
++def effective_layout(options, launch):
++    """Expose the authored parallelism and its placement-dependent batch derivation."""
++    result = {key: int(options[flag][0]) for key, flag in (
++        ("tensor_parallel", "--tensor-model-parallel-size"), ("pipeline_parallel", "--pipeline-model-parallel-size"),
++        ("context_parallel", "--context-parallel-size"), ("micro_batch_size", "--micro-batch-size"),
++        ("global_batch_size", "--global-batch-size"))}
++    world = launch["nodes"] * launch["gpus_per_node"]
++    model = result["tensor_parallel"] * result["pipeline_parallel"] * result["context_parallel"]
++    _need(world % model == 0, "Device world size must be divisible by TP × PP × CP.")
++    dp = world // model
++    batch = dp * result["micro_batch_size"]
++    _need(result["global_batch_size"] % batch == 0,
++          "Global batch must be divisible by micro batch × data parallel size.")
++    return {**result, "world_size": world, "data_parallel": dp,
++            "gradient_accumulation_steps": result["global_batch_size"] // batch}
 +
 +
 +def resolved_argv(config, root, bindings):
@@ -635,9 +888,14 @@ index 0000000..9640285
 +        _need(target.is_dir() if key in {"tokenizer", "checkpoint", "bridge"} else target.is_file(), f"Wrong path type for {key}.")
 +        result[key] = str(target)
 +    launch = result["launch"]
-+    _need(isinstance(launch, dict) and set(launch) == {"nodes", "gpus_per_node", "master_port"}, "Bind nodes, gpus_per_node and master_port explicitly.")
-+    _need(type(launch["nodes"]) is int and launch["nodes"] == 1 and type(launch["gpus_per_node"]) is int and launch["gpus_per_node"] == 8,
-+          "This initial native launch supports one node with eight devices, TP1/PP4/DP2/CP1.")
++    _need(isinstance(launch, dict) and {"nodes", "gpus_per_node", "master_port"} <= set(launch)
++          <= {"nodes", "gpus_per_node", "master_port", "rendezvous_timeout_seconds"},
++          "Bind nodes, gpus_per_node and master_port explicitly.")
++    _need(all(type(launch[key]) is int and launch[key] > 0 for key in ("nodes", "gpus_per_node")),
++          "Bind positive node and per-node device counts.")
++    if launch["nodes"] > 1 or "rendezvous_timeout_seconds" in launch:
++        _need(type(launch.get("rendezvous_timeout_seconds")) is int and launch["rendezvous_timeout_seconds"] > 0,
++              "Bind a positive rendezvous_timeout_seconds from the site's execution budget for multiple nodes.")
 +    _need(type(launch["master_port"]) is int and 1024 <= launch["master_port"] <= 65535, "Bind a dedicated unprivileged rendezvous port.")
 +    return result
 +
@@ -656,10 +914,11 @@ index 0000000..9640285
 +def validate_native(root):
 +    """Run the real native parser/validator in its own container process."""
 +    sys.dont_write_bytecode = True
-+    os.environ.update(WORLD_SIZE="8", RANK="0", LOCAL_RANK="0", PYTHONDONTWRITEBYTECODE="1",
++    config = read(root / "resolved.json")
++    layout = config["effective_layout"]
++    os.environ.update(WORLD_SIZE=str(layout["world_size"]), RANK="0", LOCAL_RANK="0", PYTHONDONTWRITEBYTECODE="1",
 +                      HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_DATASETS_OFFLINE="1")
 +    sys.path.insert(0, str(root / "megatron"))
-+    config = read(root / "resolved.json")
 +    sys.argv = [str(root / "megatron/pretrain_gpt.py"), *config["argv"]]
 +    from megatron.training.arguments import parse_args, validate_args
 +    from megatron.training.global_vars import rebuild_tokenizer, set_args
@@ -669,7 +928,12 @@ index 0000000..9640285
 +    args = validate_args(parse_args())
 +    set_args(args)
 +    tokenizer = rebuild_tokenizer(args)
-+    _need(tokenizer.vocab_size == args.padded_vocab_size == 262145 and args.data_parallel_size == 2,
++    _need(tokenizer.vocab_size == args.padded_vocab_size == 262145
++          and all(getattr(args, native) == layout[key] for key, native in (
++              ("world_size", "world_size"), ("data_parallel", "data_parallel_size"),
++              ("tensor_parallel", "tensor_model_parallel_size"), ("pipeline_parallel", "pipeline_model_parallel_size"),
++              ("context_parallel", "context_parallel_size"), ("micro_batch_size", "micro_batch_size"),
++              ("global_batch_size", "global_batch_size"))),
 +          "Actual native argument/tokenizer validation changed the vocabulary or layout.")
 +    from megatron.core.datasets.blended_megatron_dataset_builder import (
 +        BlendedMegatronDatasetBuilder,
@@ -705,7 +969,7 @@ index 0000000..9640285
 +              for key in ("tokens", "labels", "loss_mask", "position_ids", "cu_seqlens", "cu_seqlens_padded")),
 +          "Native dataset changed the final repeated training sample.")
 +    write(root / "native-validation.json", {"native_arguments": json.loads(json.dumps(vars(args), default=str)), "actual_native_parser": True,
-+        "actual_native_dataset_rows": count, "actual_native_sample_counts": list(sample_counts),
++        "effective_layout": layout, "actual_native_dataset_rows": count, "actual_native_sample_counts": list(sample_counts),
 +        "actual_native_training_dataset_samples": sample_counts[0], "dataset_helper": helper,
 +        "runtime_qualified": False, "note": "Native parser/tokenizer, helper build and dataset validation; no model allocation or forward."})
 +
@@ -713,6 +977,7 @@ index 0000000..9640285
 +def prepare(recipe_path, bindings_path, output):
 +    recipe, bindings = read(recipe_path), bindings_at(bindings_path)
 +    options = option_values(recipe)
++    layout = effective_layout(options, bindings["launch"])
 +    parent = parent_checkpoint(bindings)
 +    _need(not output.exists(), "Choose a new native preparation directory.")
 +    output.mkdir(parents=True)
@@ -722,7 +987,8 @@ index 0000000..9640285
 +        token_pins = inventory(Path(bindings["tokenizer"]))
 +        shutil.copytree(bindings["tokenizer"], output / "tokenizer")
 +        _need(inventory(output / "tokenizer") == token_pins, "Tokenizer changed while freezing it.")
-+        for name in ("prelude_sft_prepare.py", "prelude_sft_data.py", "prelude_sft_export.py", "prelude_sft_collect.py", "prelude_sft_runtime.py"):
++        for name in ("prelude_sft_prepare.py", "prelude_sft_data.py", "prelude_sft_export.py", "prelude_sft_collect.py", "prelude_sft_runtime.py",
++                     "prelude_sft_launch.py", "torchrun_command.py"):
 +            shutil.copyfile(Path(__file__).with_name(name), output / name)
 +        tokenizer, packer = native_tools(source, output / "pack_sft_data.py", output / "tokenizer")
 +        prepared = prepare_rows(Path(bindings["train_data"]), output / "rows.jsonl", output / "rows-provenance.jsonl",
@@ -731,7 +997,7 @@ index 0000000..9640285
 +        # rows to meet train_iters * global_batch_size; never pad the source.
 +        write(output / "recipe.json", recipe)
 +        write(output / "bindings.json", bindings)
-+        write(output / "resolved.json", {"argv": resolved_argv(recipe, output, bindings)})
++        write(output / "resolved.json", {"argv": resolved_argv(recipe, output, bindings), "effective_layout": layout})
 +        for role in ("trainer", "exporter"):
 +            with fresh_import_environment() as environment, (output / (role + "-imports.log")).open("xb") as log:
 +                subprocess.run([sys.executable, "-B", str(output / "prelude_sft_runtime.py"),
@@ -752,7 +1018,8 @@ index 0000000..9640285
 +        frozen = inventory(output, source_links=True)
 +        body = {"schema_version": 1, "kind": "prelude_native_sft_preparation", "prepared": str(output),
 +            "implementation": "megatron-prelude", "files": frozen, "parent": parent, "data": prepared,
-+            "launch": bindings["launch"], "expected_iteration": int(options["--train-iters"][0]),
++            "launch": bindings["launch"], "effective_layout": layout, "python": sys.executable,
++            "expected_iteration": int(options["--train-iters"][0]),
 +            "runtime_qualified": False, "release_eligible": False, "resume_supported": False,
 +            "simulation": lineage_simulation(parent["simulation"], bindings.get("simulation"))}
 +        body["preparation_id"] = hashlib.sha256(canonical(body)).hexdigest()
@@ -781,16 +1048,30 @@ index 0000000..9640285
 +    return value
 +
 +
++def verify_worker_sources(preparation):
++    """Check the helpers actually imported by this producer against frozen bytes."""
++    paths = {"prelude_sft_prepare.py": Path(__file__)}
++    for name in ("prelude_sft_data", "prelude_sft_runtime", "prelude_sft_launch", "torchrun_command"):
++        module = sys.modules.get(name)
++        _need(module is not None and isinstance(getattr(module, "__file__", None), str),
++              "Missing imported native worker source: " + name)
++        paths[name + ".py"] = Path(module.__file__)
++    for name, path in paths.items():
++        _need(not path.is_symlink() and file_pin(path) == preparation["files"].get(name),
++              "Imported native worker source differs from frozen preparation: " + name)
++
++
 +def train(root):
 +    preparation = verify(root)
++    verify_worker_sources(preparation)
 +    verify_dataset_build_helper(root)
-+    _need(os.environ.get("SLURM_PROCID") == "0" and os.environ.get("SLURM_JOB_ID", "").isdigit()
-+          and os.environ.get("SLURM_STEP_ID", "").isdigit(), "Run one native launcher in an existing owned Slurm step.")
-+    command = [sys.executable, "-B", "-m", "torch.distributed.run", "--nnodes=1", "--nproc_per_node=8",
-+        "--master_addr=127.0.0.1", "--master_port=" + str(preparation["launch"]["master_port"]),
-+        str(root / "megatron/pretrain_gpt.py"), *read(root / "resolved.json")["argv"]]
++    multiple = preparation["launch"]["nodes"] > 1
++    _need(sys.executable == preparation["python"], "Train with the native interpreter retained by preparation.")
++    if not multiple:
++        _need(os.environ.get("SLURM_PROCID") == "0" and os.environ.get("SLURM_JOB_ID", "").isdigit()
++              and os.environ.get("SLURM_STEP_ID", "").isdigit(), "Run one native launcher in an existing owned Slurm step.")
 +    pythonpath = os.pathsep.join(filter(None, (str(root / "megatron"), os.environ.get("PYTHONPATH"))))
-+    launch = {"preparation_id": preparation["preparation_id"], "argv": command,
++    launch = {"preparation_id": preparation["preparation_id"],
 +              "simulation": preparation["simulation"],
 +              "runtime_environment": {"PYTHONPATH": pythonpath, **{key: os.environ.get(key) for key in
 +                  ("PATH", "LD_LIBRARY_PATH", "NVTE_ROCM_BF16_WGRAD", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES")}},
@@ -798,10 +1079,26 @@ index 0000000..9640285
 +    with fresh_import_environment() as environment:
 +        environment.update(PYTHONPATH=pythonpath, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_DATASETS_OFFLINE="1")
 +        verify_dataset_helper_ready(root, environment)
-+        write(root / "run/launch.json", launch)
-+        process = subprocess.run(command, cwd=root / "megatron", env=environment, check=False)
-+    write(root / "run/process.json", {**launch, "exit_code": process.returncode, "runtime_qualified": False})
-+    return process.returncode
++        if multiple:
++            node, participants = rendezvous(root, preparation, os.environ,
++                timeout_seconds=preparation["launch"]["rendezvous_timeout_seconds"])
++            rank = int(os.environ["SLURM_NODEID"])
++            master = participants[0]["node_name"]
++            launch.update(placement=participants[rank], participants=participants,
++                          effective_layout=preparation["effective_layout"], python=preparation["python"])
++        else:
++            node, rank, master = root / "run", 0, "127.0.0.1"
++        command = torchrun_command([str(root / "megatron/pretrain_gpt.py"), *read(root / "resolved.json")["argv"]],
++            nodes=preparation["launch"]["nodes"], node_rank=rank, processes=preparation["launch"]["gpus_per_node"],
++            master_addr=master, master_port=preparation["launch"]["master_port"], bytecode=True)
++        launch["argv"] = command
++        publish(node / "launch.json", launch)
++        if multiple:
++            code, terminated = run_process(command, cwd=root / "megatron", environment=environment)
++        else:
++            code, terminated = subprocess.run(command, cwd=root / "megatron", env=environment, check=False).returncode, None
++    publish(node / "process.json", {**launch, "exit_code": code, "termination_signal": terminated, "runtime_qualified": False})
++    return code if terminated is None else 128 + terminated
 +
 +
 +def main():
@@ -1157,6 +1454,34 @@ index 0000000..358c00a
 +
 +if __name__ == "__main__":
 +    main()
+diff --git a/workflows/components/workers/torchrun_command.py b/workflows/components/workers/torchrun_command.py
+new file mode 100644
+index 0000000..c75778c
+--- /dev/null
++++ b/workflows/components/workers/torchrun_command.py
+@@ -0,0 +1,22 @@
++"""Pure Torchrun construction shared by native Kubernetes and Slurm workers."""
++
++import sys
++
++
++def torchrun_command(script, *, nodes, node_rank, processes, master_addr=None,
++                     master_port=None, python=None, bytecode=False):
++    if any(type(value) is not int or value < 1 for value in (nodes, processes)):
++        raise ValueError("Bind positive node and local process counts.")
++    if type(node_rank) is not int or not 0 <= node_rank < nodes:
++        raise ValueError("Bind a node rank within the selected step.")
++    if master_addr is None:
++        if nodes != 1 or master_port is not None:
++            raise ValueError("Multiple nodes require explicit rendezvous.")
++        placement = ["--standalone", "--nnodes=1"]
++    else:
++        if not isinstance(master_addr, str) or not master_addr or type(master_port) is not int or not 1024 <= master_port <= 65535:
++            raise ValueError("Bind an explicit master address and unprivileged port.")
++        placement = [f"--nnodes={nodes}", f"--node-rank={node_rank}",
++                     f"--master-addr={master_addr}", f"--master-port={master_port}"]
++    return [python or sys.executable, *(["-B"] if bytecode else []), "-m", "torch.distributed.run",
++            *placement, f"--nproc-per-node={processes}", *script]
 diff --git a/workflows/third_party/sft-megatron/PROVENANCE b/workflows/third_party/sft-megatron/PROVENANCE
 index c545a19..ed6d52a 100644
 --- a/workflows/third_party/sft-megatron/PROVENANCE

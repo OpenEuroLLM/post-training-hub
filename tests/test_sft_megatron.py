@@ -18,6 +18,8 @@ from test_native_handoff import native as native
 from test_sft_run import standalone as standalone
 from test_sft_implementation import recipe, select
 from test_sft_sources import add_source
+from test_execution_gpu_slurm import cluster as cluster, job as execution_job
+from test_execution_multinode import multi as multi
 
 
 def write(path, value):
@@ -163,7 +165,7 @@ def test_preparation_refuses_invalid_bindings_and_native_results(megatron, failu
     elif failure in {"node", "gpu"}:
         site_path = binding.parent / values["site_config"]
         site = yaml.safe_load(site_path.read_text())
-        site["slurm"]["num_nodes" if failure == "node" else "gpus_per_node"] = 2
+        site["slurm"]["num_nodes" if failure == "node" else "gpus_per_node"] = 0
         write_yaml(site_path, site)
     elif failure == "missing-asset":
         Path(values["megatron_source_archive"]).unlink()
@@ -345,6 +347,82 @@ def test_site_wraps_native_once_and_resume_is_visibly_unsupported(megatron):
     with pytest.raises(HubError, match="Megatron resume is unsupported"):
         execution.resume_sft(attempt, "42")
     assert execution._worker_shell({}) == execution._WORKER_SHELL
+
+
+def test_multinode_handoff_uses_shared_site_budget_and_native_launch(megatron, tmp_path):
+    _, binding, output, _ = megatron
+    values = yaml.safe_load(binding.read_text())
+    site_path = binding.parent / values["site_config"]
+    site = yaml.safe_load(site_path.read_text())
+    site["slurm"]["num_nodes"] = 2
+    write_yaml(site_path, site)
+    prepare(megatron)
+    bound = json.loads((output / "native-bindings.json").read_text())
+    assert bound["launch"] == {"nodes": 2, "gpus_per_node": 8, "master_port": 19877, "rendezvous_timeout_seconds": 60}
+    command = json.loads((output / "command.json").read_text())
+    assert command["nodes"] == 2 and command["gpus_per_node"] == 8
+    assert command["argv"][0] == "/bin/bash" and "srun" not in command["argv"]
+    observed = receipt(output, tmp_path / "process.json")
+    value = json.loads(observed.read_text())
+    value["worker_step"] = {"synthetic": True, "nodes": [{"node_id": 0}, {"node_id": 1}]}
+    write(observed, value)
+    mg.collect_megatron(output, tmp_path / "collected", execution_receipt=observed)
+    retained = json.loads((tmp_path / "collected/execution.json").read_text())
+    assert retained["worker_step"] == value["worker_step"]
+
+
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_public_multinode_flow_retains_validated_actual_worker_mapping(megatron, multi, monkeypatch, corrupt):
+    from dataclasses import replace
+    from prelude_hub import sft_worker
+
+    multi.site = replace(multi.site, resources={"nodes": 2, "gpus": 8, "cpus": 1, "memory_mb": 64})
+    actual = multi.run(execution_job(multi, simulation=True))
+    assert actual["state"] == "completed" and len(actual["scheduler"]["step"]["nodes"]) == 2
+    if corrupt:
+        actual["scheduler"]["step"]["nodes"][1]["node_id"] = 0
+    path, bindings, _, _ = megatron
+    values = yaml.safe_load(bindings.read_text())
+    site_path = bindings.parent / values["site_config"]
+    site = yaml.safe_load(site_path.read_text())
+    site["slurm"]["num_nodes"] = 2
+    write_yaml(site_path, site)
+    phases = []
+
+    class Backend:
+        def __init__(self, site, allocation):
+            self.site = site
+
+        def submit(self, job):
+            self.train = Path(job.argv[1]).name == "train.sh"
+            phases.append((self.train, self.site.resources))
+            if not self.train:
+                sft_worker.execute(json.loads(Path(job.argv[-1]).read_text()))
+            return "synthetic"
+
+        def submission(self, identifier):
+            return {"job_id": identifier}
+
+        def wait(self, identifier):
+            return actual if self.train else {"state": "completed", "exit_code": 0}
+
+        def terminal_from_receipt(self, receipt, output):
+            return {**terminal(), "node_names": ["nodeA", "nodeB"]}
+
+    monkeypatch.setattr(execution, "SlurmAllocationBackend", Backend)
+    if corrupt:
+        with pytest.raises(HubError, match="node|rank|worker"):
+            execution.run_sft(path, bindings, "42")
+        assert len(phases) == 2
+    else:
+        result = execution.run_sft(path, bindings, "42")
+        retained = json.loads((Path(result["attempt"]) / "process-result.json").read_text())
+        assert retained["worker_step"] == actual["scheduler"]["step"]
+        native = json.loads((Path(result["collection"]) / "execution.json").read_text())
+        assert native["worker_step"] == retained["worker_step"]
+        assert [resources["nodes"] for _, resources in phases] == [1, 2, 1]
+        assert [resources["gpus"] for _, resources in phases] == [1, 8, 1]
+        assert result["release_eligible"] is False and result["simulation"] is True
 
 
 @pytest.mark.parametrize("status", ["completed", "failed"])

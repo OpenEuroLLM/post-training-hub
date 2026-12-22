@@ -418,6 +418,11 @@ def _finish(attempt, allocation, progress, *, collection_site=None):
     process = {"schema_version": 3, "kind": "native_process_result",
             "handoff_id": manifest["handoff_id"], "run_directory": manifest["run_directory"],
             "exit_code": receipt["exit_code"], "simulation": manifest.get("simulation"), "scheduler": terminal}
+    if _megatron(meta) and outer.resources["nodes"] > 1:
+        from .execution_evidence import observed_slurm_allocation
+
+        observed_slurm_allocation(receipt)
+        process["worker_step"] = receipt["scheduler"]["step"]
     if (attempt / "process-result.json").exists():
         _need(_record(attempt / "process-result.json") == process, "Retained process result differs from this handoff/step.", attempt)
     else:

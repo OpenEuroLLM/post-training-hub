@@ -56,12 +56,15 @@ def validate_megatron_recipe(config):
     flags = [arg for arg in args if arg.startswith("--")]
     _need(len(flags) == len(set(flags)) and all("=" not in flag for flag in flags),
           "Use separate native option/value entries and no repeated options.")
-    required = {"--tensor-model-parallel-size": "1", "--pipeline-model-parallel-size": "4",
-                "--context-parallel-size": "1", "--vocab-size": "262145",
+    required = {"--vocab-size": "262145",
                 "--make-vocab-size-divisible-by": "1"}
     for flag, value in required.items():
         _need(flag in args and args.index(flag) + 1 < len(args) and args[args.index(flag) + 1] == value,
-              "The current megatron-prelude boundary requires " + flag + " " + value + "; other layouts/vocabulary padding are unsupported.")
+              "The current megatron-prelude boundary requires " + flag + " " + value + "; vocabulary padding changes are unsupported.")
+    for flag in ("--tensor-model-parallel-size", "--pipeline-model-parallel-size", "--context-parallel-size"):
+        _need(flag in args and args.index(flag) + 1 < len(args), "Set an explicit positive native " + flag + ".")
+        value = args[args.index(flag) + 1]
+        _need(value.isascii() and value.isdecimal() and bool(value.lstrip("0")), "Set an explicit positive native " + flag + ".")
     for flag in ("--packed-sft", "--calculate-per-token-loss", "--reset-position-ids", "--reset-attention-mask"):
         _need(flag in flags, "Preserve explicit packed-row boundaries and global supervised-token loss: require " + flag + ".")
     for flag, placeholder in {"--tokenizer-model": "TOKENIZER_DIRECTORY",

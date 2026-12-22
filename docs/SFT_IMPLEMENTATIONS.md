@@ -92,9 +92,13 @@ use `SFT_IMPLEMENTATION`:
 - `native_config` contains only `megatron_args`, a nonempty list of nonempty
   strings. Use separate `"--flag", "value"` entries; `--flag=value` and repeated
   `--` options are rejected.
-- Required value pairs are `--tensor-model-parallel-size 1`,
-  `--pipeline-model-parallel-size 4`, `--context-parallel-size 1`,
-  `--vocab-size 262145` and `--make-vocab-size-divisible-by 1`.
+- Set explicit positive `--tensor-model-parallel-size`,
+  `--pipeline-model-parallel-size` and `--context-parallel-size`. Native preparation
+  validates these against the selected device world and the authored micro/global
+  batch, and records effective data parallelism and gradient accumulation.
+  Required vocabulary pairs remain `--vocab-size 262145` and
+  `--make-vocab-size-divisible-by 1`; layouts that change the padded vocabulary
+  remain unsupported.
 - Set `--seq-length` to an explicit positive integer. `sft check` rejects missing
   or malformed context lengths before preparation.
 - Required boundary and loss flags are `--packed-sft`,
@@ -119,9 +123,24 @@ safetensors weight shard must match the actual native
 parent receipt's `source_weight_shards`; missing, extra or changed shards fail
 before publishing the handoff. The joined parent identity is retained;
 tokenizer/data/template/output/site paths keep their established meanings.
-The site specifies one node and eight devices. The shared site runner wraps
-native training in the selected container once; native workers own Torchrun and
-Megatron arguments. Site Python overlays remain explicit in the environment file.
+The site specifies node and per-node device counts. The shared site runner starts
+one container worker per selected training node; native workers own Torchrun and
+Megatron arguments. Preparation and collection stay on one node with one device.
+Site Python overlays remain explicit in the environment file.
+
+For multiple nodes, native workers retain each observed Slurm rank and hostname,
+agree on rank zero's actual step hostname and the bound `master_port`, and retain
+separate immutable launch/process records. Rendezvous waiting is bounded by the
+site wall-time budget. Collection joins every native rank to the shared scheduler
+worker and terminal observations. Missing, duplicate, failed or changed followers
+cannot qualify success. Existing frozen one-node attempts keep their original
+workers and receipt format.
+
+Two-node and 65,536-token runs are explicit experiments. Increasing devices can
+change data parallelism and accumulation even when native recipe arguments are
+unchanged. Context parallelism, recomputation and layout changes require their
+own semantic and GPU qualification. CPU process tests do not establish 64K fit,
+distributed GPU behavior, performance or resume support.
 
 Preparation uses the same canonical examples and effective template as TRL.
 Only the exported tools transport is decoded, preserving tool dictionary order
