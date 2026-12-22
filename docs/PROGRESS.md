@@ -94,6 +94,15 @@ this snapshot is not a live scheduler observation.
   preserves the source-inventory gate. The communication investigation remains
   separate; two-node training is still unqualified.
 
+- **Two-node communication failure isolated (22 December):** the
+  [model-free native probe](../qualification/megatron/lumi-p2p-memhooks-failure-20261222.json)
+  reproduces the segmentation fault during RCCL initialization. Three pipeline
+  groups complete 36 exact payload checks; the fourth fails. Independent core
+  analysis identifies active libfabric `memhooks` and instruction-level evidence
+  consistent with a hook-installation race during `munmap`. A separate control uses the
+  HPE-recommended `FI_MR_CACHE_MONITOR=userfaultfd`; its outcome and subsequent
+  training qualification remain separate.
+
 - **Fresh TRL–Megatron comparison on LUMI (22 December):** the
   [independent review](../qualification/megatron/lumi-matched32-fusion-off-20261222.json)
   accepts both 32-update runs and their serialized exports, with native gradient

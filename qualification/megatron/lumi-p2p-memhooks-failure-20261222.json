@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "kind": "native_p2p_memhooks_failure_observation",
+  "date": "2026-12-22",
+  "site": "lumi",
+  "status": "independently_audited_failure_with_instruction_level_mechanism_evidence",
+  "actual_gpu_execution": true,
+  "execution": {
+    "cpu_admission": "24638853.111",
+    "diagnostic": "24638853.112",
+    "terminal": "FAILED 15:0",
+    "nodes": 2,
+    "devices_per_node": 8,
+    "shape": [
+      512,
+      1,
+      4096
+    ],
+    "dtype": "bfloat16",
+    "microbatches": 2,
+    "TP": 1,
+    "PP": 4,
+    "CP": 1,
+    "DP": 4,
+    "model_or_dataset_loaded": false,
+    "observer_and_numbered_steps_stopped": true
+  },
+  "results": {
+    "completed_groups": [
+      0,
+      1,
+      3
+    ],
+    "completed_payload_checks": 36,
+    "payload_bytes_per_check": 4194304,
+    "incomplete_group": [
+      2,
+      6,
+      10,
+      14
+    ],
+    "all_sixteen_ranks_passed": false,
+    "fault_rank": 14,
+    "failure_path": "RCCL asynchronous communicator initialization -> ring/P2P setup -> HIP IPC attachment -> HSA aligned memory mapping. The Python thread waits inside communicator creation."
+  },
+  "loaded_runtime": {
+    "torch": "2.9.1+rocm6.4",
+    "torch_commit": "5811a8d7da873dd699ff6687092c225caffcf1bb",
+    "hip": "6.4.43484-123eb5128",
+    "rccl_reported_version": "2.22.3-HEAD:7d8d67c",
+    "rccl_binary_sha256": "c5fad9f0ab92ff55a39ebe022e8e855034c02a26cb37bf39f871c68e3d9ae6a4",
+    "aws_ofi_rccl_reported_version": "1.4.0",
+    "network_provider": "cxi",
+    "world_and_pp_bound_device_id": null,
+    "scope": "Version strings and loaded binary identities are observed; source correspondence for the RCCL build is not established."
+  },
+  "mechanism_evidence": {
+    "selected_monitor": "memhooks",
+    "interception_active": true,
+    "observations": [
+      "Captured core pointers identify the selected memhooks monitor and active interception.",
+      "Same-image disassembly shows that the saved HSA return address immediately follows a call to munmap.",
+      "The saved syscall-return address is munmap+11. Original image bytes put the syscall at +9 and its return at +11.",
+      "At +11 the retained installed patch bytes decode as jmp rbx; saved RBX equals the inaccessible fault address.",
+      "The fault address begins an anonymous two-MiB mapping with no permissions or captured code bytes."
+    ],
+    "interpretation": "Strong evidence that a runtime hook installation raced with an in-flight original munmap syscall. The core does not record the patch-write timeline; exact HSA GOT detail remains unresolved."
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 390883699,
+      "sha256": "dbadb280d7d19ad6e4a81aa4359d9f287f261f68ad2aa397b4fd3f5ab33861e7"
+    },
+    "manifest": {
+      "bytes": 60474,
+      "sha256": "4b520a93374b4017a1db27b24f14cffc1ce3261dab0a68f07bcea86f87ab5c37"
+    },
+    "retained_files": 307,
+    "runtime_review": {
+      "sha256": "e7fcaa35eebfed4432b58630b8fe42bea89e022bae6bd729edeb85f0facdf674",
+      "bytes": 23828
+    },
+    "core_monitor_review": {
+      "sha256": "85cda3940f713379fe49b459e38b073deb56b4007492e5c9f28545a16dbdb1a9",
+      "bytes": 12889
+    },
+    "core": {
+      "bytes": 2048487424,
+      "sha256": "ef634a1b814e993f6adf5884e7301fca2f300b230319bea433af51e0de5511ad"
+    },
+    "raw_evidence": "Access-controlled storage; raw logs, core contents and private paths omitted."
+  },
+  "related_upstream": [
+    "https://github.com/lumi-ai-factory/laifs-container-recipes/issues/44",
+    "https://github.com/ofiwg/libfabric/issues/10943",
+    "https://github.com/HewlettPackard/shs-ccl-docs/blob/70c723e7f3782ff7bb2d0b9fcf755139f7f263c9/rccl/rccl_tuning_guide.md#essential-libfabric-environment-settings"
+  ],
+  "controlled_followup": {
+    "setting": "FI_MR_CACHE_MONITOR=userfaultfd",
+    "rationale": "Pinned HPE guidance recommends it; the original core establishes memhooks interception in this failure.",
+    "status": "separately_admitted_experiment_not_yet_accepted",
+    "original_probe_and_transport_preserved": true,
+    "actual_monitor_selection": "must be distinguished from the requested environment value"
+  },
+  "qualifies": {
+    "communication_probe": false,
+    "two_node_training": false,
+    "numerical_parity": false,
+    "performance": false,
+    "release": false
+  },
+  "preserved_failures": [
+    "Original public two-node training and core remain unchanged.",
+    "An earlier probe attempt stopped before Torch/P2P because setgid directory inheritance violated its exact-permission check; its evidence is retained.",
+    "All twelve completed ranks remain partial observations; their success does not turn this sixteen-rank probe into a pass."
+  ]
+}
