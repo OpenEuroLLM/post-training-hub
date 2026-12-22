@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "kind": "megatron_public_two_node_training_failure",
+  "date": "2026-12-22",
+  "site": "lumi",
+  "status": "actual_failed_run_independently_reviewed",
+  "actual_gpu_execution": true,
+  "lineage_simulation": null,
+  "source": {
+    "hub_revision": "9314bef161ac3005e71587d271943033ef095ac6",
+    "native_revision": "9f4cb50ad90c1f4909318df44b58be9d747ddb1b",
+    "native_preparation_id": "f24684ec0ec784ac82b79719cbf606d95094f7ef16434cde2edaf3590ae81747"
+  },
+  "execution": {
+    "attempt": "f0150f287e8b463ea87aab7965731413",
+    "steps": {
+      "prepare": {
+        "id": "24638853.106",
+        "state": "COMPLETED",
+        "exit": "0:0"
+      },
+      "train": {
+        "id": "24638853.107",
+        "state": "FAILED",
+        "exit": "15:0"
+      },
+      "collect": {
+        "id": "24638853.108",
+        "state": "FAILED",
+        "exit": "1:0"
+      }
+    },
+    "nodes": 2,
+    "devices_per_node": 8,
+    "layout": {
+      "context_parallel": 1,
+      "data_parallel": 4,
+      "global_batch_size": 8,
+      "gradient_accumulation_steps": 2,
+      "micro_batch_size": 1,
+      "pipeline_parallel": 4,
+      "tensor_parallel": 1,
+      "world_size": 16
+    },
+    "node_process_exits": [
+      1,
+      1
+    ],
+    "node_termination_signals": [
+      null,
+      15
+    ],
+    "controller_exit": 2,
+    "original_observer_and_numbered_steps_stopped": true
+  },
+  "observations": {
+    "configured_updates": 3,
+    "logged_completed_updates": 0,
+    "checkpoint_or_hf_export_present": false,
+    "failure": "Both nodes report a fatal segmentation fault while native pipeline recv_forward invokes PyTorch batch_isend_irecv/irecv. One trace is in pipeline warmup; the other is in steady-state receive before later TCPStore disconnect warnings.",
+    "first_observed_rank": 4,
+    "retained_core_rank": 14,
+    "low_level_root_cause": null,
+    "interpretation_limit": "The first observed receive is between same-node pipeline peers in a group spanning two nodes. Its stack alone does not establish cross-node payload-transfer failure or identify a broken library."
+  },
+  "collection_failure": {
+    "cause": "Native training used its immutable Megatron source directory as its working directory. A crash core became an extra source-inventory entry, so strict collection correctly rejected the changed file population.",
+    "expected_source_entries": 2513,
+    "unchanged_source_entries": 2513,
+    "missing_source_entries": 0,
+    "changed_source_entries": 0,
+    "extra_entries": 1,
+    "native_remedy": "Use a dedicated mutable working directory and retain crash evidence; preserve source-inventory validation.",
+    "remedy_status": "native implementation and review in progress"
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 634802480,
+      "sha256": "2f029d5473680034356f097d08a171a2c987b994cb04273ff2c42a6ebf5041e6"
+    },
+    "manifest": {
+      "bytes": 2584948,
+      "sha256": "1e309798e4c7c23f919dad3b5f10bad33f4f9d27f51b3fd1fef195d473ee873f"
+    },
+    "retained_files": 4713,
+    "independent_review": {
+      "sha256": "a7e59f40d0af9c43ad81abc7f0ef9fdf293b20f64bee541143249bed1f6bf48a",
+      "bytes": 12505
+    },
+    "core_review": {
+      "bytes": 2028,
+      "sha256": "55a57b4fbe5033f577f2bfefcdd10048031254a545936a268e040bf25c159a3f"
+    },
+    "raw_evidence": "Access-controlled storage; private paths, raw logs and core contents omitted."
+  },
+  "qualification": {
+    "two_node_training": false,
+    "export": false,
+    "numerical_parity": false,
+    "context_parallel": false,
+    "context_64k": false,
+    "release": false
+  },
+  "limits": [
+    "The failed attempt and core remain retained; no unchanged retry is accepted.",
+    "Loaded paths in the core are diagnostic observations, not authenticated binary versions or a proven cause.",
+    "A separate communication probe or collection fix must not turn this failed training attempt into success."
+  ]
+}

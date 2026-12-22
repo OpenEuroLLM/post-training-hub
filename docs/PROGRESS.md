@@ -81,6 +81,17 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **First public two-node Megatron attempt (22 December):** the
+  [independent failure review](../qualification/megatron/lumi-public-two-node-failure-20261222.json)
+  confirms that preparation succeeded, but training failed in pipeline
+  communication before any logged completed update or saved checkpoint. Both
+  nodes report segmentation faults; the low-level cause remains unknown.
+  Collection then rejected a crash dump written inside the immutable source
+  directory. All 2,513 original source entries are unchanged, and the complete
+  failure evidence is retained. A native working-directory correction and a
+  separate communication diagnostic are underway. Two-node training remains
+  unqualified.
+
 - **Fresh TRL–Megatron comparison on LUMI (22 December):** the
   [independent review](../qualification/megatron/lumi-matched32-fusion-off-20261222.json)
   accepts both 32-update runs and their serialized exports, with native gradient
