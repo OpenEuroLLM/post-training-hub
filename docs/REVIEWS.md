@@ -1,5 +1,12 @@
 # Independent reviews
 
+The [22 December native LCB pipeline review](reviews/lcb-native-pipeline-20261222.json)
+records actual Opus 5.5 high and Gemini 4 Neon high acceptance, independent source
+and validation audit, and exact patch-stack reconstruction. Its scope is the
+local native development implementation: 133 focused CPU tests and separate
+integrity/runtime attribution. Actual runtime admission, model-generated cohort
+execution and selection/release scores remain unqualified.
+
 The first architecture review used the specification at `1aa5578` before code
 implementation. Both requested models completed real tool-using review sessions:
 

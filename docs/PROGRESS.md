@@ -706,8 +706,16 @@ are implied.
     dataset was acquired. The [native preparation command](../integrations/oellm-eval/LCB.md)
     now passes 96 focused tests at 100% module coverage, actual Opus review,
     Neon guide review and independent preparation of those same four questions.
-    It preserves opaque tests and creates 16 planned IDs; generation and grading
-    are still unimplemented in that route.
+    It preserves opaque tests and creates 16 planned IDs. The later
+    [native development pipeline](reviews/lcb-native-pipeline-20261222.json)
+    connects generation, isolated official grading, first-attempt recovery and
+    raw reports for exactly four questions/four completions each. Its 133 focused
+    CPU tests pass with 100% coverage of 670 statements and 134 branches in the
+    four new native modules, with Opus, Neon and independent acceptance. The
+    [thin integration](../integrations/oellm-eval/LCB.md) pins the native commit
+    and reconstructs its exact tree after `lcb-prepare.patch`. Actual isolated
+    runtime admission, real cohort execution and selection/release qualification
+    remain open; no Hub scorer was introduced.
     [Fresh Terra/Luna trials](reviews/lcb-preparation-actors-20261220.json)
     passed 19 checks each for fixed-window recovery and compound source IDs;
     both initial harness defects and their corrections are retained.

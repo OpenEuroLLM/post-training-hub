@@ -1,0 +1,4273 @@
+diff --git a/docs/posttrain-lcb.md b/docs/posttrain-lcb.md
+index c21cfdb..804fefb 100644
+--- a/docs/posttrain-lcb.md
++++ b/docs/posttrain-lcb.md
+@@ -1,15 +1,247 @@
+-# Prepare retained LiveCodeBench inputs
++# LiveCodeBench development route
+ 
+-`oellm.posttrain_lcb` currently provides a single `prepare` command. It freezes
+-a local subset of LiveCodeBench JSONL files into a hash-checked directory and
+-plans four completion slots per question.
++`oellm.posttrain_lcb` freezes retained inputs, generates four answers per question
++with the native BF16 vLLM sampler, grades each frozen answer through an explicitly
++qualified isolated runtime, and reports every planned completion. The current
++pipeline accepts an explicit four-question development cohort. It does not adopt
++a full Taskboard date window or qualify a selection or release score.
+ 
+-This is a prepare-only step: it parses only the outer JSON row structure and
++Start with [Prepare a cohort](#prepare-a-cohort), then obtain an admitted
++[isolated runtime profile](#isolated-runtime-profile), and run the phases below.
++`prepare` accepts any nonempty explicit cohort; `generate` and `run` require
++exactly four questions and four completions each. The preparation request, case,
++runtime profile and qualification must use the same boolean `simulation` value.
++
++The `prepare` step parses only the outer JSON row structure and
+ leaves test cases, metadata, and starter code as opaque strings. It does not
+ download datasets, decode tests, generate completions, execute code, or grade
+ solutions. A prepared directory verifies local byte integrity only; matching
+ local hashes does not prove where the files originally came from.
+ 
++## Run the development phases
++
++The case names exact prepared inputs, a local HF model artifact, and an isolated
++runtime profile. `prepared`, `model`, `runtime_profile`, and `output` resolve
++relative to the case file. `output` must be new and outside the model directory.
++`prepared_sha256` and `runtime_profile_sha256` are bare lowercase SHA-256 hex
++strings; `model_identity` uses the `sha256:` prefix:
++
++```json
++{
++  "schema_version": 1,
++  "simulation": false,
++  "prepared": "prepared-01",
++  "prepared_sha256": "<sha256 of prepared-01/manifest.json>",
++  "model": "/absolute/path/to/hf-model",
++  "model_identity": "sha256:<content identity from oellm.posttrain_model>",
++  "runtime_profile": "qualified-runtime.json",
++  "runtime_profile_sha256": "<sha256 of the profile>",
++  "output": "lcb-run-01",
++  "context_length": 32768,
++  "max_new_tokens": 16384,
++  "chat_template_kwargs": {"enable_thinking": false},
++  "sampling": {"temperature": 0.7, "top_p": 0.95, "top_k": -1},
++  "seed": 42,
++  "dp": 1,
++  "tp": 1,
++  "test_timeout_seconds": 6
++}
++```
++
++These settings are an authored example, not an adopted consortium protocol.
++Choose the scientific settings and output budget explicitly. `dp` and `tp`
++describe the existing native sampler's replicas and GPUs; this command creates
++no allocation. The model must fit the selected qualified serving environment.
++Context length, output budget, `dp`, `tp`, and per-test timeout must be positive
++integers; output budget must be below context length. `enable_thinking` must be
++an explicit boolean. Seed is an integer in `[0, 2**31)`, temperature is positive,
++`top_p` is in `(0, 1]`, and integer `top_k` is at least `-1`.
++
++```sh
++uv run python -m oellm.posttrain_lcb run case.json
++```
++
++The phases can also be invoked separately:
++
++```sh
++uv run python -m oellm.posttrain_lcb generate case.json
++uv run python -m oellm.posttrain_lcb grade lcb-run-01
++uv run python -m oellm.posttrain_lcb report lcb-run-01
++```
++
++Generation first obtains the official OpenAIChat prompt and decoded test count
++inside the isolated runtime. The controller preserves the returned system/user
++roles through the model's own chat template and checks the prompt tokens and
++output budget. Each finished request is saved by the existing sampler. Text,
++token IDs/count, finish/stop reason, model identity, prompt and sampling settings,
++source question identity, and decoder/runtime identity remain attached to the run.
++
++`run` stops before grading and reporting if generation is incomplete. Raw worker
++files and any completed answers remain available. An explicit `report` can show
++an incomplete population with all sixteen planned slots present once the run has
++a final generation receipt (use `finalize` below after sampler failures). A new generation
++requires a fresh output directory; this route never overwrites an earlier run.
++Calling `grade` directly on a partial run grades only retained completions and
++consumes their reservations. It needs the retained `decoded.json`.
++
++A sampler exception or caught controller interruption retains
++`generation-interrupted.json` with a partial observation. Ordinary sampler errors
++return `partial`; a controller interruption propagates. Sampler children may still
++be writing, so this snapshot does not seal their files or create a final receipt.
++After a sampler failure or caught/uncatchable interruption, stop the generation writers, then
++recover only their existing bytes:
++
++```sh
++uv run python -m oellm.posttrain_lcb finalize lcb-run-01 --writers-stopped
++```
++
++`--writers-stopped` is the caller's attestation; the finalizer does not observe or
++terminate workers. It invokes no model and always records a partial run, even
++when sixteen completions were retained. Inspect cleanup through the site runner.
++
++Grade admission reserves exactly one attempt for each frozen completion, decoded
++sample, and runtime identity in the run's claim store. A failed or interrupted
++launch consumes that reservation. Reinvoking `grade` cannot select a better
++attempt: it reuses retained first records, skips claims without records, and
++launches only untouched completions. A claim without a record is pending or
++interrupted, never permission to relaunch. Malformed payloads and partial claim
++or record files stay visible while remaining untouched completions can proceed.
++There is no repair command or automatic grading retry. Inspect the
++retained failure and its cleanup facts; do not delete claims to manufacture a retry.
++
++Reports are immutable snapshots. To inspect again after more grading, choose a
++fresh file (relative `--output` paths resolve from your working directory):
++
++```sh
++uv run python -m oellm.posttrain_lcb report lcb-run-01 --output lcb-run-01/report-02.json
++```
++
++Exit code is `0` only for successful `prepare` or a `complete`/`graded` phase.
++All other non-error outcomes—including `partial` (`generate` and `finalize`),
++`generation_incomplete` (`run`), `incomplete` (`grade` and `report`), and
++`grader_integrity_failed` / `grader_integrity_unassessed` (`report`)—exit `1`,
++even when useful evidence was written. `graded` means every captured completion
++has a record; inspect `report` for score attribution and integrity.
++
++## Read the report
++
++`report.json` retains the full compound question identity and all four planned
++sample slots for each question. Missing samples and infrastructure failures are
++visible rows with no attributed correctness. Known official compile/runtime,
++wrong-answer and time-limit results stay official model outcomes. A phrase such
++as `MemoryError` in candidate code or grader text cannot create an infrastructure
++failure: that attribution requires bound runtime observations.
++
++`official_raw` retains the native extracted code, result vector and metadata.
++When all vectors are attributable, `official_raw_reduction` is the official
++native pass@1 reduction over four completions per question (avg@4, not pass@4).
++Truncation is a diagnostic flag; a truncated answer that legitimately passes the
++native tests keeps its raw pass.
++
++Reporting reads individual claims and records even if grading was interrupted
++before its final summary. It pins generation/optional grading receipts, model
++artifact, claims and records. When all vectors are attributable, it invokes the
++same isolated runtime for the official reducer once and reuses that frozen
++receipt on later reports. Keep runtime pins unchanged through reporting.
++Reducer failure produces an incomplete report with raw records preserved and
++no reducer retry. `execution_complete` remains independently visible alongside
++integrity status, so an integrity warning cannot conceal missing work.
++
++An empty extraction or a known fallback to an injected imported helper exposes a
++native grader-integrity failure when its raw vector passes. Affected rows set
++`grader_integrity: "failed"` and
++`grader_integrity_failure: "native_pass_without_candidate_entrypoint"`, and the
++report sets `status: "grader_integrity_failed"` (listing those slots in
++`grader_integrity_failures`), while leaving raw vectors and raw aggregates
++unchanged. The worker observes the selected callable without filtering or
++repairing candidate code. Ambiguous dynamic bindings remain `unassessed`, with a
++diagnostic reason; passing rows with such observations give the report status
++`grader_integrity_unassessed` (listed in `grader_integrity_unassessed_passes`).
++This is not a general Python provenance proof or an upstream grader fix.
++`decision_score` remains null, `selection_qualified` remains false, and no
++Taskboard or release score is adopted by this development route.
++
++The worker invokes pinned `evaluate_generations_by_problem`, including its child
++timeout and error handling. At revision `28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24`,
++a child exit or global timeout without metadata can surface as `[-2]` with
++`TestRunnerError`/`error_code: -5`: the wrapper catches its own missing-metadata
++`IndexError`. This native defect remains unchanged and explicit. The owned
++runtime's resource/cleanup qualification is a separate observation.
++
++## Isolated runtime profile
++
++No real runtime is qualified merely by installing this package. The site owner
++must supply an immutable `lcb_isolated_runtime_profile` schema 1 and a pinned
++successful `lcb_isolated_runtime_qualification` with explicit root admission.
++The profile's `runtime_identity` is `posttrain_model.digest(runtime)`; its
++qualification must name that exact identity and the same simulation scope.
++Here `root_admitted: true` means approval by the coordinating owner, not Unix
++UID 0. These files record caller attestation. The client verifies pins and
++required declarations; it does not prove isolation or an admission signature.
++Access to the profile and trusted runner remains the deployment owner's boundary.
++
++The profile contains `schema_version: 1`, `kind: "lcb_isolated_runtime_profile"`,
++boolean `simulation`, `runtime_identity`, `runtime`, and `qualification` as an
++exact `{path, sha256, bytes}` pin. The qualification contains
++`schema_version: 1`, `kind: "lcb_isolated_runtime_qualification"`,
++`root_admitted: true`, `accepted: true`, the same boolean `simulation` and
++`runtime_identity`, and matching `isolation` and `operations` below. Relative
++qualification and runtime-file paths resolve from the profile's directory.
++Its `runtime` object declares:
++
++- An absolute runner `argv` and `{role, path, sha256, bytes}` entries in `files`.
++  Distinct `runner`, `worker`, `image` and `official_source` roles are required.
++  The `worker` and `official_source` roles pin the maintained worker and its official-source
++  manifest; additional runtime sources can have their own unique roles. The
++  runner executable must appear once.
++- `worker_start_method: "fork"`, matching the pinned native child wrapper.
++  The runner must arrange this actual start method; declaring it does not set it.
++  Unsupported interpreter defaults fail closed. The package's supported Python
++  versions are 3.11–3.12; any deployment still needs its exact runtime qualified.
++- Operations `decode-with-prompt`, `grade-lcb`, and `reduce-lcb`.
++- `network_disabled`, `filesystem_isolated`, `process_tree_owned`,
++  `cleanup_observed`, and `candidate_and_pickle_isolated`, all true in `isolation`.
++- Typed resource counters `memory_oom`, `memory_oom_kill`, and `pids_max`, observed
++  for the owned attempt. Unknown facts stay unknown.
++
++The runner is an explicit deployment port, not a new scheduler. It receives
++`--input <attempt>/input.json --output <attempt>`; the controller has already
++created that directory and populated `input.json`, `runtime.json`, and
++`command.json`. The controller also captures stdout/stderr there. The runner owns
++isolation, time/resource budgets, lifecycle observation and positive cleanup.
++The client has no independent subprocess timeout; the admitted runner must bound
++its own lifecycle and clean its entire process tree, including native descendants.
++Python's `subprocess.run` can kill the runner itself when the client is interrupted.
++Cleanup ownership must therefore survive runner death (for example, through an
++owned cgroup or external supervisor), with positive evidence retained separately.
++It must write `receipt.json` with the unchanged `binding`, boolean `simulation`,
++worker `payload`, and trusted `runtime_facts`. Those facts carry `observed`,
++`runtime_identity`, `binding_sha256` (`posttrain_model.digest(binding)`, with the
++`sha256:` prefix), `cleanup_positive`, `state`, `worker_exit_code`, and
++`resource_events` (exact non-negative integer deltas for `memory_oom`,
++`memory_oom_kill`, and `pids_max`). Candidate output and
++metadata are not trusted sources for those facts.
++A nonzero runner process cannot claim `state: "completed"`. Client rejection is
++retained alongside the raw receipt and cannot become a successful grade on resume.
++
++The worker module `oellm.posttrain_lcb_worker` belongs inside that isolation.
++The runner supplies its input, pinned official source root, and matching
++`OELLM_LCB_ISOLATED_PROFILE` identity. That marker is an invocation guard, not
++proof of isolation. The worker authenticates the entire clean source tree,
++including two non-Python prompt examples. The runner owns protocol limits and
++must not let candidate output supply lifecycle facts. The controller never invokes this worker
++directly. Native construction can load pickle; it has the same isolation
++requirement as generated-code grading.
++
++For runner implementers: the worker emits a four-byte big-endian payload length
++followed by JSON on its dedicated protocol descriptor, which is closed in forked
++children. This framing is not an isolation boundary by itself.
++
++CPU tests use synthetic injected ports with `simulation:true`. They validate the
++contracts and failure handling, not actual decoder safety, model inference,
++native score correctness, site cleanup or GPU qualification. A bounded real run
++still requires the explicit runtime admission and independent evidence review.
++
+ ## Prepare a cohort
+ 
+ Keep real dataset files and output directories outside Git. Create a request
+@@ -35,8 +267,10 @@ file (for example, `prepare.json`) next to your retained JSONL file:
+     }
+   ],
+   "selected_keys": [
+-    "livecodebench_v6/atcoder/<question_id>",
+-    "livecodebench_v6/leetcode/<question_id>"
++    "livecodebench_v6/atcoder/<question_id_1>",
++    "livecodebench_v6/leetcode/<question_id_2>",
++    "livecodebench_v6/codeforces/<question_id_3>",
++    "livecodebench_v6/atcoder/<question_id_4>"
+   ]
+ }
+ ```
+@@ -44,7 +278,7 @@ file (for example, `prepare.json`) next to your retained JSONL file:
+ Then run:
+ 
+ ```sh
+-python -m oellm.posttrain_lcb prepare prepare.json --output prepared-01
++uv run python -m oellm.posttrain_lcb prepare prepare.json --output prepared-01
+ ```
+ 
+ Key request details:
+@@ -124,5 +358,5 @@ can inspect the error. Fix the request or inputs and retry with a fresh output
+ directory:
+ 
+ ```sh
+-python -m oellm.posttrain_lcb prepare prepare.json --output prepared-02
++uv run python -m oellm.posttrain_lcb prepare prepare.json --output prepared-02
+ ```
+diff --git a/oellm/posttrain_eval.py b/oellm/posttrain_eval.py
+index 0bcfeb1..8285e00 100644
+--- a/oellm/posttrain_eval.py
++++ b/oellm/posttrain_eval.py
+@@ -377,12 +377,17 @@ def request_seed(base, key):
+ 
+ def render_prompt(tokenizer, text, chat_template_kwargs):
+     """Every post-trained model is prompted in the format it was trained on."""
++    return render_messages(tokenizer, [{"role": "user", "content": text}], chat_template_kwargs)
++
++
++def render_messages(tokenizer, messages, chat_template_kwargs):
++    """Preserve native benchmark roles through the model's actual chat template."""
+     if not getattr(tokenizer, "chat_template", None):
+         raise ValueError(
+             "The model has no chat template; post-trained models must ship their own"
+         )
+     return tokenizer.apply_chat_template(
+-        [{"role": "user", "content": text}],
++        messages,
+         tokenize=False,
+         add_generation_prompt=True,
+         **chat_template_kwargs,
+diff --git a/oellm/posttrain_lcb.py b/oellm/posttrain_lcb.py
+index 03839af..48d370a 100644
+--- a/oellm/posttrain_lcb.py
++++ b/oellm/posttrain_lcb.py
+@@ -1,7 +1,7 @@
+-"""Prepare retained LiveCodeBench inputs without decoding tests or executing code.
++"""Native LiveCodeBench development inputs, generation, isolated grading and reports.
+ 
+-Only outer JSON is parsed. Native construction, rendering, generation, extraction,
+-grading and scoring belong to a separately authorized, qualified worker adapter.
++Preparation parses only outer JSON. Native decoding, extraction and candidate
++execution require a separately admitted, qualified isolated runtime profile.
+ """
+ 
+ import argparse
+@@ -408,7 +408,70 @@ def main(argv=None):
+         required=True,
+         help="new directory; failed outputs are retained",
+     )
++    for name in ("generate", "run"):
++        command = commands.add_parser(
++            name, help="run native development phases from an explicit case JSON"
++        )
++        command.add_argument(
++            "input", type=Path, help="case JSON with prepared/model/runtime bindings"
++        )
++    for name in ("grade", "report", "finalize"):
++        command = commands.add_parser(
++            name, help="inspect a retained run through its frozen bindings"
++        )
++        command.add_argument("run_directory", type=Path)
++        if name == "report":
++            command.add_argument(
++                "--output",
++                type=Path,
++                help="new report path; keep earlier inspection reports",
++            )
++        if name == "finalize":
++            command.add_argument(
++                "--writers-stopped",
++                action="store_true",
++                help="attest generation writers stopped; recover a partial receipt",
++            )
+     args = parser.parse_args(argv)
++    if args.command != "prepare":
++        from oellm import posttrain_lcb_pipeline as pipeline
++
++        try:
++            if args.command in ("generate", "run"):
++                case = parse(args.input.read_bytes())
++                for name in ("prepared", "runtime_profile", "model", "output"):
++                    case[name] = str(
++                        (args.input.resolve().parent / case[name]).absolute()
++                    )
++                result = getattr(pipeline, args.command)(case)
++                directory = case["output"]
++            else:
++                options = {}
++                if args.command == "report" and args.output is not None:
++                    options["output"] = args.output
++                if args.command == "finalize":
++                    options["writers_stopped"] = args.writers_stopped
++                result = getattr(pipeline, args.command)(args.run_directory, **options)
++                directory = str(args.run_directory)
++        except (ValueError, OSError, KeyError, TypeError) as error:
++            print(
++                f"LCB {args.command} failed: {error}. Retain this attempt; no automatic retry.",
++                file=sys.stderr,
++            )
++            return 1
++        status = result.get("status", "graded") if isinstance(result, dict) else "graded"
++        print(
++            json.dumps(
++                {
++                    "command": args.command,
++                    "directory": directory,
++                    "status": status,
++                    "selection_qualified": False,
++                    "release_eligible": False,
++                }
++            )
++        )
++        return 0 if status in ("complete", "graded") else 1
+     try:
+         prepare(args.input, args.output)
+     except (ValueError, OSError) as error:
+diff --git a/oellm/posttrain_lcb_pipeline.py b/oellm/posttrain_lcb_pipeline.py
+new file mode 100644
+index 0000000..0218b07
+--- /dev/null
++++ b/oellm/posttrain_lcb_pipeline.py
+@@ -0,0 +1,703 @@
++"""Thin native LCB development phases; no scheduler or controller-side grader."""
++
++import hashlib
++import math
++from pathlib import Path
++
++from oellm import posttrain_eval as sampling
++from oellm import posttrain_lcb as prepared
++from oellm import posttrain_model
++from oellm.posttrain_lcb_results import (
++    file_pin,
++    grade_binding,
++    identity,
++    joined_grade,
++    population_report,
++    reserve_grade,
++    unattributed_grade,
++    write_once,
++)
++from oellm.posttrain_lcb_runtime import Runtime, pinned_json, successful_payload
++from oellm.posttrain_model import digest, need
++
++
++def load_prepared(root, expected_sha):
++    root = Path(root)
++    need(
++        file_pin(root / "manifest.json")["sha256"] == expected_sha,
++        "Prepared manifest changed",
++    )
++    manifest = prepared.parse((root / "manifest.json").read_bytes())
++    need(
++        manifest["kind"] == "lcb_prepared_inputs"
++        and manifest["schema_version"] == 1
++        and manifest["native_source"] == prepared.parse(prepared.SOURCE.read_bytes()),
++        "Use the pinned native prepared-input contract",
++    )
++    for filename, field in (
++        ("problems.jsonl", "problems_sha256"),
++        ("completion-plan.json", "completion_plan_sha256"),
++        ("request.json", "request_sha256"),
++    ):
++        need(
++            file_pin(root / filename)["sha256"] == manifest[field],
++            "Prepared input changed: " + filename,
++        )
++    rows = prepared.indexed((root / "problems.jsonl").read_bytes())
++    keys = manifest["selection"]["selected_keys"]
++    need(
++        list(rows) == keys and len(keys) == 4,
++        "This development route requires an explicit four-question cohort",
++    )
++    need(
++        [item["key"] for item in manifest["items"]] == keys,
++        "Prepared item population differs",
++    )
++    for item in manifest["items"]:
++        row, raw, _ = rows[item["key"]]
++        need(
++            item["item_hash"] == digest(row)
++            and item["raw_line_sha256"] == hashlib.sha256(raw).hexdigest(),
++            "Prepared row identity changed",
++        )
++    plan = prepared.parse((root / "completion-plan.json").read_bytes())
++    need(
++        plan["samples_per_question"] == 4 and plan["expected_completions"] == 16,
++        "Use four planned completions per question",
++    )
++    expected = [f"{key}/sample-{index:02d}" for key in keys for index in range(4)]
++    need(
++        [identity(row)["completion_id"] for row in plan["attempts"]] == expected,
++        "Prepared completion tuple population differs",
++    )
++    return manifest, {key: row[0] for key, row in rows.items()}, plan["attempts"]
++
++
++def runtime_for(case, invoke=None):
++    runtime = Runtime(
++        case["runtime_profile"], case["runtime_profile_sha256"], invoke=invoke
++    )
++    need(
++        runtime.profile["simulation"] is case["simulation"],
++        "Runtime/case simulation differs",
++    )
++    return runtime
++
++
++def validate_case(case):
++    need(
++        type(case["schema_version"]) is int and case["schema_version"] == 1,
++        "Use LCB case schema_version 1",
++    )
++    for field in ("context_length", "max_new_tokens", "dp", "tp", "test_timeout_seconds"):
++        need(
++            type(case[field]) is int and case[field] > 0,
++            "Declare a positive integer " + field,
++        )
++    need(
++        type(case["seed"]) is int and 0 <= case["seed"] < 2**31,
++        "Declare an integer seed in [0, 2**31)",
++    )
++    need(
++        case["max_new_tokens"] < case["context_length"]
++        and type(case["chat_template_kwargs"].get("enable_thinking")) is bool,
++        "Declare an output budget below context length and an explicit thinking boolean",
++    )
++    configured = case["sampling"]
++    need(
++        set(configured) == {"temperature", "top_p", "top_k"},
++        "Declare temperature, top_p and top_k only",
++    )
++    need(
++        all(
++            type(configured[key]) in (int, float) and math.isfinite(configured[key])
++            for key in ("temperature", "top_p")
++        )
++        and configured["temperature"] > 0
++        and 0 < configured["top_p"] <= 1
++        and type(configured["top_k"]) is int
++        and configured["top_k"] >= -1,
++        "Invalid four-sample generation settings",
++    )
++
++
++def decode(case, root, runtime, rows):
++    results = {}
++    for index, (key, problem) in enumerate(rows.items()):
++        binding = {
++            "question_key": key,
++            "problem_sha256": digest(problem),
++            "op": "decode-with-prompt",
++            "runtime_identity": runtime.identity,
++        }
++        receipt = runtime.execute(
++            {"op": "decode-with-prompt", "question_key": key, "problem": problem},
++            binding,
++            root / "decodes" / f"{index:03d}",
++        )
++        payload = successful_payload(receipt, binding)
++        messages = payload["messages"]
++        need(
++            isinstance(messages, list)
++            and messages
++            and all(
++                isinstance(message, dict)
++                and set(message) == {"role", "content"}
++                and message["role"] in ("system", "user")
++                and type(message["content"]) is str
++                for message in messages
++            ),
++            "Native prompt must retain its system/user messages",
++        )
++        probe = {
++            "question_key": key,
++            "platform": problem["platform"],
++            "question_id": problem["question_id"],
++            "sample_index": 0,
++            "completion_id": key + "/sample-00",
++            "text": "",
++            "finish_reason": "stop",
++        }
++        grade_binding(probe, payload, runtime.identity)
++        results[key] = payload
++    write_once(root / "decoded.json", results)
++    return results
++
++
++def requests_for(case, decoded, tokenizer):
++    need(
++        type(case["chat_template_kwargs"].get("enable_thinking")) is bool,
++        "Declare the model's thinking mode explicitly",
++    )
++    spec = {**case["sampling"], "samples": 4, "max_new_tokens": case["max_new_tokens"]}
++    settings = sampling.generation_settings(case, spec)
++    requests = []
++    for key, item in decoded.items():
++        prompt = sampling.render_messages(
++            tokenizer, item["messages"], case["chat_template_kwargs"]
++        )
++        tokens = tokenizer.encode(prompt, add_special_tokens=False)
++        need(
++            len(tokens) + settings["max_new_tokens"] <= case["context_length"],
++            "Prompt plus output budget exceeds context: " + key,
++        )
++        requests.append(
++            {
++                "key": key,
++                "benchmark": prepared.BENCHMARK,
++                "messages": item["messages"],
++                "decoded_sha256": digest(item),
++                "rendered_prompt": prompt,
++                "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
++                "prompt_token_ids": tokens,
++                "chat_template_kwargs": case["chat_template_kwargs"],
++                "params": sampling.sampling_parameters(
++                    settings, sampling.request_seed(case["seed"], key)
++                ),
++            }
++        )
++    return requests
++
++
++def collect_completions(root, plan):
++    """Keep raw worker files untouched, including malformed/interrupted lines."""
++    by_tuple = {(row["question_key"], row["sample_index"]): identity(row) for row in plan}
++    rows, failures, seen = [], [], set()
++    for path in sorted(root.glob("worker-*.jsonl")):
++        content = path.read_bytes()
++        need(
++            file_pin(path)
++            == {"sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)},
++            "Worker file changed while collecting completions",
++        )
++        for number, raw in enumerate(content.splitlines(), 1):
++            try:
++                row = prepared.parse(raw)
++                key = (row["key"], row["sample"])
++                need(
++                    type(row["sample"]) is int and key in by_tuple and key not in seen,
++                    "Duplicate or unplanned completion",
++                )
++                need(
++                    type(row["text"]) is str
++                    and isinstance(row["token_ids"], list)
++                    and all(
++                        type(token) is int and token >= 0 for token in row["token_ids"]
++                    )
++                    and type(row["num_tokens"]) is int
++                    and row["num_tokens"] == len(row["token_ids"]),
++                    "Retain exact completion text and token IDs/count",
++                )
++                rows.append(
++                    {
++                        **by_tuple[key],
++                        **{
++                            name: row[name]
++                            for name in (
++                                "text",
++                                "token_ids",
++                                "num_tokens",
++                                "finish_reason",
++                                "stop_reason",
++                            )
++                        },
++                        "worker_source": {"file": path.name, "line": number},
++                    }
++                )
++                seen.add(key)
++            except (ValueError, KeyError, TypeError) as error:
++                failures.append({"file": path.name, "line": number, "error": str(error)})
++    return rows, failures
++
++
++def generate(case, run_engine=None, tokenizer=None, invoke=None):
++    need(
++        type(case["simulation"]) is bool
++        and (case["simulation"] is True or run_engine is tokenizer is invoke is None),
++        "Injected adapters require simulation true",
++    )
++    validate_case(case)
++    manifest, problems, plan = load_prepared(case["prepared"], case["prepared_sha256"])
++    need(manifest["simulation"] is case["simulation"], "Prepared/case simulation differs")
++    runtime = runtime_for(case, invoke)
++    model = posttrain_model.bind(case)
++    root = Path(case["output"])
++    need(
++        not root.resolve().is_relative_to(Path(case["model"]).resolve()),
++        "Keep outputs outside the model",
++    )
++    root.mkdir(parents=True, exist_ok=False)
++    write_once(root / "case.json", case)
++    write_once(root / "model-artifact.json", model)
++    write_once(root / "prepared-manifest.json", manifest)
++    write_once(root / "completion-plan.json", plan)
++    sampler_entered = False
++    try:
++        decoded = decode(case, root, runtime, problems)
++        if tokenizer is None:
++            from transformers import AutoTokenizer
++
++            tokenizer = AutoTokenizer.from_pretrained(
++                case["model"], trust_remote_code=True, local_files_only=True
++            )
++        requests = requests_for(case, decoded, tokenizer)
++        write_once(root / "requests.json", requests)
++        worker_case = {**case, "save_token_ids": True}
++        sampler_entered = True
++        (run_engine or sampling.run_vllm_workers)(worker_case, requests, root)
++        error = None
++    except BaseException as failure:
++        error = {"type": type(failure).__name__, "message": str(failure)}
++        if sampler_entered or not isinstance(failure, Exception):
++            # Native sampler children may still be writing. Preserve our first
++            # observation without sealing their mutable files or final projection.
++            # Finalize only after the caller has stopped those writers.
++            try:
++                rows, malformed = collect_completions(root, plan)
++                collection_error = None
++            except Exception as collection_failure:
++                rows, malformed = [], []
++                collection_error = {
++                    "type": type(collection_failure).__name__,
++                    "message": str(collection_failure),
++                }
++            receipt = {
++                "status": "partial",
++                "error": error,
++                "simulation": case["simulation"],
++                "runtime_identity": runtime.identity,
++                "completions": len(rows),
++                "generations": rows,
++                "malformed_worker_rows": malformed,
++                "collection_error": collection_error,
++                "writers_stopped": "unknown; finalize after explicit caller attestation",
++            }
++            write_once(root / "generation-interrupted.json", receipt)
++            if not isinstance(failure, Exception):
++                raise
++            return receipt
++    rows, malformed = collect_completions(root, plan)
++    write_once(root / "generations.json", rows)
++    # Input drift is retained as failure; generated worker files are never deleted.
++    try:
++        need(posttrain_model.bind(case) == model, "Model changed during generation")
++        load_prepared(case["prepared"], case["prepared_sha256"])
++        runtime.unchanged()
++    except Exception as failure:
++        error = {"type": type(failure).__name__, "message": str(failure)}
++    status = (
++        "complete" if len(rows) == 16 and not malformed and error is None else "partial"
++    )
++    receipt = {
++        "status": status,
++        "error": error,
++        "malformed_worker_rows": malformed,
++        "simulation": case["simulation"],
++        "runtime_identity": runtime.identity,
++        "expected_completions": 16,
++        "completions": len(rows),
++        "pins": {path.name: file_pin(path) for path in root.iterdir() if path.is_file()},
++    }
++    write_once(root / "generation-complete.json", receipt)
++    return receipt
++
++
++def finalize(root, *, writers_stopped=False):
++    """Recover retained bytes after interrupted generation writers have stopped."""
++    root = Path(root)
++    need(
++        writers_stopped is True,
++        "Explicitly attest that generation writers have stopped before finalizing",
++    )
++    need(
++        not (root / "generation-complete.json").exists(),
++        "Generation already has a final receipt",
++    )
++    case = prepared.parse((root / "case.json").read_bytes())
++    plan = prepared.parse((root / "completion-plan.json").read_bytes())
++    rows, malformed = collect_completions(root, plan)
++    if (root / "generations.json").exists():
++        need(
++            prepared.parse((root / "generations.json").read_bytes()) == rows,
++            "Interrupted generation projection differs; retain both evidence sources",
++        )
++    else:
++        write_once(root / "generations.json", rows)
++    profile_pin = file_pin(case["runtime_profile"])
++    need(
++        profile_pin["sha256"] == case["runtime_profile_sha256"],
++        "Runtime profile changed",
++    )
++    profile = pinned_json(case["runtime_profile"], profile_pin)
++    receipt = {
++        "status": "partial",
++        "error": {
++            "type": "UnclosedGeneration",
++            "message": "Recovered existing bytes; no complete generation claim",
++        },
++        "malformed_worker_rows": malformed,
++        "simulation": case["simulation"],
++        "runtime_identity": profile["runtime_identity"],
++        "expected_completions": len(plan),
++        "completions": len(rows),
++        "writers_stopped": {"attested": True, "observed_by_finalizer": False},
++        "pins": {path.name: file_pin(path) for path in root.iterdir() if path.is_file()},
++    }
++    write_once(root / "generation-complete.json", receipt)
++    return receipt
++
++
++def retained_run(root):
++    root = Path(root)
++    receipt = prepared.parse((root / "generation-complete.json").read_bytes())
++    for name, expected in receipt["pins"].items():
++        need(
++            Path(name).name == name and file_pin(root / name) == expected,
++            "Generation evidence changed: " + name,
++        )
++    case = prepared.parse((root / "case.json").read_bytes())
++    return (
++        case,
++        prepared.parse((root / "completion-plan.json").read_bytes()),
++        prepared.parse((root / "generations.json").read_bytes()),
++        receipt,
++    )
++
++
++def projected_grade(binding, completion, data, receipt):
++    try:
++        need(
++            isinstance(receipt, dict) and not receipt.get("client_error"),
++            "Client rejected the retained runtime receipt: "
++            + str(receipt.get("client_error") if isinstance(receipt, dict) else receipt),
++        )
++        return joined_grade(binding, completion, data, receipt)
++    except (ValueError, KeyError, TypeError, IndexError) as error:
++        return unattributed_grade(
++            binding,
++            completion,
++            receipt,
++            "infra_payload_invalid",
++            {"type": type(error).__name__, "message": str(error)},
++        )
++
++
++def retained_grade(root, index, completion, data, runtime_identity):
++    binding = grade_binding(completion, data, runtime_identity)
++    claim = root / "grade-claims" / (digest(binding).removeprefix("sha256:") + ".json")
++    path = root / "grade-records" / f"{index:03d}.json"
++    if not claim.exists():
++        need(not path.exists(), "Grade record has no first-attempt reservation")
++        return binding, None, None
++    claim_pin = file_pin(claim)
++    saved = {
++        "claim": str(claim.relative_to(root)),
++        "claim_pin": claim_pin,
++        "record": None,
++    }
++    try:
++        need(
++            pinned_json(claim, claim_pin)
++            == {"schema_version": 1, "binding": binding, "attempts_allowed": 1},
++            "First-attempt reservation changed",
++        )
++    except (ValueError, KeyError, TypeError) as error:
++        result = unattributed_grade(
++            binding,
++            completion,
++            None,
++            "infra_payload_invalid",
++            {
++                "type": type(error).__name__,
++                "message": "Invalid consumed claim: " + str(error),
++            },
++        )
++        return binding, result, saved
++    if not path.exists():
++        # Another controller may still be completing the first attempt. Do not
++        # invent terminal status or permanently replace its future receipt.
++        result = unattributed_grade(
++            binding,
++            completion,
++            None,
++            "infra_claim_without_record",
++            "Reserved first attempt is pending or interrupted; never relaunch it",
++        )
++        return binding, result, saved
++    record_pin = file_pin(path)
++    record = None
++    try:
++        record = pinned_json(path, record_pin)
++        need(record["binding"] == binding, "Grade record binding differs from its claim")
++        result = projected_grade(binding, completion, data, record["receipt"])
++        need(
++            result == record["result"],
++            "Retained grade projection differs from raw receipt",
++        )
++    except (ValueError, KeyError, TypeError) as error:
++        result = unattributed_grade(
++            binding,
++            completion,
++            record.get("receipt") if isinstance(record, dict) else None,
++            "infra_payload_invalid",
++            {"type": type(error).__name__, "message": str(error)},
++        )
++        return (
++            binding,
++            result,
++            {
++                **saved,
++                "invalid_record": str(path.relative_to(root)),
++                "invalid_record_pin": record_pin,
++            },
++        )
++    return (
++        binding,
++        result,
++        {**saved, "record": str(path.relative_to(root)), "record_pin": record_pin},
++    )
++
++
++def grade_inventory(root, completions, decoded, runtime_identity):
++    records = {f"{index:03d}.json" for index in range(len(completions))}
++    claims = {
++        digest(
++            grade_binding(row, decoded[row["question_key"]], runtime_identity)
++        ).removeprefix("sha256:")
++        + ".json"
++        for row in completions
++    }
++    need(
++        {path.name for path in (root / "grade-records").glob("*")} <= records
++        and {path.name for path in (root / "grade-claims").glob("*")} <= claims,
++        "Unplanned grade record or reservation",
++    )
++
++
++def grade(root, invoke=None):
++    root = Path(root)
++    case, plan, completions, generated = retained_run(root)
++    runtime = runtime_for(case, invoke)
++    need(
++        runtime.identity == generated["runtime_identity"], "Decode/grade runtime differs"
++    )
++    decoded = prepared.parse((root / "decoded.json").read_bytes())
++    grade_inventory(root, completions, decoded, runtime.identity)
++    records = []
++    for index, completion in enumerate(completions):
++        data = decoded[completion["question_key"]]
++        runtime.unchanged()  # Drift must not consume untouched reservations.
++        binding, previous, saved = retained_grade(
++            root, index, completion, data, runtime.identity
++        )
++        if previous is not None:
++            records.append(saved)
++            continue
++        try:
++            reserve_grade(root, binding)
++        except FileExistsError:
++            records.append(
++                retained_grade(root, index, completion, data, runtime.identity)[2]
++            )
++            continue
++        job = {
++            "op": "grade-lcb",
++            **identity(completion),
++            "text": completion["text"],
++            "sample": data["sample"],
++            "timeout": case["test_timeout_seconds"],
++        }
++        try:
++            receipt = runtime.execute(job, binding, root / "grades" / f"{index:03d}")
++        except Exception as error:
++            retained = root / "grades" / f"{index:03d}" / "retained-receipt.json"
++            if retained.exists():
++                receipt = pinned_json(retained, file_pin(retained))
++                receipt = (
++                    {
++                        **receipt,
++                        "client_error": {
++                            "type": type(error).__name__,
++                            "message": str(error),
++                        },
++                    }
++                    if isinstance(receipt, dict)
++                    else receipt
++                )
++            else:
++                receipt = {
++                    "binding": binding,
++                    "payload": None,
++                    "runtime_facts": {"observed": False},
++                    "client_failure": {
++                        "type": type(error).__name__,
++                        "message": str(error),
++                    },
++                }
++        record = {
++            "binding": binding,
++            "receipt": receipt,
++            "result": projected_grade(binding, completion, data, receipt),
++        }
++        path = root / "grade-records" / f"{index:03d}.json"
++        write_once(path, record)
++        records.append(retained_grade(root, index, completion, data, runtime.identity)[2])
++    summary = {
++        "status": "graded"
++        if all(row["record"] is not None for row in records)
++        else "incomplete",
++        "records": records,
++        "runtime_identity": runtime.identity,
++        "simulation": case["simulation"],
++        "repair_supported": False,
++    }
++    if summary["status"] == "graded":
++        path = root / "grading-complete.json"
++        if path.exists():
++            need(
++                pinned_json(path, file_pin(path)) == summary,
++                "Final grading summary changed",
++            )
++        else:
++            write_once(path, summary)
++    return summary
++
++
++def report(root, invoke=None, output=None):
++    root = Path(root)
++    output = Path(output) if output is not None else root / "report.json"
++    need(not output.exists(), "Report output exists; choose a new --output path")
++    case, plan, completions, generated = retained_run(root)
++    grades, records = [], []
++    if (root / "decoded.json").exists():
++        decoded = prepared.parse((root / "decoded.json").read_bytes())
++        grade_inventory(root, completions, decoded, generated["runtime_identity"])
++        for index, completion in enumerate(completions):
++            binding, result, record = retained_grade(
++                root,
++                index,
++                completion,
++                decoded[completion["question_key"]],
++                generated["runtime_identity"],
++            )
++            if result is not None:
++                grades.append(result)
++                records.append(record)
++    result = population_report(plan, completions, grades)
++    if result["official_raw_per_question"] is not None:
++        vectors = {
++            key: [
++                row["official_raw"]["vector"]
++                for row in grades
++                if row["question_key"] == key
++            ]
++            for key in result["official_raw_per_question"]
++        }
++        binding = {
++            "op": "reduce-lcb",
++            "results_sha256": digest(vectors),
++            "runtime_identity": generated["runtime_identity"],
++        }
++        destination = root / "reduction"
++        try:
++            runtime = runtime_for(case, invoke)
++            need(
++                runtime.identity == generated["runtime_identity"],
++                "Reducer runtime differs",
++            )
++            if destination.exists():
++                need(
++                    not (destination / "client-failure.json").exists(),
++                    "Frozen reduction was rejected by its client; no retry",
++                )
++                path = destination / "retained-receipt.json"
++                receipt = pinned_json(path, file_pin(path))
++                need(
++                    receipt["binding"] == binding,
++                    "Frozen reducer receipt binding differs",
++                )
++            else:
++                receipt = runtime.execute(
++                    {"op": "reduce-lcb", "results": vectors}, binding, destination
++                )
++            result = population_report(
++                plan, completions, grades, successful_payload(receipt, binding)
++            )
++        except Exception as error:
++            result["reducer_failure"] = {
++                "type": type(error).__name__,
++                "message": str(error),
++                "retry_performed": False,
++            }
++            result["execution_complete"] = False
++            if result["status"] == "complete":
++                result["status"] = "incomplete"
++    result.update(
++        simulation=case["simulation"],
++        generation_status=generated["status"],
++        prepared_manifest_sha256=case["prepared_sha256"],
++        model_artifact=file_pin(root / "model-artifact.json"),
++        generation_receipt=file_pin(root / "generation-complete.json"),
++        grade_records=records,
++        grading_receipt=file_pin(root / "grading-complete.json")
++        if (root / "grading-complete.json").exists()
++        else None,
++    )
++    if generated["status"] != "complete":
++        result["execution_complete"] = False
++        if result["status"] == "complete":
++            result["status"] = "incomplete"
++    write_once(output, result)
++    return result
++
++
++def run(case, **adapters):
++    generated = generate(case, **adapters)
++    if generated["status"] != "complete":
++        return {
++            "status": "generation_incomplete",
++            "report_created": False,
++            "generation": generated,
++        }
++    grade(case["output"], invoke=adapters.get("invoke"))
++    return report(case["output"], invoke=adapters.get("invoke"))
+diff --git a/oellm/posttrain_lcb_results.py b/oellm/posttrain_lcb_results.py
+new file mode 100644
+index 0000000..3a7ce44
+--- /dev/null
++++ b/oellm/posttrain_lcb_results.py
+@@ -0,0 +1,343 @@
++"""LCB development evidence joins; official outcomes are never rewritten here."""
++
++import hashlib
++import json
++import os
++from pathlib import Path
++
++from oellm.posttrain_model import digest, need, valid_identity
++
++IDENTITY = ("question_key", "platform", "question_id", "sample_index", "completion_id")
++POLICY = "lcb-development-official-raw-integrity-v1"
++RESOURCE_COUNTERS = {"memory_oom", "memory_oom_kill", "pids_max"}
++
++
++def identity(value):
++    need(isinstance(value, dict), "Completion identity must be an object")
++    key = value["question_key"]
++    platform, question = value["platform"], value["question_id"]
++    index = value["sample_index"]
++    need(
++        type(platform) is str
++        and platform in {"atcoder", "leetcode", "codeforces"}
++        and type(question) is str
++        and bool(question)
++        and key == f"livecodebench_v6/{platform}/{question}"
++        and type(index) is int
++        and index in range(4)
++        and value["completion_id"] == f"{key}/sample-{index:02d}",
++        "Invalid compound completion identity",
++    )
++    return {name: value[name] for name in IDENTITY}
++
++
++def file_pin(path):
++    path = Path(path)
++    need(path.is_file() and not path.is_symlink(), "Expected a retained regular file")
++    before = path.stat()
++    with path.open("rb") as source:
++        checksum = hashlib.file_digest(source, "sha256").hexdigest()
++    after = path.stat()
++    need(
++        (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
++        == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns),
++        "Retained file changed while hashing",
++    )
++    return {"sha256": checksum, "bytes": after.st_size}
++
++
++def write_once(path, value):
++    """The reservation survives a failed launch; existing evidence is immutable."""
++    path = Path(path)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    raw = (json.dumps(value, indent=2, allow_nan=False) + "\n").encode()
++    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
++    with os.fdopen(descriptor, "wb") as stream:
++        stream.write(raw)
++        stream.flush()
++        os.fsync(stream.fileno())
++    descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
++    try:
++        os.fsync(descriptor)
++    finally:
++        os.close(descriptor)
++
++
++def grade_binding(completion, decoded, runtime_identity):
++    """One attempt per exact frozen completion, decoded sample and runtime."""
++    item = identity(completion)
++    need(
++        all(
++            decoded[name] == item[name]
++            for name in ("question_key", "platform", "question_id")
++        ),
++        "Completion and decoder question differ",
++    )
++    need(type(completion["text"]) is str, "Completion text must be retained")
++    tests = decoded["expected_tests"]
++    need(type(tests) is int and tests > 0, "Use the decoder's positive test count")
++    sample = json.loads(decoded["sample"]["input_output"])
++    need(
++        isinstance(sample["inputs"], list)
++        and isinstance(sample["outputs"], list)
++        and len(sample["inputs"]) == len(sample["outputs"]) == tests,
++        "Decoder test count differs from retained sample",
++    )
++    valid_identity(runtime_identity)
++    return {
++        **item,
++        "completion_sha256": digest(completion),
++        "decoded_sha256": digest(decoded),
++        "runtime_identity": runtime_identity,
++        "expected_tests": tests,
++    }
++
++
++def reserve_grade(store, binding):
++    key = digest(binding).removeprefix("sha256:")
++    path = Path(store) / "grade-claims" / f"{key}.json"
++    write_once(path, {"schema_version": 1, "binding": binding, "attempts_allowed": 1})
++    return path
++
++
++def runtime_failure(facts, runtime_identity, binding_sha256):
++    """Only the qualified runner's facts matter; no candidate/metadata text scan."""
++    if not isinstance(facts, dict) or facts.get("observed") is not True:
++        return "infra_runtime_unknown"
++    if (
++        facts.get("runtime_identity") != runtime_identity
++        or facts.get("binding_sha256") != binding_sha256
++    ):
++        return "infra_runtime_identity"
++    if facts.get("cleanup_positive") is not True:
++        return "infra_cleanup_unknown"
++    if facts.get("state") == "infrastructure_failure":
++        return "infra_runtime"
++    if facts.get("state") != "completed":
++        return "infra_runtime_unknown"
++    if type(facts.get("worker_exit_code")) is not int or facts["worker_exit_code"] != 0:
++        return "infra_worker"
++    events = facts.get("resource_events")
++    if not isinstance(events, dict) or events.keys() != RESOURCE_COUNTERS:
++        return "infra_resource_unknown"
++    if any(type(value) is not int or value < 0 for value in events.values()):
++        return "infra_resource_unknown"
++    if any(events.values()):
++        return "infra_runtime_resource"
++    return None
++
++
++def joined_grade(binding, completion, decoded, receipt):
++    """Carry identity to the aggregate boundary; retain official model outcomes."""
++    need(
++        grade_binding(completion, decoded, binding["runtime_identity"]) == binding,
++        "Frozen grade binding changed",
++    )
++    need(receipt["binding"] == binding, "Returned verdict belongs to another completion")
++    result = {
++        **identity(completion),
++        "binding": binding,
++        "policy": POLICY,
++        "official_raw": receipt.get("payload"),
++        "official_raw_correct": None,
++        "finish_reason": completion["finish_reason"],
++        "truncated": completion["finish_reason"] == "length",
++        "grader_integrity": "unassessed",
++        "grader_integrity_reason": "runtime_not_attributed",
++        "decision_score": None,
++        "selection_qualified": False,
++    }
++    failure = runtime_failure(
++        receipt.get("runtime_facts"), binding["runtime_identity"], digest(binding)
++    )
++    if failure:
++        result["outcome"] = failure
++        return result
++    payload = receipt.get("payload")
++    if not isinstance(payload, dict) or "worker_error" in payload:
++        result["outcome"] = "infra_worker"
++        return result
++    need(identity(payload) == identity(completion), "Payload completion identity differs")
++    vector = payload["vector"]
++    need(
++        isinstance(vector, list)
++        and bool(vector)
++        and len(vector) <= binding["expected_tests"]
++        and all(type(value) in (int, bool) for value in vector),
++        "Invalid native per-test result population",
++    )
++    correct = all(value > 0 for value in vector)
++    need(
++        not correct or len(vector) == binding["expected_tests"],
++        "Incomplete positive test vector",
++    )
++    need(isinstance(payload["metadata"], dict), "Retain native test metadata")
++    code = payload["code"]
++    need(type(code) is str, "Retain extracted native code")
++    integrity = payload["integrity"]
++    need(
++        isinstance(integrity, dict)
++        and type(integrity["empty_extraction"]) is bool
++        and integrity["empty_extraction"] == (not code.strip())
++        and type(integrity["imported_helper_collision"]) is bool
++        and type(integrity["observation_complete"]) is bool
++        and type(integrity["reason"]) is str
++        and bool(integrity["reason"])
++        and (
++            not integrity["imported_helper_collision"]
++            or integrity["observation_complete"]
++        ),
++        "Invalid grader integrity observation",
++    )
++    anomalous = correct and (
++        integrity["empty_extraction"] or integrity["imported_helper_collision"]
++    )
++    result.update(
++        official_raw_correct=correct,
++        outcome=("model_correct" if correct else "model_incorrect")
++        if completion["finish_reason"] in ("stop", "length")
++        else "infra_generation",
++        grader_integrity="failed"
++        if anomalous
++        else (
++            "unassessed"
++            if integrity["observation_complete"] is False
++            else "no_observed_failure"
++        ),
++        grader_integrity_reason=integrity["reason"],
++        grader_integrity_failure=(
++            "native_pass_without_candidate_entrypoint" if anomalous else None
++        ),
++    )
++    # No local decision/selection policy is adopted, even for an ordinary pass.
++    return result
++
++
++def unattributed_grade(binding, completion, receipt, outcome, detail):
++    """Retain a rejected payload or unclosed claim without attributing its vector."""
++    need(
++        outcome in ("infra_payload_invalid", "infra_claim_without_record"),
++        "Unknown unattributed outcome",
++    )
++    return {
++        **identity(completion),
++        "binding": binding,
++        "policy": POLICY,
++        "official_raw": receipt.get("payload") if isinstance(receipt, dict) else None,
++        "official_raw_correct": None,
++        "outcome": outcome,
++        "detail": detail,
++        "finish_reason": completion["finish_reason"],
++        "truncated": completion["finish_reason"] == "length",
++        "grader_integrity": "unassessed",
++        "grader_integrity_reason": outcome,
++        "decision_score": None,
++        "selection_qualified": False,
++    }
++
++
++def population_report(planned, completions, grades, native_reduction=None):
++    """Never drop a planned sample or select the best of repeated grade attempts."""
++    expected = {row["completion_id"]: identity(row) for row in planned}
++    need(
++        len(expected) == len(planned) and bool(expected),
++        "Duplicate/empty completion plan",
++    )
++    observed = {}
++    for row in completions:
++        item = identity(row)
++        key = item["completion_id"]
++        need(
++            key in expected and item == expected[key] and key not in observed,
++            "Duplicate/unplanned generation",
++        )
++        observed[key] = row
++    selected = {}
++    for row in grades:
++        item = identity(row)
++        key = item["completion_id"]
++        need(
++            key in observed and key not in selected and item == expected[key],
++            "Duplicate/unplanned verdict",
++        )
++        need(
++            row["binding"]["completion_sha256"] == digest(observed[key]),
++            "Aggregate verdict completion hash differs",
++        )
++        need(
++            identity(row["binding"]) == item, "Aggregate verdict carried identity differs"
++        )
++        selected[key] = row
++    groups = {}
++    rows = []
++    for key, item in expected.items():
++        row = selected.get(key)
++        if row is None:
++            row = {
++                **item,
++                "outcome": "infra_missing",
++                "official_raw_correct": None,
++                "grader_integrity": "unassessed",
++                "decision_score": None,
++                "selection_qualified": False,
++                "policy": POLICY,
++            }
++        rows.append(row)
++        groups.setdefault(item["question_key"], []).append(row)
++    need(
++        all(
++            len(group) == 4 and {r["sample_index"] for r in group} == set(range(4))
++            for group in groups.values()
++        ),
++        "Each question needs exactly four planned samples",
++    )
++    complete = all(type(row["official_raw_correct"]) is bool for row in rows)
++    execution_complete = complete and all(
++        row["outcome"] in ("model_correct", "model_incorrect") for row in rows
++    )
++    scores = (
++        {
++            key: sum(row["official_raw_correct"] for row in group) / 4
++            for key, group in groups.items()
++        }
++        if complete
++        else None
++    )
++    if native_reduction is not None:
++        need(
++            complete and native_reduction["detail"]["pass@1"] == scores,
++            "Official reducer population/score differs",
++        )
++        need(
++            native_reduction["pass@1"] == sum(scores.values()) / len(scores),
++            "Official reducer aggregate differs",
++        )
++    failures = [
++        row["completion_id"] for row in rows if row["grader_integrity"] == "failed"
++    ]
++    unknown = [
++        row["completion_id"]
++        for row in rows
++        if row["official_raw_correct"] is True and row["grader_integrity"] == "unassessed"
++    ]
++    return {
++        "schema_version": 1,
++        "kind": "lcb_development_report",
++        "policy": POLICY,
++        "status": "grader_integrity_failed"
++        if failures
++        else (
++            "grader_integrity_unassessed"
++            if unknown
++            else ("complete" if execution_complete else "incomplete")
++        ),
++        "execution_complete": execution_complete,
++        "grader_integrity_failures": failures,
++        "grader_integrity_unassessed_passes": unknown,
++        "rows": rows,
++        "official_raw_reduction": native_reduction,
++        "official_raw_per_question": scores,
++        "decision_score": None,
++        "selection_qualified": False,
++        "release_eligible": False,
++    }
+diff --git a/oellm/posttrain_lcb_runtime.py b/oellm/posttrain_lcb_runtime.py
+new file mode 100644
+index 0000000..32eb149
+--- /dev/null
++++ b/oellm/posttrain_lcb_runtime.py
+@@ -0,0 +1,229 @@
++"""Explicit port to a separately qualified isolated LCB executor.
++
++This controller never imports the official decoder, loads pickle, extracts code,
++or executes candidates. A site owns and qualifies the runner behind this port.
++"""
++
++import hashlib
++import subprocess
++from pathlib import Path
++
++from oellm.posttrain_lcb import parse
++from oellm.posttrain_lcb_results import (
++    RESOURCE_COUNTERS,
++    file_pin,
++    runtime_failure,
++    write_once,
++)
++from oellm.posttrain_model import digest, need
++
++OPERATIONS = {"decode-with-prompt", "grade-lcb", "reduce-lcb"}
++ISOLATION = {
++    "network_disabled": True,
++    "filesystem_isolated": True,
++    "process_tree_owned": True,
++    "cleanup_observed": True,
++    "candidate_and_pickle_isolated": True,
++}
++
++
++def retained(ref, base):
++    need(
++        isinstance(ref, dict) and set(ref) == {"path", "sha256", "bytes"},
++        "Use exact file pins",
++    )
++    path = Path(base) / ref["path"]
++    need(
++        file_pin(path) == {k: ref[k] for k in ("sha256", "bytes")},
++        "Runtime file changed: " + str(path),
++    )
++    return path.absolute()
++
++
++def pinned_json(path, expected):
++    raw = Path(path).read_bytes()
++    actual = {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
++    need(
++        actual == expected and file_pin(path) == actual,
++        "Pinned JSON changed while reading",
++    )
++    return parse(raw)
++
++
++class Runtime:
++    """An admitted immutable profile, plus one invocation per reserved phase."""
++
++    def __init__(self, profile_path, profile_sha256, invoke=None):
++        self.path = Path(profile_path).absolute()
++        self.pin = file_pin(self.path)
++        need(self.pin["sha256"] == profile_sha256, "Runtime profile changed")
++        self.profile = pinned_json(self.path, self.pin)
++        p = self.profile
++        need(
++            p["schema_version"] == 1
++            and p["kind"] == "lcb_isolated_runtime_profile"
++            and type(p["simulation"]) is bool,
++            "Explicit isolated runtime profile required",
++        )
++        self.identity = digest(p["runtime"])
++        need(p["runtime_identity"] == self.identity, "Runtime content identity differs")
++        runtime = p["runtime"]
++        need(
++            runtime["isolation"] == ISOLATION
++            and set(runtime["operations"]) == OPERATIONS
++            and set(runtime["resource_counters"]) == RESOURCE_COUNTERS
++            and runtime["worker_start_method"] == "fork",
++            "Runtime does not qualify the required isolated operations and observations",
++        )
++        argv = runtime["argv"]
++        need(
++            isinstance(argv, list)
++            and argv
++            and all(type(x) is str and x for x in argv)
++            and Path(argv[0]).is_absolute(),
++            "Use an explicit absolute runner command",
++        )
++        files = runtime["files"]
++        need(
++            isinstance(files, list) and files,
++            "Pin the runner, worker, image and runtime sources",
++        )
++        roles = [ref["role"] for ref in files]
++        need(
++            len(set(roles)) == len(roles)
++            and {"runner", "worker", "image", "official_source"} <= set(roles),
++            "Pin distinct runner, worker, image and official_source artifact roles",
++        )
++        self.files = [
++            (
++                {key: ref[key] for key in ("path", "sha256", "bytes")},
++                retained(
++                    {key: ref[key] for key in ("path", "sha256", "bytes")},
++                    self.path.parent,
++                ),
++            )
++            for ref in files
++        ]
++        need(
++            len({str(path) for _, path in self.files}) == len(self.files)
++            and Path(argv[0]) == self.files[roles.index("runner")][1],
++            "Runner executable must be pinned once",
++        )
++        for role, filename in (
++            ("worker", "posttrain_lcb_worker.py"),
++            ("official_source", "resources/posttrain-lcb-worker-source.json"),
++        ):
++            expected = file_pin(Path(__file__).parent / filename)
++            need(
++                {key: files[roles.index(role)][key] for key in ("sha256", "bytes")}
++                == expected,
++                "Runtime must qualify the maintained worker and official source pins",
++            )
++        qualification_path = retained(p["qualification"], self.path.parent)
++        self.qualification = pinned_json(
++            qualification_path,
++            {key: p["qualification"][key] for key in ("sha256", "bytes")},
++        )
++        q = self.qualification
++        need(
++            q["schema_version"] == 1
++            and q["kind"] == "lcb_isolated_runtime_qualification"
++            and q["root_admitted"] is True
++            and q["accepted"] is True
++            and q["simulation"] is p["simulation"]
++            and q["runtime_identity"] == self.identity
++            and q["isolation"] == ISOLATION
++            and set(q["operations"]) == OPERATIONS,
++            "This exact runtime needs explicit successful qualification and root admission",
++        )
++        need(
++            invoke is None or p["simulation"] is True,
++            "Injected runner requires simulation true",
++        )
++        self.invoke = invoke
++
++    def unchanged(self):
++        need(file_pin(self.path) == self.pin, "Runtime profile changed during use")
++        for ref, _path in self.files:
++            retained(ref, self.path.parent)
++        retained(self.profile["qualification"], self.path.parent)
++
++    def execute(self, job, binding, destination):
++        need(
++            job["op"] in OPERATIONS and binding["runtime_identity"] == self.identity,
++            "Operation/runtime binding differs",
++        )
++        destination = Path(destination)
++        destination.mkdir(parents=True, exist_ok=False)
++        self.unchanged()
++        envelope = {
++            "schema_version": 1,
++            "simulation": self.profile["simulation"],
++            "runtime_identity": self.identity,
++            "binding": binding,
++            "job": job,
++        }
++        write_once(destination / "input.json", envelope)
++        write_once(destination / "runtime.json", self.profile)
++        argv = [
++            *self.profile["runtime"]["argv"],
++            "--input",
++            str((destination / "input.json").absolute()),
++            "--output",
++            str(destination.absolute()),
++        ]
++        write_once(destination / "command.json", argv)
++        try:
++            if self.invoke is not None:
++                receipt = self.invoke(envelope, destination)
++            else:
++                # The admitted runner owns time budgets, process-tree cleanup and
++                # resource observation. Killing this client is not cleanup evidence.
++                with (
++                    (destination / "stdout").open("xb") as stdout,
++                    (destination / "stderr").open("xb") as stderr,
++                ):
++                    process = subprocess.run(
++                        argv, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr
++                    )
++                write_once(
++                    destination / "client-exit.json", {"returncode": process.returncode}
++                )
++                receipt = parse((destination / "receipt.json").read_bytes())
++            write_once(destination / "retained-receipt.json", receipt)
++            if self.invoke is None:
++                need(
++                    process.returncode == 0
++                    or receipt.get("runtime_facts", {}).get("state") != "completed",
++                    "Runner process failed but claimed completed execution",
++                )
++            need(
++                receipt["binding"] == binding
++                and receipt["simulation"] is self.profile["simulation"],
++                "Runner receipt belongs to different inputs or simulation scope",
++            )
++            self.unchanged()
++            return receipt
++        except BaseException as error:
++            write_once(
++                destination / "client-failure.json",
++                {
++                    "type": type(error).__name__,
++                    "message": str(error),
++                    "cleanup": "unknown unless the runner retained positive evidence; no automatic retry",
++                },
++            )
++            raise
++
++
++def successful_payload(receipt, binding):
++    failure = runtime_failure(
++        receipt.get("runtime_facts"), binding["runtime_identity"], digest(binding)
++    )
++    need(failure is None, "Isolated phase failed: " + str(failure))
++    payload = receipt["payload"]
++    need(
++        isinstance(payload, dict) and "worker_error" not in payload,
++        "Isolated worker failed",
++    )
++    return payload
+diff --git a/oellm/posttrain_lcb_worker.py b/oellm/posttrain_lcb_worker.py
+new file mode 100644
+index 0000000..af3a6e4
+--- /dev/null
++++ b/oellm/posttrain_lcb_worker.py
+@@ -0,0 +1,351 @@
++"""Official LCB operations, entered only by an admitted isolated runtime.
++
++The controller must never import native LCB through this module. Official source
++algorithms stay unchanged; the callable observer records a conservative integrity
++diagnostic and always returns the original callable.
++"""
++
++import argparse
++import dis
++import hashlib
++import importlib.util
++import json
++import os
++import signal
++import struct
++import sys
++from pathlib import Path
++
++SOURCE = Path(__file__).with_name("resources") / "posttrain-lcb-worker-source.json"
++REASONS = (
++    "no_child_observation",
++    "no_callable_observation",
++    "candidate_explicit_binding",
++    "candidate_callable",
++    "injected_helper_missing_binding",
++    "helper_selected_dynamic_namespace",
++)
++
++
++def encode_observation(value):
++    return bytes(
++        [
++            int(value[key])
++            for key in (
++                "empty_extraction",
++                "imported_helper_collision",
++                "observation_complete",
++            )
++        ]
++        + [REASONS.index(value["reason"])]
++    )
++
++
++def decode_observation(raw):
++    if (
++        len(raw) != 4
++        or any(value not in (0, 1) for value in raw[:3])
++        or raw[3] >= len(REASONS)
++    ):
++        raise ValueError("Invalid fixed-size integrity observation")
++    return {
++        **{
++            key: bool(value)
++            for key, value in zip(
++                ("empty_extraction", "imported_helper_collision", "observation_complete"),
++                raw[:3],
++                strict=True,
++            )
++        },
++        "reason": REASONS[raw[3]],
++    }
++
++
++def native_imports(root):
++    root = Path(root).resolve(strict=True)
++    expected = json.loads(SOURCE.read_text())
++    paths = list(root.rglob("*"))
++    if any(
++        path.is_symlink() or "__pycache__" in path.parts or path.suffix == ".pyc"
++        for path in paths
++    ):
++        raise ValueError(
++            "Use a clean pinned source tree without links or bytecode caches"
++        )
++    actual = {
++        str(path.relative_to(root)): {
++            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
++            "bytes": path.stat().st_size,
++        }
++        for path in paths
++        if path.is_file()
++    }
++    if actual != expected["files"]:
++        raise ValueError(
++            "Official LCB source differs from the pinned complete source tree"
++        )
++    # The official prompt module opens pinned examples relative to its package
++    # parent. Do not add that parent to dependency resolution or permit siblings
++    # there to shadow qualified installed libraries.
++    os.chdir(root.parent)
++    sys.dont_write_bytecode = True
++    sys.path[:] = [
++        entry for entry in sys.path if entry and Path(entry).resolve() != root.parent
++    ]
++    if "lcb_runner" not in sys.modules:
++        spec = importlib.util.spec_from_file_location(
++            "lcb_runner", root / "__init__.py", submodule_search_locations=[str(root)]
++        )
++        package = importlib.util.module_from_spec(spec)
++        sys.modules["lcb_runner"] = package
++        spec.loader.exec_module(package)
++    import numpy as np
++    from lcb_runner.benchmarks.code_generation import CodeGenerationProblem
++    from lcb_runner.evaluation import compute_code_generation_metrics as metrics
++    from lcb_runner.evaluation import testing_util
++    from lcb_runner.evaluation.pass_k_utils import compute_metrics_from_results
++    from lcb_runner.lm_styles import LMStyle
++    from lcb_runner.prompts.code_generation import format_prompt_generation
++    from lcb_runner.utils.extraction_utils import extract_code
++
++    if any(
++        name.startswith("lcb_runner")
++        and getattr(module, "__file__", None)
++        and not Path(module.__file__).resolve().is_relative_to(root)
++        for name, module in sys.modules.items()
++    ):
++        raise ValueError("Native imports escaped the pinned source tree")
++    return (
++        CodeGenerationProblem,
++        testing_util,
++        compute_metrics_from_results,
++        LMStyle,
++        format_prompt_generation,
++        extract_code,
++        np,
++        metrics,
++    )
++
++
++def helper_observer(testing, code, notify=lambda value: None):
++    """Observe known fallback helpers without rejecting or altering candidate code.
++
++    Dynamic namespace operations make provenance unassessed. This deliberately
++    does not try to solve general Python binding analysis or repair native grading.
++    """
++    namespace = {}
++    recursion_limit = sys.getrecursionlimit()
++    try:
++        exec(testing.import_string, namespace)
++    finally:
++        # The upstream prelude raises this limit. Native compilation happens
++        # before that prelude executes, so diagnostics must preserve its limit.
++        sys.setrecursionlimit(recursion_limit)
++    try:
++        compiled = compile(code, "<candidate-integrity>", "exec")
++        instructions = list(dis.get_instructions(compiled))
++        bound = {
++            op.argval
++            for op in instructions
++            if op.opname in {"STORE_NAME", "STORE_GLOBAL"}
++        }
++        conditional = bool(compiled.co_exceptiontable) or any(
++            op.opcode in dis.hasjabs or op.opcode in dis.hasjrel for op in instructions
++        )
++        ambiguous = conditional or any(
++            op.opname.startswith("CALL")
++            or op.opname in {"STORE_SUBSCR", "STORE_ATTR", "IMPORT_STAR", "IMPORT_NAME"}
++            for op in instructions
++        )
++    except Exception:
++        bound, ambiguous, conditional = set(), True, True
++    observed = {
++        "empty_extraction": not code.strip(),
++        "imported_helper_collision": False,
++        "observation_complete": False,
++        "reason": "no_callable_observation",
++        "method": "native-selected-injected-helper-without-static-candidate-binding-v1",
++    }
++    original = testing.get_function
++
++    def get_function(compiled, name):
++        value = original(compiled, name)
++        if value is not None:
++            helper = value is namespace.get(name)
++            if not helper or (name in bound and not conditional):
++                observed["observation_complete"] = True
++                observed["reason"] = (
++                    "candidate_explicit_binding" if helper else "candidate_callable"
++                )
++            elif not ambiguous:
++                observed["observation_complete"] = True
++                observed["imported_helper_collision"] = True
++                observed["reason"] = "injected_helper_missing_binding"
++            else:
++                observed["reason"] = "helper_selected_dynamic_namespace"
++            try:
++                notify(dict(observed))
++            except Exception:
++                pass
++        return value
++
++    return original, get_function, observed
++
++
++def official_grade(job, code, testing, metrics):
++    """Call the unchanged official per-generation wrapper once, including crashes.
++
++    The diagnostic executes only in its forked candidate child. Its pipe is
++    separate from the parent's result protocol; unknown observations remain so.
++    """
++    if metrics.multiprocessing.get_start_method() != "fork":
++        raise ValueError("Qualify this worker with the explicit fork start method")
++    incoming, outgoing = metrics.multiprocessing.Pipe(duplex=False)
++    original_run = metrics.run_test
++    initial = {
++        "empty_extraction": not code.strip(),
++        "imported_helper_collision": False,
++        "observation_complete": False,
++        "reason": "no_child_observation",
++    }
++
++    def observed_run(*args, **kwargs):
++        original_function = testing.get_function
++        try:
++            _, observer, _ = helper_observer(
++                testing,
++                code,
++                lambda value: outgoing.send_bytes(encode_observation(value)),
++            )
++            testing.get_function = observer
++        except Exception:
++            # Diagnostics never replace native scoring or manufacture a model zero.
++            pass
++        try:
++            return original_run(*args, **kwargs)
++        finally:
++            testing.get_function = original_function
++
++    metrics.run_test = observed_run
++    try:
++        vectors, metadata = metrics.evaluate_generations_by_problem(
++            ([code], job["sample"], False, job["timeout"])
++        )
++        observations = []
++        try:
++            while incoming.poll():
++                # Four bytes encode three booleans plus one fixed reason enum;
++                # this is the diagnostic schema, not a candidate-output budget.
++                observations.append(decode_observation(incoming.recv_bytes(maxlength=4)))
++        except Exception:
++            observations = []
++        integrity = observations[0] if len(observations) == 1 else initial
++        return vectors[0], metadata[0], integrity
++    finally:
++        metrics.run_test = original_run
++        incoming.close()
++        outgoing.close()
++
++
++def execute(job, native):
++    Problem, testing, reduce, Style, prompt, extract, np, metrics = native
++    if job["op"] == "decode-with-prompt":
++        problem = Problem(**job["problem"])
++        sample = problem.get_evaluation_sample()
++        tests = json.loads(sample["input_output"])
++        if not tests["inputs"] or len(tests["inputs"]) != len(tests["outputs"]):
++            raise ValueError("Native decoded test population is empty or inconsistent")
++        return {
++            "question_key": job["question_key"],
++            "platform": job["problem"]["platform"],
++            "question_id": problem.question_id,
++            "sample": sample,
++            "expected_tests": len(tests["inputs"]),
++            "messages": prompt(problem, Style.OpenAIChat),
++            "prompt_rendering_status": "official_OpenAIChat",
++        }
++    if job["op"] == "grade-lcb":
++        code = extract(job["text"], Style.OpenAIChat)
++        results, metadata, integrity = official_grade(job, code, testing, metrics)
++        return {
++            **{
++                key: job[key]
++                for key in (
++                    "question_key",
++                    "platform",
++                    "question_id",
++                    "sample_index",
++                    "completion_id",
++                )
++            },
++            "code": code,
++            "vector": results,
++            "metadata": metadata,
++            "integrity": integrity,
++        }
++    if job["op"] == "reduce-lcb":
++        return reduce(job["results"], k_list=[1])
++    raise ValueError("Unsupported isolated LCB operation")
++
++
++def isolate_io():
++    signal.signal(signal.SIGTERM, signal.SIG_DFL)
++    protocol = os.dup(1)
++    os.set_inheritable(protocol, False)
++    null = os.open(os.devnull, os.O_RDWR)
++    try:
++        for descriptor in (0, 1, 2):
++            os.dup2(null, descriptor)
++    finally:
++        os.close(null)
++    return protocol
++
++
++def close_in_children(descriptor):
++    """CLOEXEC does not close an fd across fork; candidate children must not emit."""
++
++    def close():
++        nonlocal descriptor
++        if descriptor is not None:
++            try:
++                os.close(descriptor)
++            except OSError:
++                pass
++            # A later fork within this child must not close a reused fd number.
++            descriptor = None
++
++    os.register_at_fork(after_in_child=close)
++
++
++def emit(descriptor, value):
++    raw = json.dumps(value, allow_nan=False, separators=(",", ":")).encode()
++    data = struct.pack(">I", len(raw)) + raw
++    while data:
++        data = data[os.write(descriptor, data) :]
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--input", type=Path, required=True)
++    parser.add_argument("--official-root", type=Path, required=True)
++    args = parser.parse_args(argv)
++    envelope = json.loads(args.input.read_text())
++    if os.environ.get("OELLM_LCB_ISOLATED_PROFILE") != envelope["runtime_identity"]:
++        raise ValueError(
++            "Enter this worker only through the explicitly qualified isolated runner"
++        )
++    descriptor = isolate_io()
++    close_in_children(descriptor)
++    try:
++        emit(descriptor, execute(envelope["job"], native_imports(args.official_root)))
++        return 0
++    except BaseException as error:
++        emit(
++            descriptor,
++            {"worker_error": {"type": type(error).__name__, "message": str(error)}},
++        )
++        return 2
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/oellm/resources/posttrain-lcb-worker-source.json b/oellm/resources/posttrain-lcb-worker-source.json
+new file mode 100644
+index 0000000..b4c2baf
+--- /dev/null
++++ b/oellm/resources/posttrain-lcb-worker-source.json
+@@ -0,0 +1,174 @@
++{
++  "repository": "LiveCodeBench/LiveCodeBench",
++  "commit": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
++  "files": {
++    "benchmarks/__init__.py": {
++      "sha256": "0837c4a42b027fe479d12165affe91214b6b180c90245129d0ac0822c74dbfea",
++      "bytes": 398
++    },
++    "benchmarks/code_execution.py": {
++      "sha256": "b891e798b34b40c32fcfbaedf683c714937f5e10014864e5fd7f3b9c9f6b077f",
++      "bytes": 1937
++    },
++    "benchmarks/code_generation.py": {
++      "sha256": "0bc93f5a650b55d6a1b54d3db852d80ae64891ece4ff085b2e6b469eb89f8846",
++      "bytes": 4688
++    },
++    "benchmarks/test_output_prediction.py": {
++      "sha256": "2493f00ae1841d0997f5a35632c3d447a189c68641d636bdaa4e91d16bd30d05",
++      "bytes": 2099
++    },
++    "evaluation/__init__.py": {
++      "sha256": "828043d1f71e4120ac51be23f90001fd850bf6ef186a420979d76828ec909057",
++      "bytes": 344
++    },
++    "evaluation/compute_code_execution_metrics.py": {
++      "sha256": "e63b6d29f12cc5206fd146b616312f305b8903b6459014d7bc6d51dfd6335980",
++      "bytes": 1721
++    },
++    "evaluation/compute_code_generation_metrics.py": {
++      "sha256": "073f388cc78bf0eb0ad35eaeb8bb509c0a3664963e5305d2be13d6b6eb6f3d21",
++      "bytes": 10369
++    },
++    "evaluation/compute_scores.py": {
++      "sha256": "b6272b78588f0cafc8abe3529a8aa7a6e9eed282eef5ea20da4e4187a4918531",
++      "bytes": 4963
++    },
++    "evaluation/compute_test_output_prediction_metrics.py": {
++      "sha256": "ec415d3207d8fbc04e8280ef091437d3a22e895b362e5557929f003e543a4653",
++      "bytes": 2826
++    },
++    "evaluation/old_results_check.py": {
++      "sha256": "ce0e22ab130888d8d286e499a7b4dbf3df453afd8b8df85183bd3a4ef455abb0",
++      "bytes": 1894
++    },
++    "evaluation/pass_k_utils.py": {
++      "sha256": "6af3ee55d40f96fa06fa511bd5e43d94b19604750e82454b4b3c1f45c5199010",
++      "bytes": 2063
++    },
++    "evaluation/testing_util.py": {
++      "sha256": "b7cb6a8a69807bb868150a61742e25d7bb5328bbe01d514471b6ec43c9fa9ed2",
++      "bytes": 18276
++    },
++    "evaluation/utils_execute.py": {
++      "sha256": "fb86e4c0834ccedd3f057006410909aeb79d9970db54838a9bed79d7039624fa",
++      "bytes": 7370
++    },
++    "lm_styles.py": {
++      "sha256": "57d645b09852d2030d389cf9a14ea818396b7b0510b3e2f3f22e3d3e6792b783",
++      "bytes": 27786
++    },
++    "prompts/__init__.py": {
++      "sha256": "a43744d5d0cf8da78b7a3fab35e33e0967f03125bd607be2f24a09e3e5c1ff00",
++      "bytes": 320
++    },
++    "prompts/code_execution.py": {
++      "sha256": "5e4a1095ce393c3e298f25bcd2f2b6caa6cd5e2bf3e9b6dda91d689669ce830e",
++      "bytes": 6097
++    },
++    "prompts/code_generation.py": {
++      "sha256": "7f360dc01016c277e10c70959f46efe27b37c1d2c4ef72b077f93f348b3fd826",
++      "bytes": 15757
++    },
++    "prompts/few_shot_examples/generation/func.json": {
++      "sha256": "75b50ffef185c71aa702499b015da50b03d7732195332186c759dfa0304bf1aa",
++      "bytes": 2880
++    },
++    "prompts/few_shot_examples/generation/stdin.json": {
++      "sha256": "28a3a50b79869aa9cc5cc2e3c611c8b39e1ab2d192f6b2b9ce0f6a4b014ee726",
++      "bytes": 5330
++    },
++    "prompts/self_repair.py": {
++      "sha256": "4a677c7f54469a3ea920c95c6fe00aeb639693a25d8d79dc5864a9b043424cb0",
++      "bytes": 17046
++    },
++    "prompts/test_output_prediction.py": {
++      "sha256": "3b0d2274a50f1f7bbd186c2945b0d4a8571bcf48469462b166fcfdce1273888e",
++      "bytes": 11695
++    },
++    "runner/base_runner.py": {
++      "sha256": "5599a53f6064b6f5119492ef008da0aed7e3086fa01ecc713a99d01aae345f30",
++      "bytes": 6960
++    },
++    "runner/claude3_runner.py": {
++      "sha256": "309b335298ee0e17eb1c7b9d1450739d0f40b1ab9d6da08943cad28dfaec9a18",
++      "bytes": 2081
++    },
++    "runner/claude_runner.py": {
++      "sha256": "ef5c275b3f38ea052d78c07a137774f7250b0dfc5b587ab5f6fd031863f47241",
++      "bytes": 1536
++    },
++    "runner/cohere_runner.py": {
++      "sha256": "6a1f32031c20eba62b8d2219ae00846600b43b790c7899fbfb72553998d7b02a",
++      "bytes": 1493
++    },
++    "runner/custom_evaluator.py": {
++      "sha256": "f486a539f8ee67712022e8f1cc84623e5f674af09eee7ecfcf68b15ae5f7b829",
++      "bytes": 4378
++    },
++    "runner/deepseek_runner.py": {
++      "sha256": "676c7a99fea094f9efb557bb50a8b12e57c2c69792078b4ce77ae1c47feb7090",
++      "bytes": 2234
++    },
++    "runner/fireworks_runner.py": {
++      "sha256": "a1f1a313a022b2a501a1a75d7c1cd1314fe459b5a8bed0455126680d9bf0598f",
++      "bytes": 2337
++    },
++    "runner/gemini_runner.py": {
++      "sha256": "10ff332b59029d4007dde7bd1ff1b6e90419da32abb98a4e99f4871ff3496ddb",
++      "bytes": 3385
++    },
++    "runner/grok_runner.py": {
++      "sha256": "9b5a440f1c67f70c2830e7285ca43b8aa30e1cce23b0b2bb5ac97585adf5052e",
++      "bytes": 2350
++    },
++    "runner/main.py": {
++      "sha256": "2d523fcea3a9f9a665a5602934859d67a0912de69571ab1b2d8097b44e7bc690",
++      "bytes": 8479
++    },
++    "runner/mistral_runner.py": {
++      "sha256": "c641c785c257d06df8c5301f6f81324d9739e1299e10763e08f9e9e9e6f0ccff",
++      "bytes": 1549
++    },
++    "runner/oai_runner.py": {
++      "sha256": "c7dc0b0dbd3ebf3c5bd20d0f79bc94d22b7335067a815bb00b40f20dcbafba34",
++      "bytes": 2715
++    },
++    "runner/parser.py": {
++      "sha256": "e9641729a6030164e712b9de465dea03dae95c3fdf036aac87abbbfab9fd7f33",
++      "bytes": 4807
++    },
++    "runner/runner_utils.py": {
++      "sha256": "c1ef006ebbb69c17f86bdacdab242c4b2659b7d2a1b5263b798272371c6c2fa6",
++      "bytes": 2334
++    },
++    "runner/scenario_router.py": {
++      "sha256": "b3f05927fa58d83847b2ffaac34b9f722af5b47e8b930ba15830507dc76a6649",
++      "bytes": 7120
++    },
++    "runner/together_runner.py": {
++      "sha256": "04026d4030a3d2d8461ada30676e4e89779d182b76f520d28aa432bb3fb0f3c7",
++      "bytes": 1645
++    },
++    "runner/vllm_runner.py": {
++      "sha256": "6bd2147e707023bd516176f4b80862d99b3d76d69ea0154011e4928f0b191d49",
++      "bytes": 2493
++    },
++    "utils/extraction_utils.py": {
++      "sha256": "1267d1724c6d4ea6d237b907dd6b53dfc6f1787a04b1616b85c3bc8377446879",
++      "bytes": 2395
++    },
++    "utils/multiprocess.py": {
++      "sha256": "13ad73a5b547acb41fc47192d34e836fc83e45abec6dde66b7744142638026b8",
++      "bytes": 6925
++    },
++    "utils/path_utils.py": {
++      "sha256": "48206191fef7c52e8e3d6343863642a89d265488b2e3475efce7e597f5ab08ca",
++      "bytes": 1206
++    },
++    "utils/scenarios.py": {
++      "sha256": "3ff5d147fa6f56fde85e881a5ca359f502f983e8023f9a42cf87ff5043e263fc",
++      "bytes": 200
++    }
++  }
++}
+diff --git a/tests/fixtures/lcb_native_wrapper/LICENSE b/tests/fixtures/lcb_native_wrapper/LICENSE
+new file mode 100644
+index 0000000..d3c6d33
+--- /dev/null
++++ b/tests/fixtures/lcb_native_wrapper/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2024 LiveCodeBench
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/tests/fixtures/lcb_native_wrapper/SOURCE.json b/tests/fixtures/lcb_native_wrapper/SOURCE.json
+new file mode 100644
+index 0000000..2c9cf08
+--- /dev/null
++++ b/tests/fixtures/lcb_native_wrapper/SOURCE.json
+@@ -0,0 +1,7 @@
++{
++  "repository": "LiveCodeBench/LiveCodeBench",
++  "commit": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
++  "path": "lcb_runner/evaluation/compute_code_generation_metrics.py",
++  "sha256": "073f388cc78bf0eb0ad35eaeb8bb509c0a3664963e5305d2be13d6b6eb6f3d21",
++  "scope": "Unmodified MIT native execution-wrapper fixture. Tests replace run_test with trusted authored Python functions; no model candidate or opaque dataset decode executes."
++}
+diff --git a/tests/fixtures/lcb_native_wrapper/compute_code_generation_metrics.py.txt b/tests/fixtures/lcb_native_wrapper/compute_code_generation_metrics.py.txt
+new file mode 100644
+index 0000000..b8de33e
+--- /dev/null
++++ b/tests/fixtures/lcb_native_wrapper/compute_code_generation_metrics.py.txt
+@@ -0,0 +1,251 @@
++# borrowed and extended from
++# https://github.com/Naman-ntc/codescratch/blob/main/evaluation/bigcode-evaluation-harness/lm_eval/tasks/custom_metrics/apps_custom_metrics/utils.py
++
++import os
++import sys
++
++sys.set_int_max_str_digits(50000)
++
++os.environ["TOKENIZERS_PARALLELISM"] = "false"
++import json
++import multiprocessing
++from collections import defaultdict
++from concurrent.futures import ProcessPoolExecutor, as_completed
++
++
++import numpy as np
++from tqdm import tqdm
++
++from lcb_runner.evaluation.testing_util import run_test
++from lcb_runner.evaluation.pass_k_utils import compute_metrics_from_results
++
++
++def _temp_run(sample, generation, debug, result, metadata_list, timeout):
++    res, metadata = run_test(sample, test=generation, debug=debug, timeout=timeout)
++    result.append(res)
++    metadata_list.append(metadata)
++
++
++def check_correctness(sample, generation, timeout, debug=True):
++    """Check correctness of code generation with a global timeout.
++    The global timeout is to catch some extreme/rare cases not handled by the timeouts
++    inside `run_test`"""
++
++    manager = multiprocessing.Manager()
++    result = manager.list()
++    metadata_list = manager.list()
++    p = multiprocessing.Process(
++        target=_temp_run,
++        args=(sample, generation, debug, result, metadata_list, timeout),
++    )
++    p.start()
++    p.join(
++        timeout=(timeout + 1) * len(json.loads(sample["input_output"])["inputs"]) + 5
++    )
++    if p.is_alive():
++        p.kill()
++    if not result:
++        in_outs = json.loads(sample["input_output"])
++        # consider that all tests failed
++        result = [[-1 for i in range(len(in_outs["inputs"]))]]
++        if debug:
++            print(f"global timeout")
++    return result[0], metadata_list[0]
++
++
++def evaluate_generations_by_problem(args):
++    problem_generations: list[str] = args[0]
++    sample = args[1]
++    debug: bool = args[2]
++    timeout: int = args[3]
++
++    res = []
++    metadata = []
++    for o_idx, o in enumerate(problem_generations):
++        curr_res = [-2]
++        try:
++            curr_res, curr_metadata = check_correctness(
++                sample, o, timeout=timeout, debug=debug
++            )
++            if debug:
++                print(f"\nSuccessful compilation of task {o_idx}!")
++            fixed = []
++            for e in curr_res:
++                if isinstance(e, np.ndarray):
++                    e = e.item(0)
++                if isinstance(e, np.bool_):
++                    e = bool(e)
++                fixed.append(e)
++            curr_res = fixed
++            if not np.all(curr_res):
++                if debug:
++                    print(f"Results were not True for all test cases {curr_res=}\n")
++        except Exception as e:
++            if debug:
++                print(f"Compilation failed, test framework exception = {repr(e)}{e}\n")
++            # break
++            curr_metadata = {
++                "error": repr(e),
++                "error_code": -5,
++                "error_message": "TestRunnerError",
++            }
++        finally:
++            assert isinstance(curr_res, list), curr_res
++            assert isinstance(curr_metadata, dict), curr_metadata
++            res.append(curr_res)
++            metadata.append(curr_metadata)
++    if debug:
++        for i, r in enumerate(problem_generations):
++            print("Sample\n")
++            print(r)
++            print("\n")
++            print("Result\n")
++            print(res[i])
++            print("*" * 30 + "\n\n")
++    return res, metadata
++
++
++def evaluate_generations(
++    samples_list: list,
++    generations_list: list[list[str]],
++    debug: bool = False,
++    num_process_evaluate: int = 16,
++    timeout=6,
++):
++    """We take the list of code generations and try to compile them
++     and the run their corresponding unit tests which are retrieved from the APPS dataset.
++
++    Args:
++        generations: list of code generations (same order as samples in APPS dataset)
++        level: difficulty level used in the generation, can be "all", "introductory", "interview" or "competition"
++
++    Returns:
++        results: dictionary of results, key is the problem index, value is a list of results for each generation
++    """
++
++    # generations are code generations in the same order of the dataset
++
++    inputs = [
++        [(generations_list[index], samples_list[index], debug, timeout), index]
++        for index in range(len(generations_list))
++    ]
++
++    with tqdm(total=len(inputs)) as pbar:
++        with ProcessPoolExecutor(
++            max_workers=1 if debug else num_process_evaluate
++        ) as executor:
++            futures = {
++                executor.submit(evaluate_generations_by_problem, arg): index
++                for arg, index in inputs
++            }
++
++            results = {}
++            metadata = {}
++            for future in as_completed(futures):
++                index = futures[future]
++                results[index], metadata[index] = future.result()
++                pbar.update(1)
++
++    assert len(results) == len(
++        inputs
++    ), f"results = {len(results)} inputs = {len(inputs)} {results=}"
++    # results = {i: r for r, (_, i) in zip(results, inputs)}
++
++    return results, metadata
++
++
++def codegen_metrics(
++    samples_list,
++    generations_list,
++    k_list=[1, 5, 10, 20, 40, 50, 75, 100, 125, 150, 200, 500, 1000],
++    num_process_evaluate=16,
++    timeout=6,
++    debug=False,
++):
++
++    samples_linear = []
++    generations_linear = []
++    remap_index = []
++    results = defaultdict(list)
++    metadatas = defaultdict(list)
++    for idx, (sample, generation_list) in enumerate(
++        zip(samples_list, generations_list)
++    ):
++        assert isinstance(generation_list, list), generations_list[0]
++        for generation in generation_list:
++            assert isinstance(generation, str), generations_list[0]
++            samples_linear.append(sample)
++            generations_linear.append([generation])
++            remap_index.append(idx)
++
++    print(f"Evaluating {len(samples_linear)}...")
++
++    results_linear, metadatas_linear = evaluate_generations(
++        samples_linear,
++        generations_linear,
++        debug=debug,
++        num_process_evaluate=num_process_evaluate,
++        timeout=timeout,
++    )
++
++    for idx, sub_results in sorted(results_linear.items(), key=lambda x: x[0]):
++        results[remap_index[idx]].append(sub_results[0])
++
++    for idx, sub_metadatas in sorted(metadatas_linear.items(), key=lambda x: x[0]):
++        metadatas[remap_index[idx]].append(sub_metadatas[0])
++
++    metrics = compute_metrics_from_results(results, k_list=k_list)
++
++    final_metadata = []
++    for key in sorted(list(metadatas.keys())):
++        final_metadata.append(metadatas[key])
++    for i in range(len(final_metadata)):
++        if type(final_metadata[i]) is not list:
++            final_metadata[i] = [json.dumps(final_metadata[i])]
++        else:
++            final_metadata[i] = [json.dumps(x) for x in final_metadata[i]]
++
++        assert len(final_metadata[i]) == len(
++            generations_list[0]
++        ), f"{len(final_metadata[i])=}"
++
++    return [metrics, results, final_metadata]
++
++
++if __name__ == "__main__":
++    # print(
++    #     check_correctness(
++    #         {
++    #             "input_output": json.dumps(
++    #                 {
++    #                     "inputs": [
++    #                         json.dumps([1] * 100000)
++    #                         + "\n"
++    #                         + json.dumps([100000, -100000] * (100000 // 2))
++    #                     ],
++    #                     "outputs": [json.dumps([100000, 0] * (100000 // 2))],
++    #                     "fn_name": "mostFrequentIDs",
++    #                 }
++    #             )
++    #         },
++    #         "class Solution:\n    def mostFrequentIDs(self, nums: List[int], freq: List[int]) -> List[int]:\n        from collections import defaultdict\n        \n        # Count of each ID\n        count = defaultdict(int)\n        # How many IDs exist for a given frequency\n        freq_of_count = defaultdict(int)\n        \n        max_freq = 0\n        ans = []\n        \n        for i in range(len(nums)):\n            x = nums[i]\n            change = freq[i]\n            \n            old_freq = count[x]\n            new_freq = old_freq + change\n            \n            # If there was an old frequency, decrease its usage\n            if old_freq > 0:\n                freq_of_count[old_freq] -= 1\n                if freq_of_count[old_freq] == 0:\n                    del freq_of_count[old_freq]\n            \n            # Update with the new frequency\n            count[x] = new_freq\n            freq_of_count[new_freq] += 1\n            \n            # Update max_freq if needed\n            if new_freq > max_freq:\n                max_freq = new_freq\n            \n            # If the collection at max_freq is empty, reduce max_freq until we find a non-empty bin\n            while max_freq > 0 and max_freq not in freq_of_count:\n                max_freq -= 1\n            \n            # If the collection is empty, max_freq will be 0\n            ans.append(max_freq)\n        \n        return ans",
++    #         6,
++    #         debug=True,
++    #     )
++    # )
++
++    print(
++        check_correctness(
++            {
++                "input_output": json.dumps(
++                    {
++                        "inputs": ")))))",
++                        "outputs": "0",
++                    },
++                )
++            },
++            "\nMOD = 998244353\n\nS = input().strip()\nn = len(S)\n\nif n % 2 != 0:\n    print(0)\n    exit()\n\n# Initialize DP table\ndp = [[0] * (n + 2) for _ in range(n + 1)]\ndp[0][0] = 1\n\nfor i in range(1, n + 1):\n    c = S[i-1]\n    for b in range(n + 1):\n        if dp[i-1][b] == 0:\n            continue\n        if c == '(':\n            new_b = b + 1\n            if new_b <= n:\n                dp[i][new_b] = (dp[i][new_b] + dp[i-1][b]) % MOD\n        elif c == ')':\n            if b > 0:\n                new_b = b - 1\n                dp[i][new_b] = (dp[i][new_b] + dp[i-1][b]) % MOD\n        else:  # '?'\n            # Replace with '('\n            new_b = b + 1\n            if new_b <= n:\n                dp[i][new_b] = (dp[i][new_b] + dp[i-1][b]) % MOD\n            # Replace with ')'\n            if b > 0:\n                new_b = b - 1\n                dp[i][new_b] = (dp[i][new_b] + dp[i-1][b]) % MOD\n\nprint(dp[n][0] % MOD)\n",
++            6,
++            debug=True,
++        )
++    )
+diff --git a/tests/test_posttrain_lcb_boundaries.py b/tests/test_posttrain_lcb_boundaries.py
+new file mode 100644
+index 0000000..78230fc
+--- /dev/null
++++ b/tests/test_posttrain_lcb_boundaries.py
+@@ -0,0 +1,269 @@
++"""Synthetic client/protocol boundaries and interrupted-evidence qualification."""
++
++import json
++import runpy
++import struct
++import sys
++from pathlib import Path
++from types import ModuleType, SimpleNamespace
++
++import pytest
++from test_posttrain_lcb_pipeline import Tokenizer, engine, invoke, profile
++from test_posttrain_lcb_pipeline import case as case
++from test_posttrain_lcb_results import completion, join, receipt
++from test_posttrain_lcb_worker import native
++
++from oellm import posttrain_lcb_pipeline as p
++from oellm import posttrain_lcb_results as results
++from oellm import posttrain_lcb_runtime as runtime
++from oellm import posttrain_lcb_worker as worker
++
++
++def test_worker_error_payload_never_becomes_model_zero():
++    value = completion()
++    saved = receipt(value)
++    saved["payload"] = {"worker_error": {"message": "unknown"}}
++    outcome = join(value, saved)
++    assert (
++        outcome["outcome"] == "infra_worker" and outcome["official_raw_correct"] is None
++    )
++
++
++def test_native_tokenizer_loader_receives_retained_model_and_local_only(
++    case, monkeypatch
++):
++    calls = []
++    fake = SimpleNamespace(
++        AutoTokenizer=SimpleNamespace(
++            from_pretrained=lambda *args, **kwargs: (
++                calls.append((args, kwargs)) or Tokenizer()
++            )
++        )
++    )
++    monkeypatch.setitem(sys.modules, "transformers", fake)
++    assert p.generate(case, run_engine=engine, invoke=invoke)["status"] == "complete"
++    assert calls == [
++        ((case["model"],), {"trust_remote_code": True, "local_files_only": True})
++    ]
++
++
++def test_model_drift_retains_answers_and_keeps_explicit_report_incomplete(
++    case, monkeypatch
++):
++    original = p.posttrain_model.bind
++    calls = []
++
++    def drift(value):
++        calls.append(None)
++        result = original(value)
++        return result if len(calls) == 1 else {**result, "identity": "sha256:" + "0" * 64}
++
++    monkeypatch.setattr(p.posttrain_model, "bind", drift)
++    generated = p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++    assert generated["status"] == "partial" and generated["completions"] == 16
++    assert "Model changed" in generated["error"]["message"]
++    p.grade(case["output"], invoke=invoke)
++    report = p.report(case["output"], invoke=invoke)
++    assert (
++        report["status"] == "incomplete"
++        and report["official_raw_reduction"]["pass@1"] == 1.0
++    )
++
++
++@pytest.mark.parametrize("returncode", [0, 2])
++def test_external_runner_protocol_uses_saved_input_and_checks_process_exit(
++    tmp_path, monkeypatch, returncode
++):
++    path = profile(tmp_path)
++    port = runtime.Runtime(path, results.file_pin(path)["sha256"])
++    binding = {"op": "reduce-lcb", "runtime_identity": port.identity}
++    job = {"op": "reduce-lcb", "results": {"key": [[True]]}}
++
++    def process(argv, **kwargs):
++        assert kwargs["stdin"] == runtime.subprocess.DEVNULL
++        envelope = json.loads(Path(argv[argv.index("--input") + 1]).read_text())
++        target = Path(argv[argv.index("--output") + 1])
++        (target / "receipt.json").write_text(json.dumps(invoke(envelope, target)))
++        return SimpleNamespace(returncode=returncode)
++
++    monkeypatch.setattr(runtime.subprocess, "run", process)
++    if returncode:
++        with pytest.raises(ValueError, match="process failed"):
++            port.execute(job, binding, tmp_path / "attempt")
++        assert (tmp_path / "attempt/client-failure.json").exists()
++    else:
++        saved = port.execute(job, binding, tmp_path / "attempt")
++        assert saved["binding"] == binding
++        assert (tmp_path / "attempt/retained-receipt.json").exists()
++
++
++def test_native_import_source_gate_with_only_stubbed_python_modules(
++    tmp_path, monkeypatch
++):
++    monkeypatch.chdir(tmp_path)
++    monkeypatch.setattr(sys, "path", list(sys.path))
++    root = tmp_path / "lcb_runner"
++    root.mkdir()
++    init = root / "__init__.py"
++    init.write_text("# Synthetic module tree; all imports are stubs.\n")
++    manifest = tmp_path / "source.json"
++    manifest.write_text(json.dumps({"files": {"__init__.py": results.file_pin(init)}}))
++    monkeypatch.setattr(worker, "SOURCE", manifest)
++    names = [
++        "lcb_runner",
++        "lcb_runner.evaluation",
++        "lcb_runner.evaluation.compute_code_generation_metrics",
++        "lcb_runner.evaluation.testing_util",
++        "lcb_runner.evaluation.pass_k_utils",
++        "lcb_runner.benchmarks",
++        "lcb_runner.benchmarks.code_generation",
++        "lcb_runner.lm_styles",
++        "lcb_runner.prompts",
++        "lcb_runner.prompts.code_generation",
++        "lcb_runner.utils",
++        "lcb_runner.utils.extraction_utils",
++    ]
++    modules = {}
++    for name in names:
++        module = ModuleType(name)
++        module.__file__ = str(init)
++        module.__path__ = []
++        modules[name] = module
++        monkeypatch.setitem(sys.modules, name, module)
++        if "." in name:
++            parent, leaf = name.rsplit(".", 1)
++            setattr(modules[parent], leaf, module)
++    modules["lcb_runner.benchmarks.code_generation"].CodeGenerationProblem = object
++    modules["lcb_runner.evaluation.pass_k_utils"].compute_metrics_from_results = object
++    modules["lcb_runner.lm_styles"].LMStyle = object
++    modules["lcb_runner.prompts.code_generation"].format_prompt_generation = object
++    modules["lcb_runner.utils.extraction_utils"].extract_code = object
++    assert worker.native_imports(root)[0] is object
++    monkeypatch.delitem(sys.modules, "lcb_runner")
++    sys.path.extend(["", str(tmp_path)])
++    assert worker.native_imports(root)[0] is object
++    assert "" not in sys.path and str(tmp_path) not in sys.path
++    modules["lcb_runner.lm_styles"].__file__ = str(tmp_path / "outside.py")
++    with pytest.raises(ValueError, match="escaped"):
++        worker.native_imports(root)
++
++
++def test_child_protocol_close_handles_already_closed_descriptor(monkeypatch):
++    callbacks = []
++    closed = []
++    monkeypatch.setattr(
++        worker.os,
++        "register_at_fork",
++        lambda **kwargs: callbacks.append(kwargs["after_in_child"]),
++    )
++    monkeypatch.setattr(worker.os, "close", lambda fd: closed.append(fd))
++    worker.close_in_children(17)
++    callbacks[0]()
++    callbacks[0]()
++    assert closed == [17]
++
++    def absent(fd):
++        raise OSError("Synthetic descriptor already closed")
++
++    monkeypatch.setattr(worker.os, "close", absent)
++    worker.close_in_children(18)
++    callbacks[1]()
++
++
++def test_missing_native_callable_stays_unassessed():
++    testing = SimpleNamespace(import_string="", get_function=lambda compiled, name: None)
++    original, observed, facts = worker.helper_observer(testing, "pass")
++    assert observed(None, "missing") is None
++    assert facts["observation_complete"] is False
++
++
++def test_empty_decoded_native_test_population_is_rejected():
++    problem = SimpleNamespace(
++        question_id="one",
++        get_evaluation_sample=lambda: {
++            "input_output": json.dumps({"inputs": [], "outputs": []})
++        },
++    )
++    modules = (lambda **kwargs: problem, None, None, None, None, None, None, None)
++    with pytest.raises(ValueError, match="empty or inconsistent"):
++        worker.execute({"op": "decode-with-prompt", "problem": {}}, modules)
++
++
++def test_protocol_descriptor_is_not_inherited_and_stdio_is_redirected(monkeypatch):
++    calls = []
++    monkeypatch.setattr(
++        worker.signal, "signal", lambda *args: calls.append(("signal", args))
++    )
++    monkeypatch.setattr(worker.os, "dup", lambda fd: 17)
++    monkeypatch.setattr(
++        worker.os, "set_inheritable", lambda *args: calls.append(("inherit", args))
++    )
++    monkeypatch.setattr(worker.os, "open", lambda *args: 18)
++    monkeypatch.setattr(worker.os, "dup2", lambda *args: calls.append(("dup2", args)))
++    monkeypatch.setattr(worker.os, "close", lambda *args: calls.append(("close", args)))
++    assert worker.isolate_io() == 17
++    assert ("inherit", (17, False)) in calls
++    assert [("dup2", (18, fd)) for fd in range(3)] == [
++        row for row in calls if row[0] == "dup2"
++    ]
++    assert calls[-1] == ("close", (18,))
++
++
++def test_protocol_frame_survives_partial_writes(monkeypatch):
++    data = bytearray()
++
++    def write(fd, raw):
++        assert fd == 17
++        count = min(3, len(raw))
++        data.extend(raw[:count])
++        return count
++
++    monkeypatch.setattr(worker.os, "write", write)
++    worker.emit(17, {"synthetic": True})
++    assert struct.unpack(">I", data[:4])[0] == len(data) - 4
++    assert json.loads(data[4:]) == {"synthetic": True}
++
++
++@pytest.mark.parametrize("failure", [False, True])
++def test_worker_main_emits_one_payload_or_error_with_synthetic_ports(
++    tmp_path, monkeypatch, failure
++):
++    identity = "sha256:" + "a" * 64
++    path = tmp_path / "input.json"
++    path.write_text(
++        json.dumps(
++            {"runtime_identity": identity, "job": {"op": "reduce-lcb", "results": {}}}
++        )
++    )
++    monkeypatch.setenv("OELLM_LCB_ISOLATED_PROFILE", identity)
++    monkeypatch.setattr(worker, "isolate_io", lambda: 17)
++    monkeypatch.setattr(worker, "close_in_children", lambda descriptor: None)
++    emitted = []
++    monkeypatch.setattr(
++        worker, "emit", lambda descriptor, payload: emitted.append(payload)
++    )
++
++    def imports(root):
++        if failure:
++            raise ValueError("Synthetic pinned import failed")
++        return native()
++
++    monkeypatch.setattr(worker, "native_imports", imports)
++    assert worker.main(["--input", str(path), "--official-root", str(tmp_path)]) == (
++        2 if failure else 0
++    )
++    assert len(emitted) == 1
++    assert ("worker_error" in emitted[0]) is failure
++
++
++def test_module_entrypoint_refuses_unqualified_invocation(tmp_path, monkeypatch):
++    path = tmp_path / "input.json"
++    path.write_text(json.dumps({"runtime_identity": "sha256:" + "a" * 64}))
++    monkeypatch.delenv("OELLM_LCB_ISOLATED_PROFILE", raising=False)
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        ["posttrain_lcb_worker", "--input", str(path), "--official-root", str(tmp_path)],
++    )
++    with pytest.raises(ValueError, match="qualified isolated runner"):
++        runpy.run_module("oellm.posttrain_lcb_worker", run_name="__main__")
+diff --git a/tests/test_posttrain_lcb_official_wrapper.py b/tests/test_posttrain_lcb_official_wrapper.py
+new file mode 100644
+index 0000000..ed1d30b
+--- /dev/null
++++ b/tests/test_posttrain_lcb_official_wrapper.py
+@@ -0,0 +1,208 @@
++"""Unmodified pinned wrapper exercised only with trusted authored run_test stubs.
++
++No dataset constructor, extraction implementation, pickle or generated candidate
++is run here. These tests qualify the process wrapper's actual failure mapping.
++"""
++
++import errno
++import hashlib
++import json
++import math
++import multiprocessing
++import os
++import signal
++import sys
++from pathlib import Path
++from types import ModuleType, SimpleNamespace
++
++import numpy as np
++import pytest
++from test_posttrain_lcb_worker import job, native
++
++from oellm import posttrain_lcb_worker as worker
++
++
++def trusted_exit(sample, **kwargs):
++    os._exit(9)
++
++
++def trusted_hang(sample, **kwargs):
++    signal.pause()
++
++
++@pytest.fixture
++def official(monkeypatch):
++    fixture = Path(__file__).parent / "fixtures/lcb_native_wrapper"
++    source = (fixture / "compute_code_generation_metrics.py.txt").read_bytes()
++    assert (
++        hashlib.sha256(source).hexdigest()
++        == json.loads((fixture / "SOURCE.json").read_text())["sha256"]
++    )
++    testing = ModuleType("lcb_runner.evaluation.testing_util")
++    testing.run_test = trusted_exit
++    reduction = ModuleType("lcb_runner.evaluation.pass_k_utils")
++    reduction.compute_metrics_from_results = None
++    monkeypatch.setitem(sys.modules, testing.__name__, testing)
++    monkeypatch.setitem(sys.modules, reduction.__name__, reduction)
++    monkeypatch.setenv("TOKENIZERS_PARALLELISM", "false")
++    before_limit = sys.get_int_max_str_digits()
++    module = ModuleType("trusted_native_wrapper_fixture")
++    # This is the hash-checked MIT wrapper source, never a model candidate.
++    exec(
++        compile(source, str(fixture / "compute_code_generation_metrics.py.txt"), "exec"),
++        module.__dict__,
++    )
++    module.multiprocessing = multiprocessing.get_context("fork")
++    before = set(multiprocessing.active_children())
++    yield module
++    sys.set_int_max_str_digits(before_limit)
++    for child in set(multiprocessing.active_children()) - before:
++        child.terminate()
++        child.join(timeout=5)
++
++
++@pytest.mark.parametrize("run_test", [trusted_exit, trusted_hang])
++def test_exact_native_child_crash_and_global_timeout_mapping(official, run_test):
++    official.run_test = run_test
++    testing = SimpleNamespace(import_string="", get_function=lambda *args: None)
++    sample = {
++        "input_output": json.dumps(
++            {"inputs": ["authored synthetic"], "outputs": ["authored synthetic"]}
++        )
++    }
++    vector, metadata, integrity = worker.official_grade(
++        {"sample": sample, "timeout": 1}, "", testing, official
++    )
++    # check_correctness's missing metadata raises IndexError after synthesizing
++    # [-1]. Its enclosing official wrapper retains initialized [-2] instead.
++    assert vector == [-2]
++    assert metadata == {
++        "error": "IndexError('list index out of range')",
++        "error_code": -5,
++        "error_message": "TestRunnerError",
++    }
++    assert integrity["observation_complete"] is False
++    assert official.run_test is run_test
++
++
++def test_native_wrapper_normalizes_numpy_and_preserves_metadata(official):
++    testing = SimpleNamespace(
++        import_string="from math import gcd\n",
++        get_function=lambda compiled, name: math.gcd,
++    )
++
++    def trusted_result(sample, **kwargs):
++        assert testing.get_function(None, "gcd") is math.gcd
++        return [np.bool_(True), np.array([True])], {"authored": "unchanged"}
++
++    official.run_test = trusted_result
++    sample = {"input_output": json.dumps({"inputs": [1, 2], "outputs": [1, 2]})}
++    vector, metadata, integrity = worker.official_grade(
++        {"sample": sample, "timeout": 1}, "pass", testing, official
++    )
++    assert vector == [True, True] and all(type(value) is bool for value in vector)
++    assert metadata == {"authored": "unchanged"}
++    assert integrity["imported_helper_collision"] is True
++
++
++def protocol_probe(connection):
++    incoming, outgoing = os.pipe()
++    worker.close_in_children(outgoing)
++    child = os.fork()
++    if child == 0:
++        try:
++            os.write(outgoing, b"forged protocol")
++        except OSError as error:
++            os._exit(0 if error.errno == errno.EBADF else 2)
++        os._exit(1)
++    _, status = os.waitpid(child, 0)
++    os.close(outgoing)
++    connection.send((os.waitstatus_to_exitcode(status), os.read(incoming, 100)))
++    os.close(incoming)
++    connection.close()
++
++
++def test_candidate_fork_cannot_inherit_the_parent_protocol_descriptor():
++    context = multiprocessing.get_context("fork")
++    incoming, outgoing = context.Pipe(duplex=False)
++    process = context.Process(target=protocol_probe, args=(outgoing,))
++    process.start()
++    outgoing.close()
++    try:
++        assert incoming.poll(10)
++        assert incoming.recv() == (0, b"")
++        process.join(timeout=5)
++        assert process.exitcode == 0
++    finally:
++        if process.is_alive():
++            process.kill()
++            process.join(timeout=5)
++        incoming.close()
++
++
++def test_diagnostic_recursion_error_never_replaces_official_outcome(monkeypatch):
++    def failed(*args, **kwargs):
++        raise RecursionError("Synthetic diagnostic compiler limit")
++
++    monkeypatch.setattr(worker, "compile", failed, raising=False)
++    result = worker.execute(job(), native("pass"))
++    assert result["vector"] == [True, True]
++    assert result["integrity"]["reason"] == "helper_selected_dynamic_namespace"
++    assert result["integrity"]["observation_complete"] is False
++
++
++def test_diagnostic_setup_and_notification_failures_leave_callable_unchanged(monkeypatch):
++    def failed(*args, **kwargs):
++        raise RuntimeError("Synthetic diagnostic failure")
++
++    testing = native()[1]
++    _, observe, _ = worker.helper_observer(testing, "pass", failed)
++    assert observe(SimpleNamespace(gcd=math.gcd), "gcd") is math.gcd
++    monkeypatch.setattr(worker, "helper_observer", failed)
++    result = worker.execute(job(), native("pass"))
++    assert result["vector"] == [True, True]
++    assert result["integrity"]["reason"] == "no_child_observation"
++
++
++def test_spawn_is_explicitly_unsupported_and_observation_schema_is_fixed():
++    modules = native()
++    modules[-1].multiprocessing.get_start_method = lambda: "spawn"
++    with pytest.raises(ValueError, match="fork start method"):
++        worker.execute(job(), modules)
++    for raw in (b"", b"12345", bytes([2, 0, 0, 0]), bytes([0, 0, 0, 255])):
++        with pytest.raises(ValueError, match="fixed-size"):
++            worker.decode_observation(raw)
++
++
++def test_malformed_child_observation_never_changes_native_result():
++    modules = native()
++
++    def malformed(**kwargs):
++        raise OSError("Synthetic child observation exceeds schema")
++
++    incoming = SimpleNamespace(
++        poll=lambda: True, recv_bytes=malformed, close=lambda: None
++    )
++    outgoing = SimpleNamespace(send_bytes=lambda value: None, close=lambda: None)
++    modules[-1].multiprocessing.Pipe = lambda **kwargs: (incoming, outgoing)
++    result = worker.execute(job(), modules)
++    assert result["vector"] == [True, True]
++    assert result["integrity"]["reason"] == "no_child_observation"
++
++
++@pytest.mark.parametrize("kind", ["symlink", "pycache", "pyc"])
++def test_official_source_tree_rejects_unpinned_import_routes(tmp_path, kind):
++    if kind == "symlink":
++        (tmp_path / "link").symlink_to(tmp_path)
++    elif kind == "pycache":
++        (tmp_path / "__pycache__").mkdir()
++    else:
++        (tmp_path / "hidden.pyc").write_bytes(b"untrusted")
++    with pytest.raises(ValueError, match="clean pinned source tree"):
++        worker.native_imports(tmp_path)
++
++
++def test_official_manifest_pins_both_fewshot_examples():
++    manifest = json.loads(worker.SOURCE.read_text())
++    assert len(manifest["files"]) == 42
++    assert len([name for name in manifest["files"] if name.endswith(".json")]) == 2
+diff --git a/tests/test_posttrain_lcb_pipeline.py b/tests/test_posttrain_lcb_pipeline.py
+new file mode 100644
+index 0000000..455c125
+--- /dev/null
++++ b/tests/test_posttrain_lcb_pipeline.py
+@@ -0,0 +1,381 @@
++"""Four-question synthetic route with injected isolated-runtime and model ports."""
++
++import json
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++from test_posttrain_lcb import request as prepare_request
++from test_posttrain_lcb import row
++
++from oellm import posttrain_lcb as prepare
++from oellm import posttrain_lcb_pipeline as p
++from oellm import posttrain_lcb_runtime as port
++from oellm.posttrain_lcb_results import RESOURCE_COUNTERS, digest, file_pin
++
++
++def write(path, value):
++    path.write_text(json.dumps(value, indent=2) + "\n")
++
++
++def ref(path):
++    return {"path": str(path), **file_pin(path)}
++
++
++def profile(tmp_path, *, admitted=True, simulation=True):
++    runner = tmp_path / "synthetic-runner"
++    runner.write_text("Synthetic port fixture; never execute this file.\n")
++    image = tmp_path / "synthetic-image"
++    image.write_text("Synthetic image identity; never an actual runtime.\n")
++    package = Path(port.__file__).parent
++    files = [
++        {"role": role, **ref(path)}
++        for role, path in (
++            ("runner", runner),
++            ("worker", package / "posttrain_lcb_worker.py"),
++            ("image", image),
++            ("official_source", package / "resources/posttrain-lcb-worker-source.json"),
++        )
++    ]
++    runtime = {
++        "argv": [str(runner)],
++        "files": files,
++        "isolation": port.ISOLATION,
++        "operations": sorted(port.OPERATIONS),
++        "resource_counters": sorted(RESOURCE_COUNTERS),
++        "worker_start_method": "fork",
++    }
++    qualification = tmp_path / "qualification.json"
++    write(
++        qualification,
++        {
++            "schema_version": 1,
++            "kind": "lcb_isolated_runtime_qualification",
++            "root_admitted": admitted,
++            "accepted": True,
++            "simulation": simulation,
++            "runtime_identity": digest(runtime),
++            "isolation": port.ISOLATION,
++            "operations": sorted(port.OPERATIONS),
++        },
++    )
++    path = tmp_path / "profile.json"
++    write(
++        path,
++        {
++            "schema_version": 1,
++            "kind": "lcb_isolated_runtime_profile",
++            "simulation": simulation,
++            "runtime_identity": digest(runtime),
++            "runtime": runtime,
++            "qualification": ref(qualification),
++        },
++    )
++    return path
++
++
++@pytest.fixture
++def case(tmp_path):
++    req = prepare_request(
++        tmp_path,
++        [row("one", "atcoder"), row("one", "leetcode"), row("two"), row("three")],
++    )
++    reqpath = tmp_path / "prepare-request.json"
++    write(reqpath, req)
++    source = tmp_path / "prepared"
++    prepare.prepare(reqpath, source)
++    runtime = profile(tmp_path)
++    return {
++        "schema_version": 1,
++        "simulation": True,
++        "prepared": str(source),
++        "prepared_sha256": file_pin(source / "manifest.json")["sha256"],
++        "runtime_profile": str(runtime),
++        "runtime_profile_sha256": file_pin(runtime)["sha256"],
++        "model": str(tmp_path / "synthetic-unmaterialized-model"),
++        "model_identity": "sha256:" + "f" * 64,
++        "output": str(tmp_path / "run"),
++        "context_length": 4096,
++        "max_new_tokens": 32,
++        "chat_template_kwargs": {"enable_thinking": False},
++        "seed": 42,
++        "sampling": {"temperature": 0.7, "top_p": 0.95, "top_k": -1},
++        "tp": 1,
++        "dp": 1,
++        "test_timeout_seconds": 6,
++    }
++
++
++class Tokenizer:
++    chat_template = "synthetic role-preserving template"
++
++    def apply_chat_template(self, messages, tokenize, add_generation_prompt, **kwargs):
++        assert not tokenize and add_generation_prompt
++        assert [message["role"] for message in messages] == ["system", "user"]
++        assert kwargs == {"enable_thinking": False}
++        return json.dumps(messages) + "<assistant>"
++
++    def encode(self, text, add_special_tokens):
++        assert not add_special_tokens
++        return list(text.encode())
++
++
++def invoke(envelope, destination):
++    job, binding = envelope["job"], envelope["binding"]
++    if job["op"] == "decode-with-prompt":
++        problem = job["problem"]
++        payload = {
++            "question_key": job["question_key"],
++            "platform": problem["platform"],
++            "question_id": problem["question_id"],
++            "expected_tests": 2,
++            "sample": {
++                "input_output": json.dumps({"inputs": ["1", "2"], "outputs": ["1", "2"]})
++            },
++            "messages": [
++                {"role": "system", "content": "Synthetic system"},
++                {"role": "user", "content": "Synthetic user"},
++            ],
++        }
++    elif job["op"] == "grade-lcb":
++        payload = {
++            **{
++                key: job[key]
++                for key in (
++                    "question_key",
++                    "platform",
++                    "question_id",
++                    "sample_index",
++                    "completion_id",
++                )
++            },
++            "code": "Synthetic fixture; never execute",
++            "vector": [True, True],
++            "metadata": {},
++            "integrity": {
++                "empty_extraction": False,
++                "imported_helper_collision": False,
++                "observation_complete": True,
++                "reason": "synthetic_observation",
++            },
++        }
++    else:
++        detail = {
++            key: sum(all(x > 0 for x in v) for v in vectors) / len(vectors)
++            for key, vectors in job["results"].items()
++        }
++        payload = {
++            "pass@1": sum(detail.values()) / len(detail),
++            "detail": {"pass@1": detail},
++        }
++    return {
++        "binding": binding,
++        "payload": payload,
++        "simulation": True,
++        "runtime_facts": {
++            "observed": True,
++            "runtime_identity": envelope["runtime_identity"],
++            "binding_sha256": digest(binding),
++            "cleanup_positive": True,
++            "state": "completed",
++            "worker_exit_code": 0,
++            "resource_events": dict.fromkeys(RESOURCE_COUNTERS, 0),
++        },
++    }
++
++
++def engine(case, requests, destination):
++    assert case["save_token_ids"] is True
++    with (destination / "worker-0.jsonl").open("x") as stream:
++        for request in requests:
++            assert request["params"]["n"] == 4 and request["params"]["max_tokens"] == 32
++            output = SimpleNamespace(
++                prompt_token_ids=request["prompt_token_ids"],
++                outputs=[
++                    SimpleNamespace(
++                        index=i,
++                        text="synthetic completion",
++                        token_ids=[1, 2],
++                        finish_reason="length" if i == 0 else "stop",
++                        stop_reason=None,
++                    )
++                    for i in range(4)
++                ],
++            )
++            for value in p.sampling.completion_rows(case, request, output, 0):
++                stream.write(json.dumps(value) + "\n")
++
++
++def test_four_question_route_preserves_roles_tuple_population_and_raw_score(case):
++    result = p.run(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++    assert result["status"] == "complete" and result["simulation"] is True
++    assert len(result["rows"]) == 16 and len(result["official_raw_per_question"]) == 4
++    assert result["official_raw_reduction"]["pass@1"] == 1.0
++    assert result["decision_score"] is None and result["release_eligible"] is False
++    assert sum(row["truncated"] for row in result["rows"]) == 4
++    root = Path(case["output"])
++    before = file_pin(root / "generations.json")
++    assert (
++        p.grade(
++            root, invoke=lambda *args: pytest.fail("Previously claimed grade was rerun")
++        )["status"]
++        == "graded"
++    )
++    assert file_pin(root / "generations.json") == before
++    assert len(list((root / "grade-claims").glob("*.json"))) == 16
++
++
++def test_grader_failure_keeps_all_generated_answers_and_reports_missing_score(case):
++    def fail_one(envelope, destination):
++        if envelope["job"]["op"] == "grade-lcb" and envelope["job"]["sample_index"] == 1:
++            raise RuntimeError("Synthetic isolated runner failed")
++        return invoke(envelope, destination)
++
++    result = p.run(case, run_engine=engine, tokenizer=Tokenizer(), invoke=fail_one)
++    assert result["status"] == "incomplete"
++    assert len(json.loads((Path(case["output"]) / "generations.json").read_text())) == 16
++    assert len(result["rows"]) == 16
++    assert sum(row["outcome"] == "infra_runtime_unknown" for row in result["rows"]) == 4
++    assert result["official_raw_reduction"] is None
++
++
++def test_incomplete_generation_preserves_raw_lines_and_run_does_not_grade_or_report(case):
++    def interrupted(case, requests, destination):
++        engine(case, requests[:1], destination)
++        with (destination / "worker-0.jsonl").open("a") as stream:
++            stream.write('{"interrupted":')
++        raise RuntimeError("Synthetic engine interruption")
++
++    result = p.run(case, run_engine=interrupted, tokenizer=Tokenizer(), invoke=invoke)
++    root = Path(case["output"])
++    assert (
++        result["status"] == "generation_incomplete"
++        and not (root / "report.json").exists()
++    )
++    assert result["generation"]["completions"] == 4
++    assert result["generation"]["malformed_worker_rows"]
++    assert (root / "worker-0.jsonl").read_text().endswith('{"interrupted":')
++    assert not (root / "generation-complete.json").exists()
++    p.finalize(root, writers_stopped=True)
++    report = p.report(root)
++    assert len(report["rows"]) == 16 and report["status"] == "incomplete"
++
++
++def test_decoder_failure_never_reaches_generation(case):
++    called = []
++
++    def bad_decode(envelope, destination):
++        result = invoke(envelope, destination)
++        result["payload"]["expected_tests"] = 1
++        return result
++
++    generated = p.generate(
++        case,
++        run_engine=lambda *args: called.append(args),
++        tokenizer=Tokenizer(),
++        invoke=bad_decode,
++    )
++    assert generated["status"] == "partial" and not called
++    assert "test count differs" in generated["error"]["message"]
++
++
++@pytest.mark.parametrize(
++    "field", ["problems.jsonl", "completion-plan.json", "request.json"]
++)
++def test_changed_prepared_bytes_fail_before_any_runtime_call(case, field):
++    (Path(case["prepared"]) / field).write_text("changed")
++    with pytest.raises(ValueError, match="Prepared input changed"):
++        p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++    assert not Path(case["output"]).exists()
++
++
++def test_actual_scope_rejects_injected_ports(case):
++    case["simulation"] = False
++    with pytest.raises(ValueError, match="Injected adapters require"):
++        p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++
++
++def test_profile_requires_exact_root_admission_and_sources(tmp_path):
++    path = profile(tmp_path, admitted=False)
++    with pytest.raises(ValueError, match="root admission"):
++        port.Runtime(path, file_pin(path)["sha256"], invoke=invoke)
++    changed = json.loads(path.read_text())
++    (tmp_path / "synthetic-runner").write_text("changed")
++    with pytest.raises(ValueError, match="Runtime file changed"):
++        port.Runtime(path, file_pin(path)["sha256"], invoke=invoke)
++    assert changed["simulation"] is True
++
++
++def test_changed_generated_evidence_is_refused(case):
++    p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++    (Path(case["output"]) / "generations.json").write_text("[]")
++    with pytest.raises(ValueError, match="Generation evidence changed"):
++        p.grade(case["output"], invoke=invoke)
++
++
++def test_native_prompt_budget_is_checked_before_model_engine(case):
++    case["context_length"] = 40
++    result = p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++    assert result["status"] == "partial" and result["completions"] == 0
++    assert "exceeds context" in result["error"]["message"]
++
++
++def test_helper_anomaly_remains_prominent_in_end_to_end_raw_report(case):
++    def helper(envelope, destination):
++        result = invoke(envelope, destination)
++        if envelope["job"]["op"] == "grade-lcb":
++            result["payload"]["code"] = ""
++            result["payload"]["integrity"].update(
++                empty_extraction=True, imported_helper_collision=True
++            )
++        return result
++
++    result = p.run(case, run_engine=engine, tokenizer=Tokenizer(), invoke=helper)
++    assert result["status"] == "grader_integrity_failed"
++    assert len(result["grader_integrity_failures"]) == 16
++    assert result["official_raw_reduction"]["pass@1"] == 1.0
++    assert result["decision_score"] is None
++
++
++@pytest.mark.parametrize("command", ["generate", "run"])
++def test_case_cli_resolves_paths_and_reports_explicit_scope(
++    tmp_path, monkeypatch, capsys, command
++):
++    path = tmp_path / "case.json"
++    write(
++        path,
++        {
++            "prepared": "prepared",
++            "runtime_profile": "profile",
++            "model": "model",
++            "output": "run",
++        },
++    )
++    captured = []
++    monkeypatch.setattr(
++        p, command, lambda case: captured.append(case) or {"status": "complete"}
++    )
++    assert prepare.main([command, str(path)]) == 0
++    assert captured[0]["output"] == str(tmp_path / "run")
++    assert captured[0]["prepared"] == str(tmp_path / "prepared")
++    output = json.loads(capsys.readouterr().out)
++    assert output["selection_qualified"] is False and output["release_eligible"] is False
++
++
++@pytest.mark.parametrize(
++    "command,result,code",
++    [("grade", [], 0), ("report", {"status": "grader_integrity_failed"}, 1)],
++)
++def test_retained_run_cli_and_failure_status(
++    tmp_path, monkeypatch, capsys, command, result, code
++):
++    monkeypatch.setattr(p, command, lambda root: result)
++    assert prepare.main([command, str(tmp_path)]) == code
++    assert json.loads(capsys.readouterr().out)["directory"] == str(tmp_path)
++
++
++def test_cli_input_failure_does_not_retry(tmp_path, capsys):
++    path = tmp_path / "case.json"
++    write(path, {})
++    assert prepare.main(["run", str(path)]) == 1
++    assert "no automatic retry" in capsys.readouterr().err
+diff --git a/tests/test_posttrain_lcb_recovery.py b/tests/test_posttrain_lcb_recovery.py
+new file mode 100644
+index 0000000..3470b98
+--- /dev/null
++++ b/tests/test_posttrain_lcb_recovery.py
+@@ -0,0 +1,378 @@
++"""First-attempt recovery and integrity regressions with synthetic ports only."""
++
++import json
++from pathlib import Path
++
++import pytest
++from test_posttrain_lcb_pipeline import Tokenizer, engine, invoke
++from test_posttrain_lcb_pipeline import case as case
++from test_posttrain_lcb_results import completion, join, receipt
++
++from oellm import posttrain_lcb as cli
++from oellm import posttrain_lcb_pipeline as p
++from oellm import posttrain_lcb_results as results
++
++
++def generated(case):
++    p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++    return Path(case["output"])
++
++
++def test_malformed_sixth_payload_preserves_raw_and_grades_remaining_answers(case):
++    calls = []
++
++    def malformed(envelope, destination):
++        saved = invoke(envelope, destination)
++        calls.append(envelope["binding"]["completion_id"])
++        if len(calls) == 6:
++            del saved["payload"]["integrity"]["observation_complete"]
++        return saved
++
++    root = generated(case)
++    assert p.grade(root, invoke=malformed)["status"] == "graded"
++    report = p.report(root)
++    assert len(calls) == 16
++    assert report["rows"][5]["outcome"] == "infra_payload_invalid"
++    assert report["rows"][5]["official_raw"]["vector"] == [True, True]
++    assert sum(row["official_raw_correct"] is True for row in report["rows"]) == 15
++    assert not report["execution_complete"]
++    p.grade(root, invoke=lambda *args: pytest.fail("A grade was retried"))
++
++
++@pytest.mark.parametrize("damage", [None, "claim", "record"])
++def test_interrupted_claim_resume_launches_only_untouched_slots(case, damage):
++    root = generated(case)
++    calls = []
++
++    def stop(envelope, destination):
++        calls.append(envelope["binding"]["completion_id"])
++        if len(calls) == 6:
++            raise KeyboardInterrupt("Synthetic interruption after reservation")
++        return invoke(envelope, destination)
++
++    with pytest.raises(KeyboardInterrupt):
++        p.grade(root, invoke=stop)
++    assert len(list((root / "grade-claims").glob("*.json"))) == 6
++    assert not (root / "grading-complete.json").exists()
++    if damage == "claim":
++        _, _, rows, saved = p.retained_run(root)
++        decoded = json.loads((root / "decoded.json").read_text())
++        binding = results.grade_binding(
++            rows[5], decoded[rows[5]["question_key"]], saved["runtime_identity"]
++        )
++        path = (
++            root
++            / "grade-claims"
++            / (results.digest(binding).removeprefix("sha256:") + ".json")
++        )
++        path.write_text('{"interrupted":')
++    if damage == "record":
++        (root / "grade-records/005.json").write_text('{"interrupted":')
++    early = p.report(root)
++    assert sum(row["official_raw_correct"] is True for row in early["rows"]) == 5
++    assert early["rows"][5]["outcome"] == (
++        "infra_payload_invalid" if damage else "infra_claim_without_record"
++    )
++    resumed = []
++
++    def finish(envelope, destination):
++        resumed.append(envelope["binding"]["completion_id"])
++        return invoke(envelope, destination)
++
++    assert p.grade(root, invoke=finish)["status"] == "incomplete"
++    assert len(resumed) == 10 and not set(calls) & set(resumed)
++    later = p.report(root, output=root / "report-after-resume.json")
++    assert sum(row["official_raw_correct"] is True for row in later["rows"]) == 15
++    assert later["grading_receipt"] is None
++    assert len(later["grade_records"]) == 16
++    assert json.loads((root / "report.json").read_text()) == early
++
++
++def test_early_report_does_not_block_later_grade_and_frozen_reducer_is_reused(case):
++    root = generated(case)
++    assert p.report(root)["status"] == "incomplete"
++    p.grade(root, invoke=invoke)
++    final = p.report(root, invoke=invoke, output=root / "final.json")
++    before = results.file_pin(root / "reduction/retained-receipt.json")
++    another = p.report(
++        root,
++        invoke=lambda *args: pytest.fail("Reducer was rerun"),
++        output=root / "again.json",
++    )
++    assert (
++        final == another
++        and results.file_pin(root / "reduction/retained-receipt.json") == before
++    )
++    with pytest.raises(ValueError, match="choose a new"):
++        p.report(root)
++
++
++@pytest.mark.parametrize("failure", ["exception", "invalid", "client", "profile"])
++def test_reducer_failure_returns_incomplete_report_and_never_retries(case, failure):
++    root = generated(case)
++    p.grade(root, invoke=invoke)
++
++    def failed(envelope, destination):
++        if failure == "exception":
++            raise RuntimeError("Synthetic reducer failure")
++        saved = invoke(envelope, destination)
++        if failure == "client":
++            saved["simulation"] = False
++        else:
++            saved["payload"]["pass@1"] = 0.0
++        return saved
++
++    if failure == "profile":
++        Path(case["runtime_profile"]).write_text("changed")
++    report = p.report(root, invoke=failed)
++    assert report["status"] == "incomplete" and not report["execution_complete"]
++    assert report["reducer_failure"]["retry_performed"] is False
++    again = p.report(
++        root,
++        invoke=lambda *args: pytest.fail("Failed reducer was retried"),
++        output=root / "again.json",
++    )
++    assert again["official_raw_reduction"] is None and len(again["rows"]) == 16
++
++
++def test_client_rejection_cannot_turn_into_an_attributed_pass_on_resume(case):
++    root = generated(case)
++
++    def rejected(envelope, destination):
++        saved = invoke(envelope, destination)
++        saved["simulation"] = False
++        return saved
++
++    p.grade(root, invoke=rejected)
++    report = p.report(root)
++    assert all(row["outcome"] == "infra_payload_invalid" for row in report["rows"])
++    assert all(row["official_raw"]["vector"] == [True, True] for row in report["rows"])
++    p.grade(root, invoke=lambda *args: pytest.fail("Rejected grade was retried"))
++
++
++def test_runtime_drift_stops_before_consuming_more_reservations(case):
++    root = generated(case)
++    runner = Path(case["runtime_profile"]).with_name("synthetic-runner")
++
++    def drift(envelope, destination):
++        saved = invoke(envelope, destination)
++        runner.write_text("Changed runtime bytes")
++        return saved
++
++    with pytest.raises(ValueError, match="Runtime file changed"):
++        p.grade(root, invoke=drift)
++    assert len(list((root / "grade-claims").glob("*.json"))) == 1
++    report = p.report(root)
++    assert report["rows"][0]["outcome"] == "infra_payload_invalid"
++    assert sum(row["outcome"] == "infra_missing" for row in report["rows"]) == 15
++
++
++@pytest.mark.parametrize("error_type", [KeyboardInterrupt, RuntimeError])
++def test_sampler_failure_retains_unsealed_observation_for_late_completions(
++    case, error_type
++):
++    def interrupted(case, requests, destination):
++        engine(case, requests[:1], destination)
++        raise error_type("Synthetic model-port interruption")
++
++    if error_type is KeyboardInterrupt:
++        with pytest.raises(KeyboardInterrupt):
++            p.generate(case, run_engine=interrupted, tokenizer=Tokenizer(), invoke=invoke)
++    else:
++        assert (
++            p.generate(
++                case, run_engine=interrupted, tokenizer=Tokenizer(), invoke=invoke
++            )["status"]
++            == "partial"
++        )
++    root = Path(case["output"])
++    saved = json.loads((root / "generation-interrupted.json").read_text())
++    assert saved["status"] == "partial" and saved["completions"] == 4
++    assert saved["error"]["type"] == error_type.__name__
++    assert not (root / "generation-complete.json").exists()
++    assert not (root / "generations.json").exists()
++    # Another native sampler child can finish after its controller interrupted.
++    # Finalization must retain its later completions, without changing the first
++    # immutable observation or launching a new model generation.
++    content = (root / "worker-0.jsonl").read_text()
++    later_key = json.loads((root / "completion-plan.json").read_text())[4]["question_key"]
++    later_rows = [dict(json.loads(line), key=later_key) for line in content.splitlines()]
++    with (root / "worker-0.jsonl").open("a") as stream:
++        stream.write("".join(json.dumps(row) + "\n" for row in later_rows))
++    assert p.finalize(root, writers_stopped=True)["completions"] == 8
++    assert json.loads((root / "generation-interrupted.json").read_text()) == saved
++    assert len(p.report(root)["rows"]) == 16
++
++
++def test_interruption_during_live_collection_retains_failure_for_later_finalize(
++    case, monkeypatch
++):
++    def interrupted(case, requests, destination):
++        engine(case, requests[:1], destination)
++        raise KeyboardInterrupt("Synthetic controller interruption")
++
++    original = p.collect_completions
++
++    def changed(*args):
++        raise ValueError("Worker file changed while collecting completions")
++
++    monkeypatch.setattr(p, "collect_completions", changed)
++    with pytest.raises(KeyboardInterrupt):
++        p.generate(case, run_engine=interrupted, tokenizer=Tokenizer(), invoke=invoke)
++    root = Path(case["output"])
++    saved = json.loads((root / "generation-interrupted.json").read_text())
++    assert saved["collection_error"]["type"] == "ValueError"
++    monkeypatch.setattr(p, "collect_completions", original)
++    assert p.finalize(root, writers_stopped=True)["completions"] == 4
++
++
++@pytest.mark.parametrize("projection_exists", [False, True])
++def test_finalize_unclosed_generation_never_claims_success_or_invokes_model(
++    case, projection_exists
++):
++    root = generated(case)
++    # Simulate uncatchable interruption just before the final receipt was saved.
++    (root / "generation-complete.json").unlink()
++    if not projection_exists:
++        (root / "generations.json").unlink()
++    with pytest.raises(ValueError, match="writers have stopped"):
++        p.finalize(root)
++    saved = p.finalize(root, writers_stopped=True)
++    assert saved["status"] == "partial" and saved["completions"] == 16
++    assert saved["writers_stopped"] == {"attested": True, "observed_by_finalizer": False}
++    p.grade(root, invoke=invoke)
++    assert p.report(root, invoke=invoke)["execution_complete"] is False
++    with pytest.raises(ValueError, match="already has"):
++        p.finalize(root, writers_stopped=True)
++
++
++def test_unassessed_pass_and_incomplete_integrity_failure_remain_visible():
++    values = [completion(i) for i in range(4)]
++    saved = receipt(values[0])
++    saved["payload"]["integrity"].update(
++        observation_complete=False, reason="helper_selected_dynamic_namespace"
++    )
++    report = results.population_report(values, values[:1], [join(values[0], saved)])
++    assert (
++        report["status"] == "grader_integrity_unassessed"
++        and not report["execution_complete"]
++    )
++    assert report["grader_integrity_unassessed_passes"] == [values[0]["completion_id"]]
++    saved = receipt(values[0], code="", collision=True)
++    report = results.population_report(values, values[:1], [join(values[0], saved)])
++    assert (
++        report["status"] == "grader_integrity_failed" and not report["execution_complete"]
++    )
++
++
++@pytest.mark.parametrize("value", [None, "false", 0, "missing"])
++def test_untyped_or_missing_observation_complete_is_never_a_pass(value):
++    row = completion()
++    saved = receipt(row)
++    if value == "missing":
++        del saved["payload"]["integrity"]["observation_complete"]
++    else:
++        saved["payload"]["integrity"]["observation_complete"] = value
++    with pytest.raises((ValueError, KeyError)):
++        join(row, saved)
++
++
++@pytest.mark.parametrize(
++    "field,value",
++    [
++        ("test_timeout_seconds", 0),
++        ("test_timeout_seconds", True),
++        ("max_new_tokens", 4096),
++        ("context_length", -1),
++        ("seed", -1),
++        ("dp", 0),
++        ("sampling", {"temperature": 0, "top_p": 1, "top_k": -1}),
++    ],
++)
++def test_invalid_scientific_case_fails_before_any_outputs(case, field, value):
++    case[field] = value
++    with pytest.raises(ValueError):
++        p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++    assert not Path(case["output"]).exists()
++
++
++def test_recovery_and_fresh_report_cli_forward_explicit_options(
++    tmp_path, monkeypatch, capsys
++):
++    calls = []
++    monkeypatch.setattr(
++        p,
++        "finalize",
++        lambda root, **kwargs: calls.append((root, kwargs)) or {"status": "partial"},
++    )
++    assert cli.main(["finalize", str(tmp_path), "--writers-stopped"]) == 1
++    assert calls[-1][1] == {"writers_stopped": True}
++    monkeypatch.setattr(
++        p,
++        "report",
++        lambda root, **kwargs: calls.append((root, kwargs)) or {"status": "complete"},
++    )
++    output = tmp_path / "later.json"
++    assert cli.main(["report", str(tmp_path), "--output", str(output)]) == 0
++    assert calls[-1][1] == {"output": output}
++    assert "selection_qualified" in capsys.readouterr().out
++
++
++def test_losing_controller_never_launches_a_reserved_completion(case, monkeypatch):
++    root = generated(case)
++    original = p.reserve_grade
++    raced = []
++
++    def race(store, binding):
++        if not raced:
++            raced.append(binding["completion_id"])
++            original(store, binding)
++            raise FileExistsError("Other controller reserved first")
++        return original(store, binding)
++
++    monkeypatch.setattr(p, "reserve_grade", race)
++    calls = []
++
++    def once(envelope, destination):
++        calls.append(envelope["binding"]["completion_id"])
++        return invoke(envelope, destination)
++
++    assert p.grade(root, invoke=once)["status"] == "incomplete"
++    assert len(calls) == 15 and raced[0] not in calls
++
++
++def test_decode_failure_report_has_all_planned_missing_rows(case):
++    def broken(envelope, destination):
++        raise RuntimeError("Synthetic decoder failure")
++
++    assert (
++        p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=broken)[
++            "status"
++        ]
++        == "partial"
++    )
++    report = p.report(case["output"])
++    assert len(report["rows"]) == 16 and all(
++        row["outcome"] == "infra_missing" for row in report["rows"]
++    )
++
++
++def test_reducer_failure_does_not_hide_integrity_failure(case):
++    root = generated(case)
++
++    def anomaly(envelope, destination):
++        saved = invoke(envelope, destination)
++        saved["payload"].update(code="")
++        saved["payload"]["integrity"].update(empty_extraction=True)
++        return saved
++
++    p.grade(root, invoke=anomaly)
++
++    def unavailable(envelope, destination):
++        raise RuntimeError("Synthetic reducer unavailable")
++
++    report = p.report(root, invoke=unavailable)
++    assert (
++        report["status"] == "grader_integrity_failed" and not report["execution_complete"]
++    )
++    assert len(report["grader_integrity_failures"]) == 16
+diff --git a/tests/test_posttrain_lcb_results.py b/tests/test_posttrain_lcb_results.py
+new file mode 100644
+index 0000000..c840b96
+--- /dev/null
++++ b/tests/test_posttrain_lcb_results.py
+@@ -0,0 +1,264 @@
++"""Synthetic LCB result joins; no dataset decoding or candidate execution."""
++
++import copy
++import json
++from concurrent.futures import ThreadPoolExecutor
++
++import pytest
++
++from oellm import posttrain_lcb_results as r
++
++RUNTIME = "sha256:" + "a" * 64
++
++
++def completion(index=0, platform="atcoder", text="candidate", finish="stop"):
++    key = f"livecodebench_v6/{platform}/synthetic"
++    return {
++        "question_key": key,
++        "platform": platform,
++        "question_id": "synthetic",
++        "sample_index": index,
++        "completion_id": f"{key}/sample-{index:02d}",
++        "text": text,
++        "finish_reason": finish,
++    }
++
++
++def decoded(value):
++    return {
++        **{k: value[k] for k in ("question_key", "platform", "question_id")},
++        "expected_tests": 2,
++        "sample": {
++            "input_output": json.dumps({"inputs": ["1", "2"], "outputs": ["1", "2"]})
++        },
++    }
++
++
++def receipt(value, vector=None, code="candidate", collision=False):
++    data = decoded(value)
++    binding = r.grade_binding(value, data, RUNTIME)
++    return {
++        "binding": binding,
++        "runtime_facts": {
++            "observed": True,
++            "runtime_identity": RUNTIME,
++            "binding_sha256": r.digest(binding),
++            "cleanup_positive": True,
++            "state": "completed",
++            "worker_exit_code": 0,
++            "resource_events": dict.fromkeys(r.RESOURCE_COUNTERS, 0),
++        },
++        "payload": {
++            **r.identity(value),
++            "vector": [True, True] if vector is None else vector,
++            "metadata": {},
++            "code": code,
++            "integrity": {
++                "empty_extraction": not code.strip(),
++                "imported_helper_collision": collision,
++                "observation_complete": True,
++                "reason": "synthetic_observation",
++            },
++        },
++    }
++
++
++def join(value, saved=None):
++    saved = receipt(value) if saved is None else saved
++    return r.joined_grade(saved["binding"], value, decoded(value), saved)
++
++
++@pytest.mark.parametrize("vector", [[False], [-1], [-2], [-4]])
++@pytest.mark.parametrize(
++    "text", ["MemoryError", "cannot allocate memory", "Resource temporarily unavailable"]
++)
++def test_candidate_and_native_metadata_text_never_creates_infrastructure_null(
++    vector, text
++):
++    value = completion(text=text)
++    saved = receipt(value, vector=vector, code=text)
++    saved["payload"]["metadata"] = {"error": text}
++    result = join(value, saved)
++    assert result["official_raw"] == saved["payload"]
++    assert result["official_raw_correct"] is False
++    assert result["outcome"] == "model_incorrect"
++
++
++def test_actual_decoder_test_count_replaces_fixed_assumption():
++    value = completion()
++    assert join(value)["official_raw_correct"] is True
++    with pytest.raises(ValueError, match="Incomplete positive"):
++        join(value, receipt(value, vector=[True]))
++    data = decoded(value)
++    data["expected_tests"] = 1
++    with pytest.raises(ValueError, match="test count differs"):
++        r.grade_binding(value, data, RUNTIME)
++
++
++def test_single_atomic_first_grade_reservation_survives_failed_launch(tmp_path):
++    binding = receipt(completion())["binding"]
++
++    def reserve():
++        try:
++            return r.reserve_grade(tmp_path, binding)
++        except FileExistsError:
++            return None
++
++    with ThreadPoolExecutor(max_workers=2) as pool:
++        results = list(pool.map(lambda _: reserve(), range(2)))
++    assert sum(path is not None for path in results) == 1
++    claim = next(path for path in results if path is not None)
++    before = claim.read_bytes()
++    with pytest.raises(FileExistsError):
++        r.reserve_grade(tmp_path, binding)
++    assert claim.read_bytes() == before
++    assert json.loads(before)["attempts_allowed"] == 1
++
++
++def test_truncated_passing_code_keeps_official_pass():
++    result = join(completion(finish="length"))
++    assert result["official_raw_correct"] is True and result["truncated"] is True
++    assert result["grader_integrity"] == "no_observed_failure"
++    assert result["decision_score"] is None and result["selection_qualified"] is False
++
++
++@pytest.mark.parametrize(
++    "code,collision", [("", True), ("# entrypoint absent", True), ("  ", False)]
++)
++def test_imported_helper_collision_cannot_hide_behind_raw_official_success(
++    code, collision
++):
++    values = [completion(i) for i in range(4)]
++    grades = [join(v, receipt(v, code=code, collision=collision)) for v in values]
++    raw = {"pass@1": 1.0, "detail": {"pass@1": {values[0]["question_key"]: 1.0}}}
++    report = r.population_report(values, values, grades, raw)
++    assert report["status"] == "grader_integrity_failed"
++    assert len(report["grader_integrity_failures"]) == 4
++    assert all(row["official_raw"]["vector"] == [True, True] for row in report["rows"])
++    assert all(row["official_raw_correct"] is True for row in report["rows"])
++    assert report["official_raw_reduction"] == raw
++    assert report["decision_score"] is None and report["selection_qualified"] is False
++
++
++@pytest.mark.parametrize(
++    "mutation,expected",
++    [
++        ({"observed": False}, "infra_runtime_unknown"),
++        ({"runtime_identity": "other"}, "infra_runtime_identity"),
++        ({"binding_sha256": "other"}, "infra_runtime_identity"),
++        ({"cleanup_positive": False}, "infra_cleanup_unknown"),
++        ({"state": "infrastructure_failure"}, "infra_runtime"),
++        ({"state": "unknown"}, "infra_runtime_unknown"),
++        ({"worker_exit_code": 2}, "infra_worker"),
++        ({"worker_exit_code": False}, "infra_worker"),
++        ({"resource_events": {"unrelated": 0}}, "infra_resource_unknown"),
++        (
++            {
++                "resource_events": {
++                    "memory_oom": True,
++                    "memory_oom_kill": 0,
++                    "pids_max": 0,
++                }
++            },
++            "infra_resource_unknown",
++        ),
++        (
++            {"resource_events": {"memory_oom": 0, "memory_oom_kill": 0, "pids_max": -1}},
++            "infra_resource_unknown",
++        ),
++        (
++            {"resource_events": {"memory_oom": 0, "memory_oom_kill": 0, "pids_max": 1}},
++            "infra_runtime_resource",
++        ),
++    ],
++)
++def test_runtime_attribution_uses_bound_typed_observations(mutation, expected):
++    value = completion()
++    saved = receipt(value)
++    saved["runtime_facts"].update(mutation)
++    result = join(value, saved)
++    assert result["outcome"] == expected
++    assert result["official_raw"] == saved["payload"]
++    assert result["official_raw_correct"] is None
++
++
++@pytest.mark.parametrize("where", ["receipt", "payload", "aggregate", "binding"])
++def test_swapped_completion_identity_rejected_at_each_boundary(where):
++    value = completion()
++    saved = receipt(value)
++    other = r.identity(completion(1))
++    if where == "receipt":
++        saved["binding"].update(other)
++        with pytest.raises(ValueError, match="Frozen grade binding changed"):
++            join(value, saved)
++    elif where == "payload":
++        saved["payload"].update(other)
++        with pytest.raises(ValueError, match="Payload completion identity differs"):
++            join(value, saved)
++    else:
++        grade = join(value)
++        if where == "aggregate":
++            grade.update(other)
++        else:
++            grade["binding"].update(other)
++        with pytest.raises(
++            ValueError, match="Duplicate/unplanned verdict|carried identity differs"
++        ):
++            r.population_report([completion(i) for i in range(4)], [value], [grade])
++
++
++def test_report_preserves_planned_missing_rows_and_compound_source_ids():
++    values = [
++        completion(i, platform) for platform in ("atcoder", "leetcode") for i in range(4)
++    ]
++    report = r.population_report(values, values[:1], [join(values[0])])
++    assert len(report["rows"]) == 8
++    assert report["status"] == "incomplete"
++    assert sum(row["outcome"] == "infra_missing" for row in report["rows"]) == 7
++    assert report["official_raw_per_question"] is None
++
++
++def test_official_reducer_and_full_population_must_agree():
++    values = [completion(i) for i in range(4)]
++    grades = [
++        join(v, receipt(v, vector=[False] if i else [True, True]))
++        for i, v in enumerate(values)
++    ]
++    raw = {"pass@1": 0.25, "detail": {"pass@1": {values[0]["question_key"]: 0.25}}}
++    report = r.population_report(values, values, grades, raw)
++    assert report["status"] == "complete"
++    wrong = copy.deepcopy(raw)
++    wrong["pass@1"] = 1.0
++    with pytest.raises(ValueError, match="aggregate differs"):
++        r.population_report(values, values, grades, wrong)
++    with pytest.raises(ValueError, match="population/score differs"):
++        r.population_report(values, values, grades[:1], raw)
++    with pytest.raises(ValueError, match="Duplicate/unplanned verdict"):
++        r.population_report(values, values, grades + grades[:1])
++
++
++def test_unknown_generation_finish_is_incomplete_with_raw_evidence_preserved():
++    values = [completion(i, finish="error") for i in range(4)]
++    report = r.population_report(values, values, [join(v) for v in values])
++    assert report["status"] == "incomplete"
++    assert all(row["official_raw_correct"] is True for row in report["rows"])
++    assert all(row["outcome"] == "infra_generation" for row in report["rows"])
++
++
++def test_ambiguous_callable_provenance_stays_unassessed_with_raw_pass():
++    value = completion()
++    saved = receipt(value)
++    saved["payload"]["integrity"]["observation_complete"] = False
++    result = join(value, saved)
++    assert result["grader_integrity"] == "unassessed"
++    assert result["official_raw_correct"] is True and result["decision_score"] is None
++
++
++def test_file_pins_refuse_symlinks_and_hash_retained_bytes(tmp_path):
++    source = tmp_path / "source"
++    source.write_text("retained")
++    assert r.file_pin(source)["bytes"] == 8
++    link = tmp_path / "link"
++    link.symlink_to(source)
++    with pytest.raises(ValueError, match="regular file"):
++        r.file_pin(link)
+diff --git a/tests/test_posttrain_lcb_worker.py b/tests/test_posttrain_lcb_worker.py
+new file mode 100644
+index 0000000..cb80421
+--- /dev/null
++++ b/tests/test_posttrain_lcb_worker.py
+@@ -0,0 +1,215 @@
++"""Trusted synthetic worker fixtures; no actual LCB import, pickle or candidate run."""
++
++import json
++import math
++import multiprocessing
++from types import SimpleNamespace
++
++import numpy as np
++import pytest
++
++from oellm import posttrain_lcb_worker as worker
++
++
++def native(code="", vector=None, error=False):
++    testing = SimpleNamespace(import_string="from math import gcd\n")
++    testing.get_function = lambda module, name: getattr(module, name)
++
++    def run_test(sample, test, timeout, debug=False):
++        assert test == code and timeout == 6
++        selected = testing.get_function(SimpleNamespace(gcd=math.gcd), "gcd")
++        assert selected is math.gcd
++        if error:
++            raise RuntimeError("synthetic worker failure")
++        return ([np.bool_(True), np.array([True])] if vector is None else vector), {
++            "raw": "unchanged"
++        }
++
++    testing.run_test = run_test
++    metrics = SimpleNamespace(
++        run_test=run_test,
++        multiprocessing=SimpleNamespace(
++            get_start_method=lambda: "fork", Pipe=multiprocessing.Pipe
++        ),
++    )
++
++    def evaluate(args):
++        generations, sample, debug, timeout = args
++        values, metadata = metrics.run_test(
++            sample, test=generations[0], timeout=timeout, debug=debug
++        )
++        return [
++            [
++                bool(value.item(0))
++                if isinstance(value, np.ndarray)
++                else bool(value)
++                if isinstance(value, np.bool_)
++                else value
++                for value in values
++            ]
++        ], [metadata]
++
++    metrics.evaluate_generations_by_problem = evaluate
++    return (
++        None,
++        testing,
++        lambda results, k_list: {"raw": results, "k": k_list},
++        SimpleNamespace(OpenAIChat="style"),
++        None,
++        lambda text, style: code,
++        np,
++        metrics,
++    )
++
++
++def job():
++    return {
++        "op": "grade-lcb",
++        "question_key": "livecodebench_v6/atcoder/synthetic",
++        "platform": "atcoder",
++        "question_id": "synthetic",
++        "sample_index": 0,
++        "completion_id": "livecodebench_v6/atcoder/synthetic/sample-00",
++        "sample": {},
++        "timeout": 6,
++        "text": "synthetic",
++    }
++
++
++@pytest.mark.parametrize(
++    "code",
++    ["", "# empty extraction after comments", "pass", "def unrelated():\n    return 1"],
++)
++def test_empty_or_missing_entrypoint_helper_collision_keeps_native_pass(code):
++    modules = native(code)
++    original = modules[1].get_function
++    result = worker.execute(job(), modules)
++    assert result["vector"] == [True, True]
++    assert result["metadata"] == {"raw": "unchanged"}
++    assert result["integrity"]["imported_helper_collision"] is True
++    assert result["integrity"]["observation_complete"] is True
++    assert modules[1].get_function is original
++
++
++def test_explicit_candidate_import_binding_is_not_a_missing_entrypoint():
++    result = worker.execute(job(), native("from math import gcd"))
++    assert result["integrity"]["imported_helper_collision"] is False
++    assert result["integrity"]["observation_complete"] is True
++
++
++def test_dynamic_binding_is_unknown_and_never_filtered_or_retried():
++    result = worker.execute(job(), native("globals()['gcd'] = helper"))
++    assert result["vector"] == [True, True]
++    assert result["integrity"]["imported_helper_collision"] is False
++    assert result["integrity"]["observation_complete"] is False
++
++
++def test_conditional_binding_does_not_prove_the_candidate_replaced_an_injected_helper():
++    # Only compile this authored diagnostic string; the synthetic native port
++    # chooses math.gcd, as it would if the conditional binding never ran.
++    result = worker.execute(job(), native("if condition:\n    from math import gcd"))
++    assert result["vector"] == [True, True]
++    assert result["integrity"]["reason"] == "helper_selected_dynamic_namespace"
++    assert result["integrity"]["observation_complete"] is False
++
++
++def test_exception_handler_binding_stays_unassessed():
++    result = worker.execute(
++        job(), native("try:\n    from absent import gcd\nexcept ImportError:\n    pass")
++    )
++    assert result["vector"] == [True, True]
++    assert result["integrity"]["reason"] == "helper_selected_dynamic_namespace"
++
++
++@pytest.mark.parametrize("prelude_failure", [False, True])
++def test_diagnostic_prelude_restores_recursion_limit_before_native_run(prelude_failure):
++    import sys
++
++    original_limit = sys.getrecursionlimit()
++    modules = native("pass")
++    modules[1].import_string += "import sys\nsys.setrecursionlimit(50000)\n"
++    if prelude_failure:
++        modules[1].import_string += "raise RuntimeError('synthetic prelude failure')\n"
++    original_run = modules[-1].run_test
++
++    def checked(*args, **kwargs):
++        assert sys.getrecursionlimit() == original_limit
++        return original_run(*args, **kwargs)
++
++    modules[-1].run_test = checked
++    try:
++        assert worker.execute(job(), modules)["vector"] == [True, True]
++        assert sys.getrecursionlimit() == original_limit
++    finally:
++        sys.setrecursionlimit(original_limit)
++
++
++def test_compile_failure_vector_and_metadata_are_unchanged():
++    result = worker.execute(job(), native("def broken(", vector=[-4]))
++    assert result["vector"] == [-4] and result["metadata"] == {"raw": "unchanged"}
++
++
++def test_original_callable_restored_after_worker_error():
++    modules = native(error=True)
++    original = modules[1].get_function
++    with pytest.raises(RuntimeError, match="synthetic worker failure"):
++        worker.execute(job(), modules)
++    assert modules[1].get_function is original
++
++
++def test_worker_guard_precedes_any_native_import(tmp_path, monkeypatch):
++    path = tmp_path / "envelope.json"
++    path.write_text(json.dumps({"runtime_identity": "sha256:" + "a" * 64, "job": {}}))
++    monkeypatch.delenv("OELLM_LCB_ISOLATED_PROFILE", raising=False)
++    monkeypatch.setattr(
++        worker,
++        "native_imports",
++        lambda root: pytest.fail("Native import escaped runtime guard"),
++    )
++    with pytest.raises(ValueError, match="qualified isolated runner"):
++        worker.main(["--input", str(path), "--official-root", str(tmp_path)])
++
++
++def test_changed_official_tree_refused_before_imports(tmp_path):
++    (tmp_path / "unreviewed.py").write_text("raise AssertionError('must not execute')")
++    with pytest.raises(ValueError, match="source differs"):
++        worker.native_imports(tmp_path)
++
++
++def test_worker_decodes_actual_test_count_with_fake_constructor_only():
++    class Problem:
++        def __init__(self, **row):
++            self.question_id = row["question_id"]
++
++        def get_evaluation_sample(self):
++            return {
++                "input_output": json.dumps({"inputs": [1, 2, 3], "outputs": [1, 2, 3]})
++            }
++
++    modules = (
++        Problem,
++        None,
++        None,
++        SimpleNamespace(OpenAIChat="style"),
++        lambda problem, style: [{"role": "user", "content": "synthetic"}],
++        None,
++        None,
++        None,
++    )
++    result = worker.execute(
++        {
++            "op": "decode-with-prompt",
++            "question_key": "key",
++            "problem": {"question_id": "one", "platform": "atcoder"},
++        },
++        modules,
++    )
++    assert result["expected_tests"] == 3 and result["question_id"] == "one"
++
++
++def test_reducer_uses_official_k1_entrypoint():
++    assert worker.execute(
++        {"op": "reduce-lcb", "results": {"key": [[False]]}}, native()
++    ) == {"raw": {"key": [[False]]}, "k": [1]}
++    with pytest.raises(ValueError, match="Unsupported"):
++        worker.execute({"op": "unreviewed"}, native())

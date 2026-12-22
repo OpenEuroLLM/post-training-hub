@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "decision": "accepted_scoped_native_development_implementation",
+  "native_repository": "OpenEuroLLM/oellm-eval",
+  "native_commit": "d4bdc465952964582ed770e3845b4d2362a50840",
+  "native_tree": "5fb2bcf5dafa71c0ead4385e4363f14e8b73e1ba",
+  "base_commit": "de5397e3b90c57a5f6173276b610913cd8a0d8de",
+  "scope": "Exactly four retained development questions and four completions per question; implementation and synthetic/authored-stub CPU contracts only.",
+  "verification_scope": "retained_bytes_and_claims_consistency",
+  "producer_authenticated": false,
+  "owner": "OpenEuroLLM/oellm-eval; temporary local integration until the native change is accepted upstream.",
+  "removal_condition": "Replace this patch with an accepted upstream native revision that preserves these interfaces and evidence contracts; remove only after equivalent reconstruction and qualification.",
+  "tracking": [
+    "https://github.com/OpenEuroLLM/Taskboard/issues/464",
+    "https://github.com/OpenEuroLLM/oellm-eval/issues/168"
+  ],
+  "native_tests": {
+    "branch_coverage_percent": 100,
+    "branches": 134,
+    "coverage_exclusions": 0,
+    "coverage_modules": 4,
+    "coverage_raw_sqlite_and_recomputed_report_match": true,
+    "errors": 0,
+    "failures": 0,
+    "old96_preparation_suite_rerun": false,
+    "skips": 0,
+    "statement_coverage_percent": 100,
+    "statements": 670,
+    "tests_reexecuted_in_independent_review": false,
+    "unique_tests": 133,
+    "warnings_preserved": [
+      "Authored runpy module-already-imported warning",
+      "Preexisting pytest_asyncio loop-scope deprecation"
+    ]
+  },
+  "native_validation_artifacts": {
+    "review-fixes-05.command.json": {
+      "sha256": "1aff78a3f17b3bd34e5443c56bc54d0285180c98e76f8d095a89d407d0cb0d10",
+      "bytes": 1060
+    },
+    "review-fixes-05.status.json": {
+      "sha256": "4983af40ff08b1e00aa75ac2d5f86d4e56572b15c720c2e67cfa48d2a00f6e06",
+      "bytes": 45
+    },
+    "review-fixes-05.sources.json": {
+      "sha256": "eb7bf3f3b0ea9795ee399d41322d9e8cf0f513c02a1b1d386e6bbdcfe7718ffa",
+      "bytes": 2192
+    },
+    "review-fixes-05.stdout": {
+      "sha256": "e5e00c2048086885deb92283278670706c64b88ad33e0c73f932e07e4451d47d",
+      "bytes": 659
+    },
+    "review-fixes-05.stderr": {
+      "sha256": "5af18519c1b372535a356b27fd9719895cb59bd26eb67a009f82bc85925016ab",
+      "bytes": 751
+    },
+    "review-fixes-05.xml": {
+      "sha256": "4673bd59918b1a88ac1b27bc0b79d3c76668c229c014a6c2c11c6711a0abce61",
+      "bytes": 20139
+    },
+    "review-fixes-05.data": {
+      "sha256": "5666edffe3b9a3c4ce692f48843a4cd91375e33851e28cd20a10ca1dfd8cb2ad",
+      "bytes": 106496
+    },
+    "review-fixes-05.coverage.json": {
+      "sha256": "d08423ff4a943318fede81c2f869e55c47ad2455238393b25cf87b873009f80a",
+      "bytes": 46017
+    },
+    "final-style-checks.json": {
+      "sha256": "1c37d9b410cdf1513afbba684be2c2487326e8c1a1c627a2b6ba5106dbea3b3c",
+      "bytes": 1846
+    },
+    "final-model-review-verification.json": {
+      "sha256": "cb8aaccf19579b7207bb62b4df41cb824682be88272bd9b3874cd2786f520184",
+      "bytes": 815
+    },
+    "native-lcb-d4bdc46.patch": {
+      "sha256": "cddc51a2ee1f3b3a4329bace63e87123c83600a23e28dbd4d5cabceef9ed2369",
+      "bytes": 173088
+    },
+    "opus-review-04/receipt.json": {
+      "sha256": "69ce2fc6261fc8da4a934bf9b639b05bfd63c4b4d04ca5de3ed674840e915b02",
+      "bytes": 4323
+    },
+    "opus-review-04/review.md": {
+      "sha256": "d69611f6d49f903e24f0045b4ad1616f41ee5ebb0cf7829e36118f46b5bdd140",
+      "bytes": 4163
+    },
+    "neon-review-05/receipt.json": {
+      "sha256": "93538f1230bb1867293e7ef5964aae7a621fa1736dfa1225c2cc14ff2534cff3",
+      "bytes": 2503
+    },
+    "neon-review-05/review.md": {
+      "sha256": "aba5c67c48e999d5662d98efb1de03032a5a6be2594ffb3858bef88bac1ebcbe",
+      "bytes": 1172
+    }
+  },
+  "native_result": {
+    "sha256": "b4d4ebaac9fce7740d6c01c7df91db176cc10f54fccbbc41a921e6d78af3aba1",
+    "bytes": 5820
+  },
+  "independent_native_review": {
+    "sha256": "8b4f5a11d01245b4e63dad5859adf996c62dd657c40b92d9c514320485f96798",
+    "bytes": 9865,
+    "status": "accepted_for_local_development_commit",
+    "tests_rerun": false,
+    "raw_junit_and_sqlite_coverage_verified": true,
+    "committed_blobs_match_reviewed_source_pins": true,
+    "blocking_findings": []
+  },
+  "actual_model_reviews": {
+    "opus-review-04": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "receipt": {
+        "bytes": 4323,
+        "sha256": "69ce2fc6261fc8da4a934bf9b639b05bfd63c4b4d04ca5de3ed674840e915b02"
+      },
+      "review": {
+        "bytes": 4163,
+        "sha256": "d69611f6d49f903e24f0045b4ad1616f41ee5ebb0cf7829e36118f46b5bdd140"
+      },
+      "scope": "Static review; no tests executed by reviewer; no real runtime accepted.",
+      "finish_reason": "end_turn",
+      "complete": true,
+      "source_pins_unchanged": true,
+      "verdict": "ACCEPT"
+    },
+    "neon-review-05": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "receipt": {
+        "bytes": 2503,
+        "sha256": "93538f1230bb1867293e7ef5964aae7a621fa1736dfa1225c2cc14ff2534cff3"
+      },
+      "review": {
+        "bytes": 1172,
+        "sha256": "aba5c67c48e999d5662d98efb1de03032a5a6be2594ffb3858bef88bac1ebcbe"
+      },
+      "scope": "Static review; no tests executed by reviewer; no real runtime accepted.",
+      "finish_reason": "stop",
+      "complete": true,
+      "source_pins_unchanged": true,
+      "verdict": "ACCEPT"
+    }
+  },
+  "native_review_findings_and_disposition": {
+    "H1": "Actual pinned official wrapper and separate trusted lifecycle attribution preserved; candidate child cannot inherit parent result descriptor.",
+    "H2": "Malformed/rejected/pending claims and records remain visible without relaunch; untouched slots can progress.",
+    "L1-L6": "Complete native source pin, evidence identity at reporting, pre-output case validation, drift before reservations, CLI path rules, runner-owned cleanup and timeouts reviewed.",
+    "M1-M6": "Strict integrity schema, conservative diagnostics, visible integrity and execution status, fresh report/reducer reuse, interruption finalization and documented attestation boundary reviewed.",
+    "N1": "Recursion limit restored around trusted import prelude even on exception.",
+    "N2": "Nonempty exception table forces conditional/unassessed helper binding.",
+    "N3": "Documentation requires cleanup ownership/evidence to survive runner death from client interruption.",
+    "N4": "Ordinary sampler errors also remain unsealed; fork requirement and supported interpreter scope explicit.",
+    "optional_direct_reduction_receipt_pin": "Explicitly accepted as omitted for this local scope; frozen bound raw reducer evidence remains retained.",
+    "single_profile_pin": "Finalize parses the same checked profile bytes."
+  },
+  "preserved_first_failures": [
+    "Initial coverage JSON reporting invocation omitted -m (retained original reporting error).",
+    "Neon01 reached token limit; completed follow-ups retained.",
+    "Opus02 used all32000 output tokens in thinking and returned no review; completed continuations retained.",
+    "Tooling first failures summarized in tooling-first-failures.json.",
+    "upstream-refresh-02 command-schema assumption failed before any request; corrected read-only refresh03 retained."
+  ],
+  "thin_hub_reconstruction": {
+    "passed": true,
+    "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+    "base_tree": "41d900eca7d505ebeb9940e8b465c999d99c212f",
+    "expected_tree": "5fb2bcf5dafa71c0ead4385e4363f14e8b73e1ba",
+    "reconstructed_tree": "5fb2bcf5dafa71c0ead4385e4363f14e8b73e1ba",
+    "patches": [
+      {
+        "patch": "taskboard.patch",
+        "sha256": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c"
+      },
+      {
+        "patch": "retention-timeout.patch",
+        "sha256": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418"
+      },
+      {
+        "patch": "resident-weights.patch",
+        "sha256": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f"
+      },
+      {
+        "patch": "judgearena.patch",
+        "sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011"
+      },
+      {
+        "patch": "composition-labels.patch",
+        "sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc"
+      },
+      {
+        "patch": "bfcl.patch",
+        "sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc"
+      },
+      {
+        "patch": "ifbench-parity.patch",
+        "sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2"
+      },
+      {
+        "patch": "bfcl-non-live.patch",
+        "sha256": "ba711499ff14efc869f26155e0edb006a22761489a41bd0b000a3dfc0d324d47"
+      },
+      {
+        "patch": "lcb-prepare.patch",
+        "sha256": "4b18a0dce4505c27ed8d6d52c6f56f8d2beec7733393c490684e17bbd1909564"
+      },
+      {
+        "patch": "lcb-pipeline.patch",
+        "sha256": "2bc80c62251c82c9a6d3141c9e7fd29d54d86909385dbd0007fea6aee9845fc4"
+      }
+    ],
+    "pin_sha256": "ca328326c83dbfd3c8c4e42a7d85141cbc3ea188116c02536038a10128220d6f",
+    "changed_files_verified": 17,
+    "patch_matches_exact_native_diff": true,
+    "corrupt_hash_rejected_before_apply": true,
+    "wrong_order_rejected_without_mutation": true,
+    "native_code_executed": false,
+    "native_tests_rerun": false,
+    "retained_evidence": {
+      "reconstruct.py": {
+        "sha256": "4a72e7fb315cbed28f9a1c6c8c8b182e96594ce5545a93a8edfd926f9ac04780",
+        "bytes": 6662
+      },
+      "RECONSTRUCTION.json": {
+        "sha256": "e90042101e9a570589c3a72cb75ac3d75a17952f596abd884f71bd28bef47426",
+        "bytes": 18228
+      },
+      "negative-corrupt-hash.json": {
+        "sha256": "30336100185929ea005e02a28532cff74197bced7827bd09e74dbd170946fbbd",
+        "bytes": 133
+      },
+      "negative-order.json": {
+        "sha256": "f9f79caa5301d821135a3609ed7d95b6b609650936d2179c3a9c8384e4264b20",
+        "bytes": 220
+      }
+    }
+  },
+  "upstream_observation": {
+    "at": "2026-12-22T02:28:59.017551+00:00",
+    "main": "70a81d6a023750974c416aab27895b1ff89012ce",
+    "feature_branch": "f0a91cdbbbbaec060cd57f17114ac884676071ca",
+    "issues_open": [
+      168,
+      464
+    ],
+    "descriptions_comments_and_refs_unchanged_since_native_review": true,
+    "retained_refresh": {
+      "sha256": "a05154716320660d5321fc7d3853b90625e96cdf3a24cb5c259cfb137872300f",
+      "bytes": 647
+    }
+  },
+  "policy": "Official raw vectors/metadata/reduction unchanged; truncation alone does not reject a pass. Empty/known imported-helper passes fail integrity prominently. No adopted decision/selection/release score. One first-attempt claim per frozen completion/decoder/runtime in the run; no repair or retry. Typed runtime resource attribution stays separate.",
+  "qualification": {
+    "whole_hub": false,
+    "runtime": false,
+    "real_four_question_sixteen_completion_run": false,
+    "dataset_admission": false,
+    "taskboard_date_window_adopted": false,
+    "actual_candidate_or_pickle_containment": false,
+    "native_runtime_score_fidelity": false,
+    "site_cleanup": false,
+    "gpu": false,
+    "selection": false,
+    "release": false
+  },
+  "limitations": [
+    "Local development implementation and synthetic/authored-stub contracts only; not completed real end-to-end evaluation.",
+    "No real candidate, opaque decoder/pickle, model inference, native score fidelity, GPU, isolation/site cleanup or resource-counter runtime qualification.",
+    "Only an explicitly admitted bounded four-question/four-completion runtime execution and independent outcome audit can establish that later scope.",
+    "Dataset admission, Taskboard date window and consortium scientific sampling settings remain unresolved; no replacement dataset acquired.",
+    "No selection, release, maintained full benchmark adoption or score promotion."
+  ],
+  "hub_python_changed": false,
+  "new_hub_algorithms": false,
+  "upstream_pushed": false,
+  "real_rows_published": false,
+  "sites_accessed": false
+}

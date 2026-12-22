@@ -1506,3 +1506,17 @@ evidence. Preparation grants no dataset admission, population completeness,
 Taskboard-window approval, generation, decoding, executor or grading qualification.
 Native tests: `tests/test_posttrain_lcb.py`; integration and reviewed scope:
 [LiveCodeBench preparation](../integrations/oellm-eval/LCB.md).
+
+EV22: the optional native `oellm.posttrain_lcb` pipeline requires exactly four
+prepared questions and four completions each. `generate` preserves the official
+system/user prompt through the model's template and retains completion identities,
+tokens and finish reasons. Decode, extraction, official wrapper grading and
+reduction execute only through an explicitly admitted isolated runtime. Grade
+reservations are exclusive and permanent: resume reuses first records and launches
+only untouched completions. Interrupted sampler work stays unsealed until explicit
+writer-stop attestation finalizes retained bytes as partial. Immutable reports
+include all planned slots and preserve official raw outcomes, with separate
+integrity and typed infrastructure attribution. No decision, selection or release
+score is adopted. [The native integration](../integrations/oellm-eval/LCB.md)
+records source pins, reconstruction and scoped CPU validation; actual runtime
+admission and real four-question execution remain unqualified.

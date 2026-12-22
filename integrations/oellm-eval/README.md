@@ -66,5 +66,8 @@ The [IFBench parity update](IFBENCH_PARITY.md) rejects zero-work checks and lets
 users select retained input/response files explicitly. Apply it after `bfcl.patch`;
 it preserves native grading behavior.
 
-The optional [LiveCodeBench preparation command](LCB.md) freezes retained inputs
-and plans four completions per question. It does not yet generate or grade code.
+The optional [LiveCodeBench development pipeline](LCB.md) freezes retained inputs,
+generates four completions per question, and retains isolated official grading
+and reports. Apply `lcb-pipeline.patch` after `lcb-prepare.patch`. The exact
+four-question route still requires actual isolated-runtime admission; CPU
+validation does not qualify a real model run or adopt a Taskboard score.
