@@ -1,5 +1,17 @@
 # Contract-to-test map
 
+The schema-2 NCCL metadata handoff is covered by
+`tests/test_prime_rl_transfer_evidence.py`: transfer inventory bytes and paths,
+duplicate identities, missing joins, startup versus trained steps, unchanged
+filesystem summaries, retained `null`/`false`/`true` provenance bytes, and rejection
+of completion-added parent lineage. The separate native compatibility check
+prepares/decodes the five-update example without executing it, then reverifies
+a two-step CPU fixture: two transfers, ten files, four joined samples and two
+trained samples. The [review ledger](reviews/prime-rl-nccl-handoff-20261222.json)
+pins that evidence; neither suite qualifies GPU transfer or numerical behavior.
+The [source guide](../integrations/prime-rl/ORDINARY_BF16.md) defines the three
+provenance states separately from execution simulation and GPU qualification.
+
 Run `uv run pytest --cov=prelude_hub --cov-branch --cov-report=term-missing` from a fresh checkout. The configured gate requires 100% statements and branches in first-party Python. Coverage is a necessary check, not proof of scientific correctness. The tests below assert outcomes and failure boundaries independently of the producing adapters.
 
 A CPU shim qualifies orchestration and evidence contracts. It does not qualify actual GPU training, convergence, model scores, cluster compatibility, or a real framework's receipt hooks. Real dataset sample acquisition is a separate bounded, network-dependent qualification; unavailable inputs remain explicit gaps.

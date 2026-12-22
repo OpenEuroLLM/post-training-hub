@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "kind": "native_prime_rl_nccl_metadata_handoff",
+  "decision": "accepted_for_local_cpu_metadata_integration",
+  "hub_base": "671122a8019f3ec9c03835c018d66b65d2476551",
+  "native": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "base_commit": "a6a89f6840f305c8b76e525353c222cfed8b7357",
+    "commit": "7826ca86c87c061d905d1fd9f9c7fa942d79e81c",
+    "tree": "14d7445b6edf355c1df315e1eea7cacb1c0573f5",
+    "patch": {
+      "path": "../../integrations/prime-rl/nccl.patch",
+      "sha256": "cc8229c557dc7744c22b29a25d927ff1c08dc34c6c16f8340fb5a9579c7d6637",
+      "bytes": 204858
+    },
+    "contract_example": {
+      "sha256": "152cea3056e8ab5ade4dd9ee3a655d3694ab310837a3a38d29b6e61fce18f9d4",
+      "bytes": 15120
+    },
+    "review": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "decision": "CONDITIONAL ACCEPT; P1 exact factory/source-order evidence supplied and passed; regression gate passed. Reviewer explicitly requires no further review if P1 wiring/order match. No source defect found in final review.",
+      "review": {
+        "sha256": "b3f2cf6ce9e2a24be1c781ac3ccdd033dab4cf0e47bbfa84f06cde6cdb1817ad",
+        "bytes": 8881
+      },
+      "receipt": {
+        "sha256": "4424405ef28c3f20359181f044896d4554613a6f9e629ee458eacce496d557e9",
+        "bytes": 10496
+      },
+      "p1_factory_and_order_gate": {
+        "sha256": "ac9fcd6060cc47cb441b0206ebe2acef06f000aad5417b529a06c1dfb3d770a8",
+        "bytes": 1450
+      },
+      "source_changes_after_review": false
+    }
+  },
+  "scope": {
+    "cpu_metadata_and_inventory": true,
+    "native_journal_reverification": true,
+    "gpu": false,
+    "numerical": false,
+    "site": false,
+    "completed_native_training": false,
+    "optimizer_resume": false,
+    "historical_run3_replay": false,
+    "combined_route_nccl": false,
+    "release": false
+  },
+  "behavior": [
+    "Retain native-authored plan.nccl without a second transport implementation. Native prepared execution decodes and verifies its pinned configuration.",
+    "Validate additive native transfer inventories under prepared broadcast output; pin every current file for subsequent evidence checks.",
+    "Retain native joined-sample transfer references and steps, including startup step zero without promoting it to trained samples. Native journal verification owns trained-sample attribution.",
+    "Preserve filesystem checkpoint/export inventories and summaries. Bind completion parent inventory exactly to prepared parent.json; retain provenance file bytes with null/false/true distinct from execution simulation."
+  ],
+  "validation": {
+    "new_contract_tests": {
+      "result": "34 passed; 32 statements and 8 branches, 100% coverage of transfer evidence helper",
+      "log": {
+        "sha256": "b3aa23868cc49c101d2c35cce1554cc578fa89dbb654d0f4f6491effa4415dde",
+        "bytes": 908
+      },
+      "coverage": {
+        "sha256": "be70f77ab2905984c19aee8b35a6ac5ae4b193b6a2e3ead75ac1d12b8ee7a761",
+        "bytes": 3407
+      },
+      "source_relation": "Initial 34 cases before review lineage correction; superseded for final source by final_focused (37 current transfer-evidence cases included)."
+    },
+    "native_compatibility": {
+      "result": "Actual native five-update/two-receiver example prepared and decoded; mutated NCCL plan rejected. Existing two-real-CPU-process journal fixture independently reverified: two transfer inventories, ten files, four joined samples, two trained samples. Fixture controls and saves are declared; this is not native training.",
+      "receipt": {
+        "sha256": "abbdd85b4893ee3a26c607ae203d81f3c6c6e6344bbce5c84313fc894d377a88",
+        "bytes": 1539
+      },
+      "script": {
+        "sha256": "2b8dded41c260e174b4d713bbd63c4d9d51abd7450b7ffa903cc0ece8babfaa7",
+        "bytes": 4456
+      }
+    },
+    "reconstruction": {
+      "result": "All five ordered patches reconstruct each pinned tree and final native tree exactly using an isolated Git index.",
+      "receipt": {
+        "sha256": "3f123e1fd38039275e03a36bcdb70c2129e4a55689c65a185ba20c992bfdb8aa",
+        "bytes": 1167
+      }
+    },
+    "selected_prime_rl_regression": {
+      "result": "1201 passed in 349.91s; both touched modules 177 statements / 38 branches, 100% coverage. No complete repository CPU qualification claim.",
+      "log": {
+        "sha256": "66ca041a4af73370d9248ed0c9980c38747265b2930236c183aee4f60e6fcc3b",
+        "bytes": 2297
+      },
+      "coverage": {
+        "sha256": "2431e4d55299e7ff7881167c6eea3dd86473654198b758c52a7307870abe3259",
+        "bytes": 12037
+      },
+      "source_manifest": {
+        "sha256": "c443afd8fbdad68d82b9caf9e709730890d43dd78d651a65ebb8bfe9b031c392",
+        "bytes": 1321
+      }
+    },
+    "final_focused": {
+      "result": "316 passed; both changed modules 177 statements / 38 branches, 100% coverage",
+      "log": {
+        "sha256": "c74b115768bec578635f1e4962ebf6a83596f9833b502b3fee61b407ca32d45a",
+        "bytes": 1325
+      },
+      "coverage": {
+        "sha256": "1c6eeffe6d53e0a0539dafec750a517c542b5d7fac479d0fa9d8d6635c1503a1",
+        "bytes": 12037
+      }
+    },
+    "initial_broad_run": {
+      "result": "1197 passed, 1 failed: source-integrity guard detected the concurrent review correction to prime_rl_completion.py. Retained as a failed run; isolated recheck and frozen-source 1201-test rerun subsequently passed.",
+      "log": {
+        "sha256": "e2073c197954a9413a0da9c00062bb082b760aa3d95f6b1cc6223cf544a0caa3",
+        "bytes": 7684
+      },
+      "isolated_recheck": {
+        "sha256": "fb9eab2e9be43235f832f2e1ea81774c6515d986b40a1f7f9489b4fb98f9c9bc",
+        "bytes": 98
+      }
+    },
+    "reviewed_source_pins": {
+      "src/prelude_hub/prime_rl_completion.py": {
+        "sha256": "09831f2d38308caba89c9d27a13eb1161206f696bfc4366362d8d026488783b0",
+        "bytes": 16138
+      },
+      "src/prelude_hub/prime_rl_transfer_evidence.py": {
+        "sha256": "09e1b69e31a836adc2e7acecb809d9f40952cd0a2a71028d9fbb216d632b8806",
+        "bytes": 2650
+      },
+      "tests/test_prime_rl_transfer_evidence.py": {
+        "sha256": "5a16d7100bf041df16f9965edbdc0a2e4596dd672ea6cb592c991f95edab1b77",
+        "bytes": 10184
+      },
+      "integrations/prime-rl/nccl.patch": {
+        "sha256": "cc8229c557dc7744c22b29a25d927ff1c08dc34c6c16f8340fb5a9579c7d6637",
+        "bytes": 204858
+      },
+      "integrations/prime-rl/ORDINARY_BF16.md": {
+        "sha256": "f722b880618277394d4babc49c3856eca34ddbac32c7836774258f5061e29bb6",
+        "bytes": 9963
+      },
+      "integrations/prime-rl/ORDINARY_BF16_PIN.json": {
+        "sha256": "a1c9cb2ade10443be91b5d19dd2d7ba0a127256496d5869e2e839e8b5dc00384",
+        "bytes": 4209
+      },
+      "docs/SPEC.md": {
+        "sha256": "142588963dc45d75d269d62aef0f0acad22b5c35d9210fe391134299d302427f",
+        "bytes": 112010
+      },
+      "docs/TEST_MATRIX.md": {
+        "sha256": "e0699d06d73b16defb65d278779aee93200f58e9f243d81f3e0cdacd90389c33",
+        "bytes": 37619
+      }
+    }
+  },
+  "limitations": [
+    "Native CPU protocol and wire/MRO fixtures do not qualify real PyNccl/CUDA ordering, provider reinstallation, trainer conversion, numerical parity or transfer overhead.",
+    "Five authored steps establish structural reachability only; actual in-flight trained-transfer sampling needs GPU execution evidence.",
+    "Canonical preparation/output paths and adequate trainer process-group timeout remain required.",
+    "Historical Run 2 HF weights do not imply recovered optimizer/scheduler state.",
+    "Existing filesystem site results retain their exact original source/runtime scope."
+  ],
+  "actual_model_reviews": {
+    "correctness": [
+      {
+        "model": "claude-opus-5-5",
+        "effort": "high",
+        "complete": true,
+        "review": {
+          "sha256": "68a4ce0a868f213842e2e36412dc574b08919bb02e20550f790406f70d5baa08",
+          "bytes": 7986
+        },
+        "receipt": {
+          "sha256": "939bb777125b9333aae4cde50f677c18b4add0f6664985e0d7ab79354eb0ed35",
+          "bytes": 1078
+        },
+        "request": {
+          "sha256": "9b67f71b1dccbe2da8db0d365cb2b28e1548da328da8af1e6528119126293454",
+          "bytes": 406956
+        },
+        "response": {
+          "sha256": "4a8972987c2ac559b51d61b60fc6478eee373423f52dba7a87a9223188900472",
+          "bytes": 43053
+        }
+      },
+      {
+        "model": "claude-opus-5-5",
+        "effort": "high",
+        "complete": true,
+        "review": {
+          "sha256": "9823c833b2a08daf09fb37824a34ae253c088035d70631aea630038cc12533c0",
+          "bytes": 5292
+        },
+        "receipt": {
+          "sha256": "2e9acd3cf9a06cc145e4f379a50c59bff1011e37b4be2427180bd7b38c8cb8b1",
+          "bytes": 1076
+        },
+        "request": {
+          "sha256": "d8cc178a5a94b0e20769b83bd9b8a338c5f5c9e8a28709ad55e578ad8aa2136a",
+          "bytes": 107577
+        },
+        "response": {
+          "sha256": "974314ef0cc6a05e7658e0e38bfbda0c45b2fd925bae4c431fe271240a45ff2e",
+          "bytes": 13668
+        }
+      }
+    ],
+    "accessibility": [
+      {
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "complete": true,
+        "review": {
+          "sha256": "8d5ea6252f2577274384d1328fc19062430ea2c2291be3fd89d4abe8244514f9",
+          "bytes": 4231
+        },
+        "receipt": {
+          "sha256": "65151f69f91cdbd1e886e5367880b912f5ffa64dc5ed7d8219a9ffbe93a98757",
+          "bytes": 1172
+        },
+        "request": {
+          "sha256": "7ca726cc90db35ab4ef141db6ffe4958f3f42baf0fb296eb43ee1b53b3b9e221",
+          "bytes": 66016
+        },
+        "response": {
+          "sha256": "bdfbf991c501b9e1858772e38d095b331574b14ca8542f3af96380415b0fe1d1",
+          "bytes": 10541
+        }
+      },
+      {
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "complete": true,
+        "review": {
+          "sha256": "80b304fd703d507d206cbdccfe9f16a8bb8dc42f8ed435ddd30cdecb263d7773",
+          "bytes": 2312
+        },
+        "receipt": {
+          "sha256": "48cc692e8774aa0eef710f260f5c4a6e525b1088434368f58f80bf6383e88d8f",
+          "bytes": 1170
+        },
+        "request": {
+          "sha256": "93d20a5bd3e93e22e0c5d05a1f49cff73fef71a0b9e2e4f99d02b9d7018bf295",
+          "bytes": 72870
+        },
+        "response": {
+          "sha256": "3ac3b2b90ee4bd5be84ad88a2dcbfeddeeca00d0afb4d8f987956ae66e882e6c",
+          "bytes": 7397
+        }
+      }
+    ],
+    "correctness_decision": "ACCEPT final source. Sole broad-run gate satisfied by 1201 passing tests on the unchanged reviewed source; final reviewer explicitly required no further model review.",
+    "accessibility_decision": "ACCEPT after both requested wording corrections and parent-inventory clarification."
+  },
+  "review_dispositions": {
+    "opus": {
+      "F1": {
+        "disposition": "fixed",
+        "change": "Require exact parent inventory equality with prepared parent.json. Tests retain lineage as provenance file bytes and reject injected null/false/true completion fields."
+      },
+      "F2": {
+        "disposition": "deferred_optional_native_owned",
+        "reason": "Hub enforces canonical containment, identity basename, current complete inventory and retained pins. Exact UUID/step-directory semantics remain in pinned native verification; Hub does not derive a second transport layout.",
+        "residual": "A forged transfer_id/directory matching broadcasts can inventory a broader contained subtree than native emits. No path escapes the preparation; exact native layout verification remains native-owned."
+      },
+      "F3": {
+        "disposition": "native_owned_with_explicit_limit",
+        "reason": "Hub checks reference membership and nonnegative step shape, then preserves the native values. It does not independently verify receipt-to-step correspondence or trained attribution; native verify owns both and the actual fixture was reverified."
+      },
+      "F4": {
+        "disposition": "unchanged_existing_error_boundary",
+        "reason": "Malformed shape exceptions fail closed through the established public wrappers."
+      },
+      "E1": {
+        "disposition": "satisfied",
+        "result": "1201 passed on frozen reviewed source, 0 failures/errors/skips. Both touched modules: 177 statements / 38 branches, 100%. The final source, tests and guide hashes match final review inputs; no additional model review required by final verdict."
+      },
+      "E2": {
+        "disposition": "retained_scoped_evidence",
+        "reason": "Actual native preparation and retained two-real-CPU-process journals independently reverified; probe, source and fixture pins retained. This is not completed native training or GPU qualification."
+      },
+      "N1": {
+        "disposition": "noted_no_change",
+        "reason": "Judge parent still uses its existing three-key inventory comparison; it is not republished in the summary and this slice does not change judge ownership."
+      },
+      "N2": {
+        "disposition": "noted_no_change",
+        "reason": "Python dict equality admits bool/int aliases in unvalidated parent-pin values. The completion inventory is strictly type-checked, parent.json bytes are handoff-pinned, and native decoding validates its producer contract."
+      }
+    },
+    "neon": {
+      "D1": {
+        "disposition": "fixed_and_accepted",
+        "change": "Explicit five-update authored preparation versus separate two-step CPU fixture counts and linked ledger."
+      },
+      "D2": {
+        "disposition": "fixed_and_accepted",
+        "change": "Defined three provenance states separately from execution flags; rejected completion-added lineage fields. Actual Neon final acceptance is retained."
+      }
+    }
+  }
+}

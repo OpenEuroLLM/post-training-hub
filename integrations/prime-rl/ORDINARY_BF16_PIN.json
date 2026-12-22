@@ -31,6 +31,13 @@
       "native_tree": "f7a60cfafaadf727ba7a310d2990c92063aad535",
       "sha256": "4f8d3ae589f49ecc744340b8b4d32700d317278b4eb0457c397893b5fc16f7bb",
       "bytes": 24212
+    },
+    "nccl.patch": {
+      "base_commit": "a6a89f6840f305c8b76e525353c222cfed8b7357",
+      "native_commit": "7826ca86c87c061d905d1fd9f9c7fa942d79e81c",
+      "native_tree": "14d7445b6edf355c1df315e1eea7cacb1c0573f5",
+      "sha256": "cc8229c557dc7744c22b29a25d927ff1c08dc34c6c16f8340fb5a9579c7d6637",
+      "bytes": 204858
     }
   },
   "submodules": {
@@ -63,5 +70,9 @@
   "tokenflow_scope": {
     "review": "../../docs/reviews/prime-rl-tokenflow-20261222.json",
     "qualification": "CPU multi-turn sampler/trainer observation, packing and truncation checks; no GPU, reward, numerical, historical tokenizer equality, NCCL or resume qualification."
+  },
+  "nccl_scope": {
+    "review": "../../docs/reviews/prime-rl-nccl-handoff-20261222.json",
+    "qualification": "Schema-2 source support and CPU metadata/protocol checks only. No GPU, numerical, site, resume, historical optimizer recovery or combined-route NCCL qualification. Filesystem execution pins retain their original scope."
   }
 }

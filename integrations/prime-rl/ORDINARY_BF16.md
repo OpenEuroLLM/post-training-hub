@@ -55,6 +55,38 @@ The [CPU review](../../docs/reviews/prime-rl-tokenflow-20261222.json) includes
 initial rows from all nine retained RL arms with synthetic responses. It does
 not qualify their reward execution or GPU behavior.
 
+For the **CPU-tested NCCL component candidate**, apply `nccl.patch` after
+`tokenflow.patch`:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/nccl.patch"
+test "$(git write-tree)" = 14d7445b6edf355c1df315e1eea7cacb1c0573f5
+```
+
+The native `configs/prelude/run3-services/nccl-policy-test/` example authors
+five updates, one trainer rank and two isolated policy receivers. Native
+preparation validates `plan.nccl`; native completion verifies transfer and
+sample journals. Hub retains their transfer inventories and trainer references
+separately from filesystem checkpoint contents. See the
+[metadata review](../../docs/reviews/prime-rl-nccl-handoff-20261222.json).
+The compatibility check prepares and decodes that example without executing it.
+Its separate two-step CPU lifecycle fixture retains two transfers (startup and
+trained), ten files and four joined samples, of which two are attributed to the
+trained transfer. It does not execute the five-update training recipe.
+This adds source support only: actual NCCL/GPU ordering, provider reinstallation,
+numerical parity, transfer overhead and the in-flight sample schedule still
+need qualification. Existing filesystem run evidence does not qualify NCCL.
+The schema-1 combined route and optimizer resume remain unsupported for this
+candidate. Use canonical absolute preparation/output paths; before increasing
+trainer ranks, ensure the process-group timeout covers drain and receiver
+readiness budgets. In retained provenance, `simulation: null` means unknown
+lineage, `false` means explicitly attested non-simulated lineage, and `true`
+means simulated lineage. These states remain distinct from execution flags and
+GPU qualification. Native parent inventories bind provenance file bytes;
+completion records cannot add lineage assertions absent from the prepared
+parent record. CPU protocol fixtures do not establish a completed native
+training run.
+
 Initialize the pinned native dependencies, including their version tags:
 
 ```bash

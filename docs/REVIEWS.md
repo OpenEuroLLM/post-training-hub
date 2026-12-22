@@ -341,3 +341,12 @@ GPU qualification remains open.
   four corrected diagnostic checks and the original source's separate expected
   failure retained. GPU attention/RoPE/CP isolation remains unqualified; the
   frozen single-span controls retain their earlier source.
+
+- 22 December: actual Opus 5.5 high and Gemini 4 Neon high accept the
+  [NCCL metadata handoff](reviews/prime-rl-nccl-handoff-20261222.json). Hub retains
+  native transfer inventories and sample references separately from checkpoint
+  contents, and rejects completion-added parent lineage. All 1,201 selected
+  Prime-RL tests pass; both changed modules have full statement/branch coverage.
+  Native preparation/decoding and retained CPU journals pass independent checks;
+  the five-update recipe was not executed. GPU, numerical, site and resume
+  qualification remain separate.

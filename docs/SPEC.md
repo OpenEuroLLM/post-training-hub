@@ -1392,6 +1392,19 @@ finite authored `max_steps`, filesystem `request_drain`, full DCP checkpoint and
 safetensors HF export; multi-node RL, resume, LoRA and NCCL broadcast are
 unsupported by this schema-1 route.
 
+The separately pinned schema-2 [NCCL candidate](../integrations/prime-rl/ORDINARY_BF16.md)
+adds native-authored `plan.nccl` and completion `transfer_receipts` inventories.
+Hub retains those inventories and joined-sample `trainer_transfer_receipts` /
+`trainer_transfer_steps`, including startup step zero, without putting transfer
+descriptor or stream identities in filesystem checkpoint-content fields. Native
+plan decoding and journal verification own transport semantics and trained-sample
+attribution. CPU metadata/protocol checks do not qualify GPU ordering, numerical
+parity, optimizer resume or historical Run 3 replay; the existing filesystem
+qualification retains its original scope. In retained provenance, simulation
+`null` means unknown lineage, `false` means explicitly attested non-simulated
+lineage and `true` means simulated lineage. Parent inventories retain provenance
+bytes; execution simulation and GPU qualification remain separate facts.
+
 An executable native schema-2 component preparation extends the same Hub command
 to its explicit layout: one Slurm task per node, trainer tasks followed by one
 policy/orchestrator task, and contiguous trainer ranks fixed by the native plan.

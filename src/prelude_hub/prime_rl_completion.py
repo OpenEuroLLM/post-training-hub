@@ -118,7 +118,7 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
     inventory(parent)
     _need("parent.json" in bundle["files"], "Native preparation must pin its selected parent before launch.")
     parent_pin = read(prepared / "parent.json")
-    _need(all(parent_pin.get(key) == parent[key] for key in ("directory", "files", "content_sha256")),
+    _need(parent_pin == parent,
           "Completed training selected a different parent from preparation.")
     for component in ("trainer", "orchestrator", "inference"):
         _need(Path(config[component]["model"]["name"]).resolve() == Path(parent["directory"]),
@@ -185,6 +185,8 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
     service._require_files(Path(journals["directory"]), inventory(journals))
     for name, entry in journals["files"].items():
         pins[str(Path(journals["directory"]) / name)] = {**entry, "sha256": "sha256:" + entry["sha256"]}
+    from .prime_rl_transfer_evidence import retain_transfers
+    transfer_evidence = retain_transfers(completion, prepared, inventory, pins)
     lifecycle = pinned(completion["lifecycle"])
     observation = completion["observation"]
     if not is_component:
@@ -235,4 +237,4 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
             "summary": {"qualification": "unassessed", "training_completion_sha256": pins[str(completion_path)]["sha256"],
                         "training_receipt_sha256": pins[str(Path(training_receipt_path))]["sha256"],
                         "training_observation_status": observation["status"],
-                        "parent": parent, "native_source": source["content_sha256"]}}
+                        "parent": parent, "native_source": source["content_sha256"], **transfer_evidence}}
