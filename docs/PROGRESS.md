@@ -81,6 +81,18 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Public two-node Megatron SFT on LUMI (22 December):** the
+  [independently reviewed run](../qualification/megatron/lumi-public-two-node-sft-20261222.json)
+  completes preparation, BF16 training, native checkpoint save, HF export and
+  public collection across 16 ranks on two nodes. The saved checkpoint records
+  iteration 3 and 24 consumed samples; all 117 configuration checks reproduce,
+  including normalization epsilon, and tokenizer/template preservation verifies.
+  Both node working directories and complete checkpoint/export inventories join
+  to the successful execution. Original failures and shutdown warnings remain
+  retained. This establishes the short-context operational workflow; tensor
+  finiteness, numerical parity, CP4 semantics, 64K capacity and performance
+  remain separate checks.
+
 - **First public two-node Megatron attempt (22 December):** the
   [independent failure review](../qualification/megatron/lumi-public-two-node-failure-20261222.json)
   confirms that preparation succeeded, but training failed in pipeline
@@ -91,8 +103,8 @@ this snapshot is not a live scheduler observation.
   failure evidence is retained. The [native working-directory fix](reviews/native-sft-cwd-fix-20261222.json)
   is now integrated after Opus and independent review: 306 native checks and
   143 focused Hub checks pass. It separates mutable working files by node and
-  preserves the source-inventory gate. The communication investigation remains
-  separate; two-node training is still unqualified.
+  preserves the source-inventory gate. The successful successor above retains
+  this failed attempt and its evidence unchanged.
 
 - **Two-node communication failure isolated (22 December):** the
   [model-free native probe](../qualification/megatron/lumi-p2p-memhooks-failure-20261222.json)
@@ -103,8 +115,8 @@ this snapshot is not a live scheduler observation.
   HPE-recommended `FI_MR_CACHE_MONITOR=userfaultfd`. The
   [independently audited control](../qualification/megatron/lumi-p2p-userfaultfd-control-20261222.json)
   passes all 48 exact payload checks across 16 ranks and completes teardown,
-  with the same loaded-library hashes. This supports a fresh training attempt;
-  actual monitor selection, race elimination and two-node training remain unqualified.
+  with the same loaded-library hashes. The fresh SFT result is recorded above;
+  actual monitor selection and deterministic race elimination remain unverified.
 
 - **Fresh TRL–Megatron comparison on LUMI (22 December):** the
   [independent review](../qualification/megatron/lumi-matched32-fusion-off-20261222.json)
@@ -127,8 +139,8 @@ this snapshot is not a live scheduler observation.
   the local contract; four real CPU distributed scenarios cover success,
   follower failure, cancellation and workers ignoring SIGTERM. The 466-test
   focused Hub SFT suite passes with 100% coverage of the three changed modules.
-  Physical two-node GPU execution, context-parallel semantics and 64K capacity
-  remain separate checks.
+  The subsequent two-node GPU run is recorded above; context-parallel semantics
+  and 64K capacity remain separate checks.
 
 - **Public Megatron SFT on LUMI (22 December):** the [independent actual-run review](../qualification/megatron/lumi-public-singleton-eos-smoke-20261222.json)
   accepts three BF16 updates at sequence length 512, native checkpoint

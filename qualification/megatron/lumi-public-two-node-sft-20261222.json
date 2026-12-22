@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "kind": "native_public_two_node_sft_observation",
+  "date": "2026-12-22",
+  "site": "lumi",
+  "actual_gpu_execution": true,
+  "scientific_lineage": "unknown; preserved from input",
+  "status": "independently_accepted_operational_two_node_sft_smoke",
+  "source": {
+    "frozen_worker_hub": "8409e159f4340d2426f4d4e2b8edba266e5f387e",
+    "input_manifest": {
+      "bytes": 257451,
+      "sha256": "1106040b165bb0b3204aa6f48551d41b9762afb107a38396203132fab6d040c6"
+    },
+    "maintained_hub_integration": "8409e159f4340d2426f4d4e2b8edba266e5f387e",
+    "native": "6249c348d864012cd33dde23f62f658cf7667bda"
+  },
+  "execution": {
+    "entrypoint": "hub sft run",
+    "prepare_step": "24638853.119",
+    "training_step": "24638853.120",
+    "collection_step": "24638853.121",
+    "all_steps": "COMPLETED 0:0",
+    "public_exit_code": 0,
+    "nodes": 2,
+    "devices_per_node": 8,
+    "world_size": 16,
+    "dtype": "bfloat16",
+    "sequence_length": 512,
+    "TP": 1,
+    "PP": 4,
+    "CP": 1,
+    "DP": 4,
+    "micro_batch_size": 1,
+    "global_batch_size": 8,
+    "gradient_accumulation_steps": 2,
+    "observer_and_selected_steps_stopped": true
+  },
+  "changes_from_failed_attempt": [
+    "Native trainer working directories are isolated per node; frozen source inventory remains strict.",
+    "Site environment requests FI_MR_CACHE_MONITOR=userfaultfd; scientific recipe, source row, parent checkpoint, runtime image and providers are preserved.",
+    "Fresh attempt, output paths and rendezvous port; original failure remains retained."
+  ],
+  "monitor": {
+    "requested": "userfaultfd",
+    "requested_value_observed_in": "four zero-GPU preflight workers using the retained site environment",
+    "training_process_value_directly_observed": false,
+    "selected_monitor": "unobserved"
+  },
+  "results": {
+    "checkpoint_iteration": 3,
+    "consumed_train_samples": 24,
+    "export_status": "exported",
+    "configuration_checks_reproduced": 117,
+    "tokenizer_and_template_preserved": true,
+    "normalization_epsilon_preserved": 1e-06,
+    "per_node_working_directories_verified": true,
+    "no_valid_solution_warnings": 0,
+    "logged_iteration_population": [
+      1
+    ],
+    "all_three_iteration_finite_trajectory_assessed": false
+  },
+  "payloads": {
+    "all_native_and_hf_payload_bytes": 145499487509,
+    "all_native_and_hf_payload_files": 17,
+    "complete_declared_and_observed_payload_population_equal": true,
+    "hf_index_tensor_names": null,
+    "locally_loaded_or_numerically_validated": false,
+    "native_bytes": 127312305973,
+    "native_files": 16
+  },
+  "runtime": {
+    "image_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "imports_and_ordered_overlays_joined": true,
+    "native_helper_source_checks": "Exact reviewed native verify_worker_sources precedes each retained successful launch; four zero-GPU preflight import observations retained. No independent per-training-rank import instrumentation claimed.",
+    "provider_sha256": "9472690ecca705c87db6fb9f019169800aa5376cb1ded68411829efb0057fa05"
+  },
+  "warnings": {
+    "training_warning_lines": 130,
+    "process_group_teardown_warning_lines": 16,
+    "retained": true,
+    "export_warning_lines": 15
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 36350129,
+      "sha256": "98341c07b515db8567ec2d24e2a979b66afa11ff989baac347661f82949a6681"
+    },
+    "manifest": {
+      "bytes": 2674470,
+      "sha256": "d23d5907d7876a64c9f6029e818ca0f6c76718b2c62539f7cecefeb8664aff7e"
+    },
+    "retained_files": 4737,
+    "reader_result": {
+      "sha256": "aa05e17f092f08fab011b4a7b1ec7e3153e9984abfb65cbc2923c1944e35efb7",
+      "bytes": 4293
+    },
+    "raw_evidence": "Access-controlled storage; raw rows, logs, checkpoints and private paths omitted.",
+    "independent_review": {
+      "sha256": "bb14acab26b92be3d023c761a7894c74ea765891b312cb2a6158bf1b06e529fc",
+      "bytes": 14498
+    }
+  },
+  "qualifies": {
+    "two_node_operational_sft_smoke": true,
+    "saved_configuration_and_tokenizer_preservation": true,
+    "tensor_finiteness": false,
+    "forward_or_gradient_parity": false,
+    "optimizer_or_rng_resume": false,
+    "cp4_semantics": false,
+    "64k_capacity_or_performance": false,
+    "race_elimination": false,
+    "release": false
+  },
+  "limits": [
+    "This operational three-update smoke establishes training, native serialization/export configuration and public collection.",
+    "No forward, gradient, optimizer numerical correctness, parity, performance, model-quality or release qualification is claimed.",
+    "Remote payload hashes equal the actual exporter inventories; tensor bytes were not transferred or numerically inspected locally.",
+    "CP4 semantics, 64K scaling, forward/gradient parity, optimizer/RNG resume, model quality and release qualification remain separate.",
+    "The converted parent lacks explicit source TP/PP metadata; the native loader defaults those source fields to 1/1. This does not qualify historical pretraining identity or full optimizer/RNG restoration."
+  ],
+  "related_evidence": [
+    "lumi-public-two-node-failure-20261222.json",
+    "lumi-p2p-memhooks-failure-20261222.json",
+    "lumi-p2p-userfaultfd-control-20261222.json"
+  ]
+}
