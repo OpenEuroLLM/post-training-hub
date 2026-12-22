@@ -30,7 +30,7 @@ def _parent(handoff):
     _need(manifest.get("implementation") == "megatron-prelude"
           and manifest.get("training_owner") == load_mapping(PIN)["training_owner"],
           "Communication currently requires a pinned megatron-prelude handoff.", handoff)
-    _need({p.relative_to(handoff).as_posix() for p in handoff.rglob("*") if not p.is_dir()}
+    _need({p.relative_to(handoff).as_posix() for p in handoff.rglob("*") if p.is_symlink() or not p.is_dir()}
           == {*manifest["files"], "manifest.json"}, "The immutable handoff has unlisted files.", handoff)
     verify_files(handoff, manifest["files"])
     native = Path(manifest["native_prepared"])

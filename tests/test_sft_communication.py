@@ -563,7 +563,7 @@ def test_single_node_lifecycle_preserves_flat_shared_receipt(communication):
     assert [row[0] for row in c.state["calls"]].count("launch") == 1
 
 
-@pytest.mark.parametrize("fault", [None, "retarget", "escape", "broken", "outside-native", "unlisted", "replaced", "missing", "mutable-run"])
+@pytest.mark.parametrize("fault", [None, "retarget", "escape", "broken", "loop", "outside-native", "unlisted", "replaced", "missing", "mutable-run"])
 def test_preparation_inventory_matches_native_confined_symlink_contract(communication, fault):
     c = communication
     links = {"megatron/.agents/skills": "../skills", "megatron/.claude/skills": "../skills",
@@ -592,12 +592,12 @@ def test_preparation_inventory_matches_native_confined_symlink_contract(communic
     write(c.handoff / "manifest.json", manifest)
     refresh_handoff(c.handoff)
     link = c.native / "megatron/.agents/skills"
-    if fault in ("retarget", "escape", "broken", "replaced"):
+    if fault in ("retarget", "escape", "broken", "loop", "replaced"):
         link.unlink()
         if fault == "replaced":
             link.write_text("different regular file")
         else:
-            link.symlink_to({"retarget": "../AGENTS.md", "escape": str(c.handoff), "broken": "../missing"}[fault])
+            link.symlink_to({"retarget": "../AGENTS.md", "escape": str(c.handoff), "broken": "../missing", "loop": "skills"}[fault])
     elif fault == "outside-native":
         (c.native / "alias").symlink_to("megatron/AGENTS.md")
     elif fault == "unlisted":
@@ -690,3 +690,11 @@ def test_reconstruction_isolates_git_overrides_and_status_requires_report_parent
     (c.output / "diagnostic/request.json").unlink()
     with pytest.raises(HubError, match="request is missing"):
         service.status_communication(c.output)
+
+
+def test_unlisted_handoff_directory_link_is_refused(communication):
+    c = communication
+    (c.handoff / "unlisted-directory-link").symlink_to(c.native)
+    with pytest.raises(HubError, match="unlisted"):
+        service.run_communication(c.handoff, c.output, "42")
+    assert not c.state["calls"]

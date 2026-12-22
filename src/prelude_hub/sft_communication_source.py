@@ -26,16 +26,23 @@ def verify_files(root, files):
 def verify_preparation_files(root, expected):
     """Native inventory contract: confined Megatron links, excluding mutable run."""
     actual = {}
-    for directory, directories, filenames in root.walk():
+    for directory_name, directories, filenames in os.walk(root, followlinks=False):
+        directory = Path(directory_name)
         if directory == root:
             directories[:] = [name for name in directories if name != "run"]
             filenames = [name for name in filenames if name not in {"run", "preparation.json"}]
-        for name in filenames:
+        # os.walk lists directory symlinks in directories without traversing them.
+        links = [name for name in directories if (directory / name).is_symlink()]
+        for name in [*filenames, *links]:
             path = directory / name
             relative = path.relative_to(root)
             if path.is_symlink():
+                try:
+                    target = path.resolve(strict=True)
+                except (OSError, RuntimeError) as exc:
+                    raise HubError("SFT_EXECUTION", "Native source symlink cannot be resolved.", str(path)) from exc
                 _need(relative.parts[0] == "megatron"
-                      and path.resolve(strict=True).is_relative_to(root / "megatron"),
+                      and target.is_relative_to(root / "megatron"),
                       "Only confined native-source symlinks are supported.", path)
                 actual[relative.as_posix()] = {"symlink": os.readlink(path)}
             else:
