@@ -1,2 +1,4 @@
 # Unified patches use a single space for unchanged blank context lines.
 *.patch whitespace=-blank-at-eol
+# Preserve the byte-pinned native recovery patch, including its final context line.
+integrations/prime-rl/recovery.patch whitespace=-blank-at-eol,-blank-at-eof
