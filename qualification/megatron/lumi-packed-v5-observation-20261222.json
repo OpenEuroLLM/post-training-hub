@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "kind": "native_packed_evidence_only_failure_audit",
+  "status": "extreme_gradients_localized_before_embedding_backward_isolation_undetermined",
+  "native_owner": "LumiOpen/model-factory-projects",
+  "v5_native_commit": "bec8ce2f66b076d26401cb8bde94f211672bb085",
+  "layout": {
+    "tensor_parallel": 1,
+    "pipeline_parallel": 4,
+    "context_parallel": 1,
+    "data_parallel": 1
+  },
+  "fixture": {
+    "real_document_lengths": [
+      203,
+      179
+    ],
+    "physical_boundaries": [
+      0,
+      256,
+      512
+    ],
+    "forward_tokens": 512,
+    "b_only_shifted_targets": 178,
+    "attention_policy": "physical_span_causal_v1",
+    "tolerances": {
+      "atol": 0,
+      "rtol": 0
+    }
+  },
+  "prior_failures_preserved": [
+    "24638853.162",
+    "24638853.171",
+    "24638853.179",
+    "24638853.187"
+  ],
+  "prior_ledger": "lumi-packed-v4-observation-20261222.json",
+  "failure": {
+    "step": "24638853.197",
+    "state": "FAILED",
+    "exit_code": {
+      "status": 1,
+      "signal": 0
+    },
+    "failed_case": "merged",
+    "native_iteration": 3,
+    "all_ranks_aborted_before_requested_rerun": true,
+    "archive": {
+      "bytes": 3796822,
+      "sha256": "e6b14014791e6e1d510f87776df60cb754c5ab211a625f690d4ca7e33cbaf0b9"
+    },
+    "collection_manifest": {
+      "bytes": 164186,
+      "sha256": "d7c1b94af7258e941f07aeca8b8459d9225203ad3bf8abc1798f9d938de8a1c9"
+    },
+    "authenticated_payloads": 804,
+    "observer_records": 680
+  },
+  "isolated_partial_evidence": {
+    "cases": [
+      "isolated",
+      "isolated_repeat",
+      "isolated_changed"
+    ],
+    "reports": 12,
+    "ranks": 4,
+    "recorded_values_finite": true,
+    "repeat_and_A_perturbation_differences_exact_zero": true,
+    "A_and_padding_embedding_output_gradients_exact_zero": true,
+    "merged_sensitivity_completed": false,
+    "baseline_tensor_statistics_recomputed_locally": false
+  },
+  "rank0_bucket": {
+    "all_elements_finite": true,
+    "elements": 2810263808,
+    "max_abs": 1.9095262420050903e+18,
+    "norm_fp64": 1.8496576072212476e+19,
+    "squared_diagnostic_norm": 3.421233263951431e+38,
+    "float32_max": 3.4028234663852886e+38,
+    "squared_norm_over_float32_max": 1.0054101535821658,
+    "original_native_norm": "positive_inf",
+    "conclusion": "Finite gradient bucket with native FP32 norm-reduction overflow; origin of extreme gradients unresolved."
+  },
+  "localization": {
+    "named_parameter_count": 73,
+    "verified_full_bucket_coverage": true,
+    "live_main_grad_alias_checks_passed": true,
+    "maximum_non_embedding_parameter_gradient": 9024.0,
+    "non_embedding_gradient_norm_fp64_from_summaries": 47223.70487377799,
+    "embedding_parameter_gradient": {
+      "chunk_elements": 1048576,
+      "count": 1073745920,
+      "finite": true,
+      "max_abs": {
+        "kind": "finite",
+        "value": 1.9095262420050903e+18
+      },
+      "max_finite_abs": 1.9095262420050903e+18,
+      "nan": 0,
+      "negative_inf": 0,
+      "nonzero": 634587,
+      "norm_fp64": {
+        "kind": "finite",
+        "value": 1.849657607221248e+19
+      },
+      "positive_inf": 0
+    },
+    "embedding_row4_gradient": {
+      "chunk_elements": 1048576,
+      "count": 4096,
+      "finite": true,
+      "max_abs": {
+        "kind": "finite",
+        "value": 4256.0
+      },
+      "max_finite_abs": 4256.0,
+      "nan": 0,
+      "negative_inf": 0,
+      "nonzero": 4096,
+      "norm_fp64": {
+        "kind": "finite",
+        "value": 16530.99775236388
+      },
+      "positive_inf": 0
+    },
+    "embedding_output_snapshot": {
+      "bytes": 4196135,
+      "sha256": "2c366cc4c1fe8711707777e34b1bf98f1f5e8666b0008f0cb0af4d8c5abc45db"
+    },
+    "snapshot_shape": [
+      512,
+      1,
+      4096
+    ],
+    "snapshot_dtype": "torch.bfloat16",
+    "cpu_recomputed_statistic_groups": 138,
+    "diagnostic_norm_reduction_relative_tolerance": 1e-12,
+    "scientific_gates_changed": false,
+    "regions": {
+      "real_a": {
+        "positions": 203,
+        "gradient_max_abs": 1.9095262420050903e+18,
+        "gradient_norm_fp64": 1.849657607221224e+19,
+        "token4_grouped_max_abs_fp64": 378.0,
+        "token4_grouped_norm_fp64": 2207.6110988094288
+      },
+      "padding_a": {
+        "positions": 53,
+        "gradient_max_abs": 195.0,
+        "gradient_norm_fp64": 2514.848888881197,
+        "token4_grouped_max_abs_fp64": 3763.8125,
+        "token4_grouped_norm_fp64": 15252.029915944107
+      },
+      "real_b": {
+        "positions": 179,
+        "gradient_max_abs": 79360.0,
+        "gradient_norm_fp64": 323514.47586827155,
+        "token4_grouped_max_abs_fp64": 117.5,
+        "token4_grouped_norm_fp64": 473.64579762550494
+      },
+      "padding_b": {
+        "positions": 77,
+        "gradient_max_abs": 0.0,
+        "gradient_norm_fp64": 0.0,
+        "token4_grouped_max_abs_fp64": 0.0,
+        "token4_grouped_norm_fp64": 0.0
+      }
+    },
+    "top_positions_by_output_gradient_norm": [
+      {
+        "position": 0,
+        "token_id": 100,
+        "region": "real_a",
+        "max_abs": 1.9095262420050903e+18,
+        "norm_fp64": 1.8496386466118525e+19
+      },
+      {
+        "position": 1,
+        "token_id": 101,
+        "region": "real_a",
+        "max_abs": 1.2244161486913536e+16,
+        "norm_fp64": 8.34127793770046e+16
+      },
+      {
+        "position": 2,
+        "token_id": 102,
+        "region": "real_a",
+        "max_abs": 844424930131968.0,
+        "norm_fp64": 7404565436509694.0
+      },
+      {
+        "position": 3,
+        "token_id": 103,
+        "region": "real_a",
+        "max_abs": 140187732541440.0,
+        "norm_fp64": 1223819148331959.2
+      },
+      {
+        "position": 4,
+        "token_id": 104,
+        "region": "real_a",
+        "max_abs": 29274497089536.0,
+        "norm_fp64": 263829553280937.97
+      },
+      {
+        "position": 5,
+        "token_id": 105,
+        "region": "real_a",
+        "max_abs": 6700148981760.0,
+        "norm_fp64": 64367412897667.695
+      },
+      {
+        "position": 6,
+        "token_id": 106,
+        "region": "real_a",
+        "max_abs": 1589137899520.0,
+        "norm_fp64": 16592061837278.797
+      },
+      {
+        "position": 7,
+        "token_id": 107,
+        "region": "real_a",
+        "max_abs": 414464344064.0,
+        "norm_fp64": 4354676573120.2017
+      },
+      {
+        "position": 8,
+        "token_id": 108,
+        "region": "real_a",
+        "max_abs": 103079215104.0,
+        "norm_fp64": 1101102433908.7192
+      },
+      {
+        "position": 9,
+        "token_id": 109,
+        "region": "real_a",
+        "max_abs": 23085449216.0,
+        "norm_fp64": 256354619928.31564
+      },
+      {
+        "position": 10,
+        "token_id": 110,
+        "region": "real_a",
+        "max_abs": 4362076160.0,
+        "norm_fp64": 51793593808.04198
+      },
+      {
+        "position": 11,
+        "token_id": 111,
+        "region": "real_a",
+        "max_abs": 624951296.0,
+        "norm_fp64": 8216312538.224013
+      },
+      {
+        "position": 12,
+        "token_id": 112,
+        "region": "real_a",
+        "max_abs": 57147392.0,
+        "norm_fp64": 771582138.5091705
+      }
+    ],
+    "embedding_module_config": {
+      "fp32_residual_connection": false,
+      "hidden_dropout": 0.0,
+      "mup_embedding_mult": 1.0,
+      "use_mup": false
+    },
+    "conclusion": "Extreme gradients already present at embedding output before embedding module backward; real document A early positions dominate. Transformer activation-backward cause remains unresolved; parameter-gradient localization does not exonerate it."
+  },
+  "cross_attempt_observation": {
+    "v4_v5_qk_regional_summary_records_equal": 576,
+    "merged_bucket_summaries_equal": false,
+    "scope": "Separate instrumented launches; neither controlled repeat evidence nor proof of full Q/K tensor equality."
+  },
+  "independent_audit": {
+    "isolated_partial_audit": {
+      "bytes": 58145,
+      "sha256": "9ffeac74623b4ba0d5d24c67caac88cf0bba2bbb60582f314de54f78c14e08c6"
+    },
+    "observer_audit": {
+      "bytes": 146455,
+      "sha256": "e89171e11c8331293598692ae492f41f3ede797b507a8ccdb47c9dfc3c28d39e"
+    },
+    "localization_audit": {
+      "bytes": 13349,
+      "sha256": "a4d74e5ef53d5b54e65415c0284601ca7f5a42e12b5d55219cca5b8c1a3e23dd"
+    },
+    "cross_attempt_summary": {
+      "bytes": 4372,
+      "sha256": "cea890897bc4341a8f3082768aa2acad564b8f139e3d3c9856e0197a9ae657b2"
+    },
+    "sealed_audit": {
+      "bytes": 3135,
+      "sha256": "bd5c4cb8092014442cffcd5cadd6609dc47aaa253271384a94420a8fbef99c22"
+    },
+    "findings": {
+      "bytes": 3157,
+      "sha256": "b832d4edce3e75e18877b4a517565dd7921db7957694849ca7b686aca7b5280a"
+    },
+    "complete_archive_and_manifest_authenticated": true,
+    "phase_admissions_and_process_terminal_joins_checked": true,
+    "gpu_executed_by_auditor": false,
+    "cpu_snapshot_recomputed": true
+  },
+  "correctness_review": {
+    "actual_model": "claude-opus-5-5",
+    "effort": "high",
+    "receipt": {
+      "bytes": 1119,
+      "sha256": "52b709f86204ae0ca46aa47637a50025bb6b8a2bbd5ea5ec4cc6232453a74501"
+    },
+    "dispositions": {
+      "bytes": 1801,
+      "sha256": "5af57af9afb235b9f83bcbba001d0cb4a817f6cd73dafbfe2be52586629e736d"
+    },
+    "scope": "Bounded diagnosis and CPU-only next row inspection; supplied source/results reviewed, no reviewer execution."
+  },
+  "next_static_check": {
+    "status": "reviewed_not_executed",
+    "purpose": "Inspect exact source-HF embedding rows and tokenizer labels from unchanged fixture. Native DCP/live row equivalence stays separate.",
+    "source_or_fixture_changes": false
+  },
+  "limits": [
+    "Position0..12 and tokenIDs100..112 coincide; current results cannot distinguish token-row from early causal-position effects.",
+    "Raw source-HF rows, native DCP rows and internal activation backward have not yet been observed by this audit.",
+    "No complete merged sensitivity/repeat/perturbation, final weight-after witness or native collector result.",
+    "Original native validation and exact-zero scientific gates remain unchanged. Diagnostic reductions never change model precision.",
+    "Evidence-only instrumentation requires later uninstrumented qualification.",
+    "Production packing, other CP/PP layouts, padded-THD API and selected-mode TRL isolation remain separately unqualified."
+  ],
+  "evidence_only": true,
+  "uninstrumented_qualification_required": true,
+  "isolation_status": "undetermined",
+  "numerical_status": "failed",
+  "native_validation_preserved": true,
+  "runtime_qualified": false,
+  "production_sft_integrated": false,
+  "release_eligible": false,
+  "documentation_writer": {
+    "actual_model": "gemini-4-neon",
+    "effort": "high",
+    "receipt": {
+      "bytes": 1065,
+      "sha256": "073d22b588a8cd25a2d20d3ce3a5d043d28f279f9cc5bab478bf9c6da2f4a158"
+    },
+    "response": {
+      "bytes": 5031,
+      "sha256": "3702c043695d22ea3f41cbe6e2ab951efb3350e8d2eb76541bf414b1dfd09d79"
+    },
+    "writer_executed_checks": false
+  }
+}
