@@ -8,6 +8,14 @@ under synthetic scheduler ports. Scheduler ambiguity and retained Hub acceptance
 remain separate; current liveness stays unknown. Full integrated qualification
 is a separate check, and this query adds no launch or native resume capability.
 
+The [v3 repeat authoring review](reviews/prelude-v3-repeat-20261222.json)
+records local checkpoint inventory pins, epoch completion and independent stage
+authoring. Actual Opus 5.5 high accepted the corrected source, and Gemini 4 Neon
+high supplied the concise human guide. The 734 related CPU tests cover all five
+affected modules at 100% statement and branch coverage. Primary thinking
+conditioning remains blocked on its producer-owned freeze/export correction;
+GPU execution, data admission and release are separate.
+
 The [optional SFT communication review](reviews/sft-communication-20261222.json)
 records native source reconstruction, immutable prepared inputs, single/multinode
 receipt contracts and collection-only recovery. Candidate `5907536` passed all

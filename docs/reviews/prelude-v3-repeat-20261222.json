@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_implementation_review",
+  "date": "2026-12-22",
+  "commits": [
+    "08bbae05c0512d112815443607be924021bb7da7",
+    "3ef0017b27800afd66fdf75bc0378ebf6d3e57d0"
+  ],
+  "scope": "Local checkpoint content pins, epoch completion and four independent v3 experiment stages. No GPU/runtime/release qualification.",
+  "review_results": [
+    {
+      "candidate": "08bbae05c0512d112815443607be924021bb7da7",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": false,
+      "stop_reason": "max_tokens",
+      "request_sha256": "a26d6c748f08da1aa7f7262dde195bda1833c689a5be46d82e9c7a8b8f6e8db7",
+      "response_sha256": "49a4289356387e800eecfaf5a81739f689d61552c63c4deface596b95342b785",
+      "review_sha256": "fb3d272bfb513a5b044a8231083901537adaf4452f25d95c6aa9cae20d74da6f"
+    },
+    {
+      "candidate": "08bbae05c0512d112815443607be924021bb7da7",
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "actual_model": "gemini-4-neon",
+      "complete": true,
+      "stop_reason": "stop",
+      "request_sha256": "8878a559f3c19d203a3a6f776b8d94107aca8e35725a280968bc0ea97ae62d73",
+      "response_sha256": "26a493924cda14d63b618c772c6225ea297f443de5ad72efadc5574aac1d528f",
+      "review_sha256": "646d5e82e4c245faec002fd7193bd3ac6b37b6bf897309659d2088f84c38ec00"
+    },
+    {
+      "candidate": "3ef0017b27800afd66fdf75bc0378ebf6d3e57d0",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "request_sha256": "427745eba17aec70876e05dbe58e470ed516fb1f7b9075641aa1bc022322cb29",
+      "response_sha256": "5b4ed4a7c115adcf6f3b54f86837b7db1d0c595a09d6d8d49e0f290a80cb8c69",
+      "review_sha256": "c5afe11c9a9ffd8b877f596ea485dc89aa23768b96272fd8f6830c371a472f96"
+    },
+    {
+      "candidate": "3ef0017b27800afd66fdf75bc0378ebf6d3e57d0",
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "actual_model": "gemini-4-neon",
+      "complete": true,
+      "stop_reason": "stop",
+      "request_sha256": "3f440eb60abfe2cb2bf9a901b95b07ce692f6109cd0a6b17c4941386e2005d42",
+      "response_sha256": "784130556077d3ce4999c076534d1d8c1a0bc32d968006ac853331e2c4719b9f",
+      "review_sha256": "5c64c97eca86297161b32a1f67d733fd4d4577e69e127fbd9a4b7dc305b9b5d8"
+    }
+  ],
+  "dispositions": [
+    {
+      "finding": "Internal directory symlinks could omit actual shards from a complete local checkpoint inventory.",
+      "resolution": "Reject all internal symlinks for model schema2; preserve schema1 and resolved root aliases. Regression covers rejection before publication."
+    },
+    {
+      "finding": "Initial Opus answer was truncated.",
+      "resolution": "Retained as incomplete, never approval; actual Opus5.5 high follow-up accepted corrected source."
+    },
+    {
+      "finding": "Possible native max_steps:-1 convention could prevent epoch completion.",
+      "resolution": "Actual pinned native prepare_run.py completed on synthetic local assets; frozen config retains max_steps:null and num_train_epochs:1. Positive fixed-step path unchanged."
+    },
+    {
+      "finding": "Guide mixed primary/control readiness and buried primary conditioning blocker.",
+      "resolution": "Applied actual Neon high106-line replacement verbatim, prioritizing retained original source manifests and separate primary/control run commands."
+    },
+    {
+      "finding": "Final checkpoint behavior was tested only in the local Transformers version.",
+      "resolution": "Guide explicitly scopes final-save/epoch checks to CPU evidence; native runtime, FSDP and resume qualification remain separate."
+    }
+  ],
+  "validation": {
+    "tests": 734,
+    "failed": 0,
+    "affected_modules": [
+      "campaign",
+      "native_handoff",
+      "native_training",
+      "sft_megatron",
+      "sft_run"
+    ],
+    "statements": 1070,
+    "branches": 232,
+    "statement_coverage_percent": 100,
+    "branch_coverage_percent": 100,
+    "full_hub_qualification": false,
+    "static_descriptor_checks": 8,
+    "native_control_config_checks": 4,
+    "primary_native_config_checks": "Four expected thinking_conditioning/template failures; required owner correction remains separate.",
+    "native_preparation": {
+      "owner": "OpenEuroLLM/post-training@dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+      "integration_patch_changed": false,
+      "exit_code": 0,
+      "simulation": true,
+      "model_loaded": false,
+      "training_executed": false,
+      "frozen_max_steps": null,
+      "frozen_num_train_epochs": 1
+    }
+  }
+}
