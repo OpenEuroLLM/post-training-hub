@@ -98,6 +98,18 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Context parallelism and document boundaries (22 December):** the
+  [historical comparison](../qualification/megatron/CONTEXT_PARALLEL_COMPARISON_20261222.md)
+  joins the retained 256K continuation's checkpoint/TensorBoard settings to
+  the current short SFT control. Historical TP2/PP2/CP16, full recomputation
+  and disabled fusion settings differ from our TP1/PP4 diagnostic. The fresh
+  CP4 preparation failed before training on the missing
+  `CUDA_DEVICE_MAX_CONNECTIONS=1` site setting; its failure is preserved.
+  CPU source tests reproduce missing padded boundaries at middle pipeline
+  stages in both retained and Poro 3 SFT sources. GPU attention isolation and
+  64K performance remain unqualified. Gemini 4 Neon supplied the applied
+  [human-readable comparison](reviews/context-parallel-comparison-20261222.json).
+
 - **Native RL managed services (22 December):** the [reviewed Hub consumer](reviews/prime-rl-services-20261222.json)
   accepts native optional-judge and multiple-policy metadata, preserving
   singleton compatibility. Root integration passes 220 focused Hub tests;

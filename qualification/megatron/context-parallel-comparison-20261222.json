@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "kind": "context_parallel_configuration_comparison",
+  "date": "2026-12-22",
+  "historical_run": "prelude-anneal300b-256k-rope20m-cont",
+  "historical_source": "Saved iteration-500 common.pt and step-zero TensorBoard argument records; no historical executed Git/image pin established.",
+  "historical_arguments": {
+    "tensor_model_parallel_size": "2",
+    "pipeline_model_parallel_size": "2",
+    "context_parallel_size": "16",
+    "data_parallel_size": "8",
+    "world_size": "512",
+    "sequence_parallel": "True",
+    "seq_length": "262144",
+    "micro_batch_size": "1",
+    "global_batch_size": "32",
+    "recompute_granularity": "full",
+    "recompute_method": "uniform",
+    "recompute_num_layers": "18",
+    "cp_comm_type": "['p2p']",
+    "apply_rope_fusion": "False",
+    "masked_softmax_fusion": "False",
+    "bias_dropout_fusion": "False",
+    "gradient_accumulation_fusion": "False",
+    "reset_position_ids": "False",
+    "reset_attention_mask": "False",
+    "use_distributed_optimizer": "True"
+  },
+  "current_cp1_source": "Fresh v2 CP1 native argument validation, three-update512-token diagnostic.",
+  "current_cp1_arguments": {
+    "tensor_model_parallel_size": 1,
+    "pipeline_model_parallel_size": 4,
+    "context_parallel_size": 1,
+    "data_parallel_size": 4,
+    "world_size": 16,
+    "sequence_parallel": false,
+    "seq_length": 512,
+    "micro_batch_size": 1,
+    "global_batch_size": 8,
+    "recompute_granularity": null,
+    "recompute_method": null,
+    "recompute_num_layers": null,
+    "cp_comm_type": [
+      "p2p"
+    ],
+    "apply_rope_fusion": true,
+    "masked_softmax_fusion": true,
+    "bias_dropout_fusion": true,
+    "gradient_accumulation_fusion": false,
+    "reset_position_ids": true,
+    "reset_attention_mask": true,
+    "use_distributed_optimizer": true
+  },
+  "current_cp4_authored_differences": {
+    "context_parallel_size": 4,
+    "data_parallel_size": 1,
+    "gradient_accumulation_steps": 8
+  },
+  "current_cp4_state": "Preparation failed before training: CUDA_DEVICE_MAX_CONNECTIONS was not1. No CP4 runtime pass.",
+  "later_10t_report": {
+    "identity": "2026-11-11 context-extension report, separate later campaign",
+    "lumi_stage1": {
+      "sequence_length": 32768,
+      "world_size": 512,
+      "tensor_parallel": 2,
+      "pipeline_parallel": 2,
+      "context_parallel": 8,
+      "data_parallel": 16
+    },
+    "source_kind": "Report, not independently authenticated runtime evidence."
+  },
+  "evidence": {
+    "historical_checkpoint": {
+      "sha256": "8c4ebcf82e1e8194933653df80e55b733a4f07e53f73afe76e511ff0398550b5",
+      "bytes": 41639
+    },
+    "historical_tensorboard": {
+      "sha256": "aed146ddbf934cc33e81705635dbbcdb0f04e10a51250fef9895b6a778648047",
+      "bytes": 428761
+    },
+    "historical_selected_args": {
+      "sha256": "70f5fe9a03d2ad8ff728c58b57275c08c3ca011a4c2e73b8b55ec9a73ec8cf10",
+      "bytes": 11353
+    },
+    "current_cp1_native_validation": {
+      "sha256": "8f79c83941facd8b261717c8c3d762ad56dd034c72ccce1cdfdacd8b7c55414b",
+      "bytes": 24478
+    },
+    "current_cp4_recipe": {
+      "sha256": "51561e2dbced7e6eab6bba09140b56ff2e589a0a038325519868f5efa41cafbd",
+      "bytes": 1956
+    },
+    "site_inspection": {
+      "sha256": "8a609aad563c283601c41264b691a95dabb2d49d279610f1a95b45009f5cf920",
+      "bytes": 2674
+    }
+  },
+  "historical_script_access": "Main training scripts are not readable by this account. Readable current launch.sh and clean current checkout do not establish historical execution identity.",
+  "current_runtime_qualified_for_multidocument_packing": false,
+  "performance_comparable": false
+}

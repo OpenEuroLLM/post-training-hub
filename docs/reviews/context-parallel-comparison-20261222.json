@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "kind": "context_parallel_comparison_documentation_review",
+  "actual_model": "gemini-4-neon",
+  "effort": "high",
+  "reviewer_executed_checks": false,
+  "complete": true,
+  "scope": "Human documentation review of actual configuration comparison and CPU source finding; no GPU test or leakage claim.",
+  "evidence": {
+    "receipt.json": {
+      "sha256": "47344bbefe37f9a831936af9195d58656201778fb613247c9d4e42b2c912121d",
+      "bytes": 308
+    },
+    "review.md": {
+      "sha256": "8623f0cdebd802f91ab22fcf6bcb949264e8f2772c449293b212cfdabf8c10a0",
+      "bytes": 5590
+    },
+    "SOURCE_PINS.json": {
+      "sha256": "386fc4d1588c4c670feef2ef5f270efc896f381be431fc0065e83dc39e178b24",
+      "bytes": 355
+    }
+  },
+  "applied_document": {
+    "sha256": "a853bb0e9aae71ba8169e8266650ae3841f0eff0a23534b0bf90746ab9af9c13",
+    "bytes": 4435
+  },
+  "disposition": "Applied Neon rewrite. Removed unobserved gradient-accumulation detail from preparation result, stated THD reset flags do not establish isolation, and used a neutral section title. Source code review and GPU execution stay separate."
+}

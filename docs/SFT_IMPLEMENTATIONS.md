@@ -128,6 +128,14 @@ one container worker per selected training node; native workers own Torchrun and
 Megatron arguments. Preparation and collection stay on one node with one device.
 Site Python overlays remain explicit in the environment file.
 
+For Megatron tensor or context parallelism greater than one, the pinned native
+validator also requires `export CUDA_DEVICE_MAX_CONNECTIONS=1` in that site
+environment file, including on LUMI's ROCm runtime. Set it before preparation
+and retain it for training; a shell-only change after preparation is not part
+of the frozen environment. The [historical CP comparison](../qualification/megatron/CONTEXT_PARALLEL_COMPARISON_20261222.md)
+records the failed preparation that exposed this requirement and the other
+differences from Prelude context extension.
+
 For multiple nodes, native workers retain each observed Slurm rank and hostname,
 agree on rank zero's actual step hostname and the bound `master_port`, and retain
 separate immutable launch/process records. Rendezvous waiting is bounded by the
