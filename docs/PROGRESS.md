@@ -114,6 +114,9 @@ this snapshot is not a live scheduler observation.
   and disabled fusion settings differ from our TP1/PP4 diagnostic. The fresh
   CP4 preparation failed before training on the missing
   `CUDA_DEVICE_MAX_CONNECTIONS=1` site setting; its failure is preserved.
+  A [fresh CP1 control with the explicit CUDA setting](../qualification/megatron/lumi-cp1-v3-objective-dispatch-20261222.json)
+  completed three updates on 16 ranks and passed its scoped objective/dispatch
+  checks; its own finite checkpoint readback remains separate.
   CPU source tests reproduce missing padded boundaries at middle pipeline
   stages in both retained and Poro 3 SFT sources. The [native correction](reviews/native-packed-pp-boundaries-20261222.json)
   is now packaged for new preparations while preserving the prior mutable-CWD

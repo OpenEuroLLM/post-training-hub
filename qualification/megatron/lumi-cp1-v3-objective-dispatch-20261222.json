@@ -1,0 +1,58 @@
+{
+  "actual_model_review": {
+    "dispositions": {
+      "bytes": 1965,
+      "sha256": "f9ca8a23cc24009fb251b0ba85327e5ab87a57494dea91c9a5dd4e218882558a"
+    },
+    "effort": "high",
+    "model": "claude-opus-5-5",
+    "receipt": {
+      "bytes": 1124,
+      "sha256": "153918b5e8a5930b41c2a2d947cce33f292a51dc7185581f8a09f4ae8ac1ffa4"
+    },
+    "review": {
+      "bytes": 10320,
+      "sha256": "599c423af043f3aeab4af355f65895ccaf4df7d7ef9684ee60341aac9be800a3"
+    },
+    "reviewer_executed_checks": false
+  },
+  "audit_output": {
+    "bytes": 378550,
+    "sha256": "d25d9aeb6d5bc7db8806f4066a29546160ed49e607b603d4289bfe1656024438"
+  },
+  "cp4_admitted": false,
+  "date": "2026-12-22",
+  "evidence_manifest_sha256": "5c0a356dda3854f98706dbe76675668bc856a3f0907c33f57fe0a52e59d3ee33",
+  "execution_environment": {
+    "CUDA_DEVICE_MAX_CONNECTIONS": "1"
+  },
+  "execution_simulation": false,
+  "finite_export_accepted": false,
+  "input_lineage_simulation": null,
+  "kind": "megatron_cp1_v3_objective_dispatch_qualification",
+  "metrics": {
+    "destroy_process_group_warnings": 16,
+    "native_work_witnesses": 264,
+    "rank_update_checks": 48,
+    "ranks": 16,
+    "scaling_relative_tolerance": 1e-06,
+    "supervised_tokens_per_update": 2280,
+    "unresolved_mapping_observations": 456,
+    "updates": 3
+  },
+  "objective_and_dispatch_accepted": true,
+  "packet_manifest_sha256": "551df15f20223078381ccaacd3dddc62f98e02a88efd383f9a55e029fec973a9",
+  "release_eligible": false,
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "scope": [
+    "Fresh CP1 TP1/PP4/DP4 on two nodes completed three updates; actual shifted labels, supervised-token counts, exact FP32 division and original gradient-normalization checks passed.",
+    "Native TE/Flash forward/backward and Work-bearing c10d calls are observed per rank/update; no per-layer uniformity, complete collective inventory, direct C ProcessGroup visibility or thread/scope join is claimed.",
+    "Loss numerator reconstruction remains descriptive, not a separately gated numerical consistency test; all samples repeat one physical row.",
+    "Actual logs are authenticated and retain16shutdown warnings. Mapped-library identity and selected monitor remain unqualified.",
+    "Original one-span native source is unchanged; this does not test the new padded-boundary correction, multidocument isolation or CP4.",
+    "Checkpoint finite readback,64K capacity, framework parity, optimizer/RNG recovery and performance are separate. Earlier failed attempts remain retained."
+  ],
+  "status": "accepted_actual_v3_cp1_objective_and_dispatch_only",
+  "step": "24638853.150"
+}
