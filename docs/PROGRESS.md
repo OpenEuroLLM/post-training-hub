@@ -645,14 +645,16 @@ owner, distinguishes integration bugs from capability and numerical gaps, and
 links the 44-patch/one-workaround retirement inventory. No upstream submissions
 are implied.
 
-- **Hub CPU baseline (`6c777f3`, CPU-only):** Passes **5,390 tests** with zero
-  failures/errors/skips at 100% statement and branch coverage: 15,489 statements
-  and 5,156 branches across 87 modules. Six isolated shards cover every collected
-  test exactly once; root independently regenerated coverage and verified the
-  raw database union ([qualification](qualifications/6c777f3.json)). All tracked
-  files stayed unchanged. The prior [5,228-test baseline](qualifications/1bfb168.json)
-  and the new run's initial setup failure remain retained. Covered source/tests/
-  config/lock bytes match the current branch through `d154fcb`.
+- **Hub CPU baseline (`11acc14`, CPU-only):** Passes **5,594 tests** with zero
+  failures/errors/skips at 100% statement and branch coverage: 15,721 statements
+  and 5,258 branches across all 87 modules. Independent review reproduces every
+  collected test exactly once across six shards and verifies the raw coverage
+  database union ([qualification](qualifications/11acc14.json)). All 1,419
+  tracked files stayed unchanged. The qualification discloses Coverage.py's
+  default exclusions for five longstanding Protocol declarations and adjacent
+  blank lines; no custom exclusions or omitted modules were introduced.
+  The prior [5,390-test baseline](qualifications/6c777f3.json) and this run's
+  initial source-guard failure remain retained.
   CPU coverage does not qualify GPU execution. Public-CLI CPU checks run real tiny
   BF16 Qwen3 inference with simulated training, audit, and sampler stages
   (`simulation: true`, `runtime_model_verified: false`;
