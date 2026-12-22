@@ -128,7 +128,14 @@ this snapshot is not a live scheduler observation.
   and all 1,197 finiteness observations passing. The fresh
   [CP4 control](../qualification/megatron/lumi-cp4-v3-objective-dispatch-20261222.json)
   now completes three updates on 16 ranks and passes the original scoped
-  objective/dispatch checks. Its export/readback remains separate.
+  objective/dispatch checks.
+  Its [independently audited finite readback](../qualification/megatron/lumi-cp4-v3-serialized-finite-readback-20261222.json)
+  (3,183 checks across 123 metadata files) matches all 399 tensors across two
+  exports (333 changed from parent, 66 unchanged), with all 1,197 finiteness
+  observations and 117 saved-configuration checks per export passing. This
+  covers serialized finite readback of the original single-span CP4 v3 variant
+  only; forward/gradient parity, corrected packed-document isolation, recovery,
+  64K capacity, performance, and release qualification remain open.
   CPU source tests reproduce missing padded boundaries at middle pipeline
   stages in both retained and Poro 3 SFT sources. The [native correction](reviews/native-packed-pp-boundaries-20261222.json)
   is now packaged for new preparations while preserving the prior mutable-CWD

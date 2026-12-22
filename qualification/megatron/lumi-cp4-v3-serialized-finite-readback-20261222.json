@@ -1,0 +1,178 @@
+{
+  "CUDA_DEVICE_MAX_CONNECTIONS": "1",
+  "actual_objective_review": {
+    "dispositions": {
+      "bytes": 1548,
+      "sha256": "70404661a5eff6d20ea3ebb76d37ca98ca8ee3390238729935a7df112df8da64"
+    },
+    "effort": "high",
+    "model": "claude-opus-5-5",
+    "receipt": {
+      "bytes": 1121,
+      "sha256": "fbeb964bc7f0c8ce14929f27f8778b70e7e465653190a77eb7890c8356ed3cf5"
+    },
+    "review": {
+      "bytes": 4475,
+      "sha256": "5637e200a723511ca677d55a2ee12443336ccee247c2cca2dec9b09ed4be4196"
+    },
+    "reviewer_executed_checks": false
+  },
+  "archive": {
+    "bytes": 12534424,
+    "sha256": "e9f12022b8b2d2e99c2516c270e15923b388f61cdb5ac472392838d6a1eccd68"
+  },
+  "checks": 3183,
+  "earlier_failure_preserved": "audit-01 stopped before collection opening because root seal had not yet been written; audit-02 passed unchanged auditor",
+  "environment_selected_values": 40,
+  "evidence_manifest": {
+    "bytes": 22891,
+    "sha256": "2591e7236bbafb411308721cfe3f0e588d2c7ab9f5f0f5989808e2fcacf955fe"
+  },
+  "execution_simulation": false,
+  "finite_export_accepted": true,
+  "first_weight_file": {
+    "bytes": 18187181536,
+    "sha256": "17b59739a2f68716317c6188e74c39481edb41f5779be980f28199d4ce7187a1"
+  },
+  "full_cp_gate_accepted": false,
+  "independent_auditor": {
+    "bytes": 32796,
+    "sha256": "5274fd4b63b69e26127109961b7ad36da9ab61451c14cbfeb69b688b4966c134"
+  },
+  "independent_checks": {
+    "bytes": 299432,
+    "sha256": "cdcc2292528078e75b841f5a836d2e086680ea902510fb4b8ae360e4b4dd23a6"
+  },
+  "independent_review": {
+    "bytes": 7455,
+    "sha256": "e415ef16d57383922a05288306b075f3c0c15d7abe0a4613d16d2ac646367a70"
+  },
+  "input_simulation_lineage": null,
+  "inventory_entries": 4615,
+  "kind": "independent_actual_v3_cp4_finite_readback_review",
+  "limits": [
+    "This accepts finite serialized readback of the actual v3 CP4 checkpoint only, joined to its original full objective/dispatch audit. Earlier v1/v2 failures remain distinct. Only the original v3 CP4 source is covered; no corrected padded-PP or multi-document result is inferred.",
+    "Onsite native verifier supplied tensor finiteness/hash observations. Local audit reconstructed populations/arithmetic/source/lifecycle joins without loading model weights.",
+    "Model/checkpoint payloads remain onsite. Original collection checkpoint hashes were null; first/repeat native exporter inventories supply later observed hashes.",
+    "Full repeated configs/sidecars and serialized tensor bits agree; whole-file serialization equality observed but not a general criterion.",
+    "No model forward/gradient/trajectory, optimizer/RNG resume, selected monitor, mapped-library, packed-mask isolation,64K,performance or release qualification. Original one-span source only; the new padded-PP correction is a separate variant."
+  ],
+  "members": 123,
+  "metrics": {
+    "changed_from_parent": 333,
+    "config_derived_tensor_keys_and_shapes": 399,
+    "finite_checks": 1197,
+    "first_exports": 1,
+    "iteration": 3,
+    "physical_vocabulary": 262145,
+    "repeat_exports": 1,
+    "repeated_exact": 399,
+    "saved_config_checks_per_export": 117,
+    "tensor_keys": 399,
+    "unchanged_from_parent": 66
+  },
+  "native_preparation": {
+    "bytes": 463833,
+    "sha256": "fad924ed1c8ed31b1cbf366413fb1d473e47b2a3481f8a39d9a099f6fd1b7879"
+  },
+  "native_preparation_id": "a29bc735a9e7eaed727e4a9881a0af9e44b33271b4e7e9bfc24e92958b43747b",
+  "native_runtime": {
+    "cuda": null,
+    "device": "AMD Instinct MI250X",
+    "hip": "6.4.43484-123eb5128",
+    "torch": "2.9.1+rocm6.4"
+  },
+  "objective_dispositions": [
+    {
+      "finding": 1,
+      "resolution": "Independent machine verification rehashes154 original files and158 projected files: three exact prerequisite copies plus the explicit projection record. Original manifest entries are unchanged; original archive has20 separately inventoried onsite payloads outside the154 collected members. The fourth added key is the disclosed projection record, not a replaced evidence member."
+    },
+    {
+      "finding": 2,
+      "resolution": "Full39,347,662-byte audit is pinned here and in root export admission; independently rerun original reader produced byte-identical audit. Condensed reviewer context is not used as the authoritative audit."
+    }
+  ],
+  "objective_limits": [
+    "No thread/scope join despite old sealed reader wording.",
+    "Dispatch is existential per-rank/update, not complete layer or collective coverage.",
+    "No mapped-library completeness or C ProcessGroup visibility.",
+    "One physical input repeated; numerator reconstruction descriptive.",
+    "Finite readback and packed correction qualification remain separate."
+  ],
+  "original_training_collection": {
+    "bytes": 26767,
+    "sha256": "ef22af2f7cb2122c653a84d17d590e92b8b2404782c530aa744ebadd9ff707d3"
+  },
+  "projection_review": {
+    "bytes": 1184,
+    "sha256": "dbc22f77c4377c448d76f12e497dca64971be1779e0aa2ee4096d6a5150fbd21"
+  },
+  "repeat_weight_file": {
+    "bytes": 18187181536,
+    "sha256": "17b59739a2f68716317c6188e74c39481edb41f5779be980f28199d4ce7187a1"
+  },
+  "requested_monitor": "userfaultfd",
+  "root_authentication": {
+    "bytes": 464,
+    "sha256": "3c9845f00f72f130f2890b6daa266b764acc317c9c202dcd5888dac289ec3211"
+  },
+  "schema_version": 1,
+  "selected_monitor": null,
+  "site_actions": false,
+  "source_ledger": "qualification/megatron/lumi-cp4-v3-objective-dispatch-20261222.json",
+  "source_verification": {
+    "available_bound_files_hashed": 17,
+    "bound_files_onsite_only_count": 4,
+    "uncollected_source": "native/megatron/pretrain_gpt.py is joined to original native preparation and unchanged onsite input inventory; its bytes were not read locally"
+  },
+  "status": "accepted_actual_v3_cp4_serialized_finite_readback_only",
+  "tensor_values_loaded_locally": false,
+  "terminals": [
+    {
+      "ended_at": "2026-12-22T09:14:11+00:00",
+      "exit_code": {
+        "signal": 0,
+        "status": 0
+      },
+      "job_id": "24638853",
+      "node_names": [
+        "nid006640"
+      ],
+      "observation_sha256": "sha256:9258e44ac6c0d73e9ca79f992fdfa5e331e55d392366995d7bc2be5ae0deba70",
+      "proctrack": "proctrack/cgroup",
+      "restart_count": 0,
+      "schema_version": 1,
+      "state": "COMPLETED",
+      "step_id": "164"
+    },
+    {
+      "ended_at": "2026-12-22T09:32:11+00:00",
+      "exit_code": {
+        "signal": 0,
+        "status": 0
+      },
+      "job_id": "24638853",
+      "node_names": [
+        "nid006640"
+      ],
+      "observation_sha256": "sha256:a85f3f7ec21250688fc576a94fd3970d9eef89cea14014889104e8248670ad8d",
+      "proctrack": "proctrack/cgroup",
+      "restart_count": 0,
+      "schema_version": 1,
+      "state": "COMPLETED",
+      "step_id": "166"
+    }
+  ],
+  "tests_rerun": false,
+  "training_manifest": {
+    "bytes": 27406,
+    "sha256": "2bce30473a076ba374e61edd71501c3f636160b835f0630807161b3ed8d671ac"
+  },
+  "training_step": "24638853.157",
+  "v3_cp4_objective_and_dispatch_accepted": true,
+  "v3_cp4_objective_reader_result": {
+    "bytes": 39347662,
+    "sha256": "5fc6a602da8300f0007680d48a60cea05116c1baa04e3250aeabe6c747039554"
+  },
+  "whole_file_equality_observed": true
+}

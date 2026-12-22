@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "cp4_v3_serialized_finite_readback_editorial_review",
+  "status": "accepted_with_actual_reviewer_wording_applied",
+  "date": "2026-12-22",
+  "source_audit": "qualification/megatron/lumi-cp4-v3-serialized-finite-readback-20261222.json",
+  "source_audit_pin": {
+    "sha256": "3ac30e1b8758708ce0718fc6fe3dd074d36fef1a8b0c8149a644b544be38846a",
+    "bytes": 7202
+  },
+  "model": "gemini-4-neon",
+  "effort": "high",
+  "verdict": "ACCEPT",
+  "reviewer_executed_checks": false,
+  "receipt": {
+    "sha256": "e846a3fb0fdda21a9909fb2da1451a4acc152590d3d4bc3e48b871a1e4ee3fc8",
+    "bytes": 1167
+  },
+  "review": {
+    "sha256": "9a0c30a88f2e60d7c37335066805ccd2062017ae357409a3b7a7a3f2cfa4e293",
+    "bytes": 3197
+  },
+  "disposition": "Applied both complete replacement Markdown passages supplied by the actual reviewer. Independently audited ledger bytes are unchanged. Separate packed-probe status is unchanged.",
+  "applied_documents": {
+    "docs/PROGRESS.md": {
+      "sha256": "359943ae353aedb6c45fe9ff8054952c8fb4c672392e63f709c6748f44bc2492",
+      "bytes": 71979
+    },
+    "qualification/megatron/CONTEXT_PARALLEL_COMPARISON_20261222.md": {
+      "sha256": "8767d21757b8fcd98688fbc3c1f0a3101f19110c4362c99fb0f72ad0b7ef77ce",
+      "bytes": 6163
+    }
+  },
+  "scope": "Documentation of original single-span CP4 v3 finite serialized readback only; no test/model rerun or additional GPU, numerical, recovery, 64K, performance or release qualification."
+}
