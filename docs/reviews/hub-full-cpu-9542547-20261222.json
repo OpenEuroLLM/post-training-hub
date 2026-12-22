@@ -1,0 +1,53 @@
+{
+  "cluster_actions": false,
+  "collection_seal": {
+    "bytes": 1295,
+    "sha256": "4d372fa4920dac0f8e976304ad539065d50a0d6200e1ecf054ab2b7507e81c82"
+  },
+  "coverage": {
+    "branch_percent": 100,
+    "branches": 5590,
+    "measured_modules": 95,
+    "statement_percent": 100,
+    "statements": 16735
+  },
+  "independent_audit": {
+    "bytes": 2503,
+    "sha256": "9518c285f5854789ab857bce161fdac009b955a480f03ebabedca6a2c9ad7fe3"
+  },
+  "junit": {
+    "bytes": 850610,
+    "sha256": "eed3f9644eba8f755244c11a4a643501e3a7458ed5282f511d73a96a88daadd0"
+  },
+  "kind": "hub_full_cpu_qualification",
+  "prior_setup_failure_preserved": true,
+  "raw_coverage": {
+    "bytes": 1269760,
+    "sha256": "b2f36c3f2a03f909ebb3c99def57195f1fa63b30d76d36a0fca9762a758866b0"
+  },
+  "schema_version": 1,
+  "scope": "Complete default CPU suite at 9542547. The working branch at cf70024 differs only in documentation and evidence; native/GPU runtime, numerical results and release remain separate.",
+  "source": {
+    "imports_from_frozen_checkout": true,
+    "matches_git_export": true,
+    "tracked_files": 1514,
+    "unchanged_before_after": true
+  },
+  "source_after": {
+    "bytes": 195645,
+    "sha256": "3746660b8c58ea108edcee7f25f9c6f91dc9834423e36c1eee096706f410f456"
+  },
+  "source_before": {
+    "bytes": 195645,
+    "sha256": "3746660b8c58ea108edcee7f25f9c6f91dc9834423e36c1eee096706f410f456"
+  },
+  "status": "passed",
+  "tested_commit": "9542547810f957fcdeb3db552a6455a2506f045d",
+  "tests": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 6001,
+    "skipped": 0,
+    "warnings": 6
+  }
+}
