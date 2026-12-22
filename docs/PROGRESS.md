@@ -168,7 +168,14 @@ this snapshot is not a live scheduler observation.
   update seven and 5,187 saved tensor chunks. Independent review reproduces
   all 64 development evaluation items and 3,192 resident-weight comparisons;
   both actual worker steps and the public command completed successfully.
-  Final-step-7 trainer/sampler parity remains a separate acceptance gate.
+  The [final-checkpoint parity audit](reviews/tensorwave-connected-final7-parity-20261222.json)
+  also passes the original fixed-score, reload and rollout limits. Rollout
+  mean/p99/maximum log-probability differences are `0.00424` / `0.04804` /
+  `0.05196`; all 114 selected scores change after reload, and all 148 hidden
+  payloads are finite and joined to their recorded forwards. Independent review
+  reproduces seven reports and authenticates all 1,174 retained files. This
+  completes these bounded connected-run checks; teardown warnings, optimizer
+  restoration, larger layouts, learning quality and performance remain separate.
 
 - **Megatron provider compatibility (21 December):** the [forward baseline](../qualification/megatron/lumi-provider-abi-failure-20261221.json)
   failed before model computation because the selected corrected FlashAttention

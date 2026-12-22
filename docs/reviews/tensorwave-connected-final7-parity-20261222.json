@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "kind": "connected_bf16_final_checkpoint_parity",
+  "site": "tensorwave",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "status": "independently_accepted_actual_connected_final7_parity",
+  "scope": "Exact connected SFT step4 parent and independently accepted trained step7 export through four-case/four-trainer-rank/one-sampler BF16 d57 fixed-score, changed-checkpoint reload and rollout diagnostic on TensorWave. No model/provider execution during this local review.",
+  "references": {
+    "training_completion": "tensorwave-connected-bf16-completion-20261221.json",
+    "postrun": "tensorwave-connected-bf16-postrun-20261221.json"
+  },
+  "inputs": {
+    "parent_content_sha256": "0cb9355642952076ad282f2d02d745e249e99945ad1e17e471c5736da55a1eb7",
+    "final_checkpoint_content_sha256": "f9ff5b8c77b1b03f697af6debd48c3981491f528941dcac8f465017b9958721d",
+    "final_export_content_sha256": "156e493f8f3b03c47b123f77ae75b17e971625fb981369f3fc57bdec078ae8d9",
+    "input_acceptance": {
+      "sha256": "49a43d47dab2de87e549ac9d2f3d929baed42350246e533d7cab5f7a7336d79a",
+      "bytes": 2159
+    }
+  },
+  "source": {
+    "native_commit": "d57ce3ce37f0d71eb923ca29ae87d04fa255e7bd",
+    "native_files": 632,
+    "generated_binding_files": 35,
+    "runtime_archived_guards": 752,
+    "runtime_external_guards": 9
+  },
+  "phase_metrics": {
+    "fixed": {
+      "metrics": {
+        "tokens": 114,
+        "mean_abs_delta": 2.701385630899223e-06,
+        "max_abs_delta": 2.384185791015625e-05,
+        "p99_abs_delta": 1.5974044799804688e-05,
+        "mean_pointwise_k3_fp64": 1.0394767294527762e-11
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      }
+    },
+    "reloaded": {
+      "metrics": {
+        "tokens": 114,
+        "mean_abs_delta": 2.475086499512065e-06,
+        "max_abs_delta": 1.7642974853515625e-05,
+        "p99_abs_delta": 1.049041748046875e-05,
+        "mean_pointwise_k3_fp64": 7.76623854541428e-12
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      }
+    },
+    "rollout": {
+      "metrics": {
+        "tokens": 128,
+        "mean_abs_delta": 0.004242100963466555,
+        "max_abs_delta": 0.05196046829223633,
+        "p99_abs_delta": 0.04804229736328125,
+        "mean_sampled_action_k3_fp64": 6.268994577993672e-05
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_sampled_action_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      }
+    }
+  },
+  "thresholds_unchanged": true,
+  "reload": {
+    "after": "reloaded",
+    "before": "fixed",
+    "changed_score_tokens": 114,
+    "load_receipts": "fresh"
+  },
+  "hidden": {
+    "tensor_files": 148,
+    "tensor_arrays": 888,
+    "elements": 436621356,
+    "counts": {
+      "fixed:sampler": 4,
+      "fixed:trainer": 4,
+      "reloaded:sampler": 4,
+      "reloaded:trainer": 4,
+      "rollout:sampler": 128,
+      "rollout:trainer": 4
+    },
+    "forward_contexts": 24,
+    "nonfinite": {}
+  },
+  "execution": {
+    "step": "70291.10",
+    "terminal": "COMPLETED 0:0",
+    "owned_processes_stopped": true
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "f6841db1d8fdd51c98fafec77796c1dc8419a12070797457922c5d5320aebd8c",
+      "bytes": 710092472
+    },
+    "manifest": {
+      "sha256": "2d544fbdb488a3746c5e72eafba98d7f15636e7b9c2dbf78328b53e44518d3f5",
+      "bytes": 247264
+    },
+    "retained_files": 1174,
+    "independent_review": {
+      "sha256": "db80b6af3ea110c866b0f2d877d41addc405dcb545dda7013ac3eac5b9babfd0",
+      "bytes": 7298
+    },
+    "seven_reports_reproduced_byte_exact": true,
+    "raw_numerical_report": {
+      "sha256": "639d615b1f3723474f76cd777c2844645341f25b11cd60dba14364bba10ef5c2",
+      "bytes": 12474
+    },
+    "hidden_report": {
+      "sha256": "2b77e8df623922f787e75d3e3670150016e2483d587ba4a3f9f8a91cb4051757",
+      "bytes": 25836
+    },
+    "log_disposition": {
+      "sha256": "8e1213cb3a12beeeec182137805ffc5c8e2cf0277c0c72a3cf5f55d336781d95",
+      "bytes": 6840
+    },
+    "final_rehash": {
+      "sha256": "dbde0678d35a87a4b7ce6b4aff7ab944a242a25e18b7b6efe5feedabb7d442db",
+      "bytes": 497
+    }
+  },
+  "warnings": {
+    "matching_lines": 288,
+    "rdma_abi_warning_lines": 192,
+    "torchao_optional_extension_load_failures": 28,
+    "deep_ep_import_trace_lines": 36,
+    "rotary_reload_warnings": 3,
+    "leaked_semaphore_warning_lines": 1
+  },
+  "limits": [
+    "This checks the selected SFT parent and trained final HF export on four cases, four trainer ranks and one sampler with the recorded BF16 runtime. It does not qualify arbitrary layouts or containers.",
+    "Seventeen model payloads totaling 90,935,905,920 bytes remain onsite with streamed content hashes. Hidden tensors were decoded locally.",
+    "Rotary warnings are explained by the recorded unchanged RoPE configuration and loaded source; changed-RoPE behavior is untested.",
+    "Abort/forced-kill teardown and one leaked semaphore remain recorded. Graceful internal shutdown and OS resource cleanup are not established.",
+    "Optional dependency and RDMA warnings do not qualify those unused paths. Gradient equivalence, learning quality, performance, 64K and optimizer-state restoration remain separate."
+  ],
+  "qualification": "unassessed",
+  "release_eligible": false
+}
