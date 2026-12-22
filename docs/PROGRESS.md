@@ -824,6 +824,19 @@ are implied.
   failed on both sites; the corrected LUMI diagnostic above has a separate scoped pass ([LUMI](../qualification/prime_rl/lumi/PARITY_9B_20261218.md),
   [TensorWave](../qualification/prime_rl/tensorwave/README.md)).
 
+## Optional SFT communication check
+
+The [advanced communication command](SFT_COMMUNICATION.md) accepts an existing
+Megatron handoff for one fresh native synthetic-payload check; `finish` only retries
+original accounting and collection. Candidate `5907536` passed all 5,692 CPU tests
+with 100% first-party statement and branch coverage. Its 98 focused cases also
+pass under the dependency-light controller's Python 3.11 minimum. Native source
+symlinks and single/multinode receipts retain their original contracts; training
+source and older attempts remain unchanged. Actual Opus and Neon reviews are
+retained in the [review ledger](reviews/sft-communication-20261222.json).
+This is local implementation/CPU qualification, with real-site orchestration and
+model/runtime/performance qualification separate.
+
 ## Branch, acceptance gates, and provenance
 
 Development commits live on `codex/prelude-reference-hub` while preserving

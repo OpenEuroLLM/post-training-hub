@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "kind": "native_sft_communication_hub_review",
+  "decision": "accepted_local_cpu_candidate",
+  "implementation_commit": "5907536d7b9311f23f4fa2209a08bb57c7856064",
+  "base_commit": "6547529b0426362999278db33f1dc9570e2cd5ca",
+  "native_repository": "LumiOpen/model-factory-projects",
+  "native_revision": "91aaf187d1bc6069238247f6c9b57145dfe2ed36",
+  "contract": "N11",
+  "scope": "Local CPU implementation and adapter/native collector contracts; synthetic scheduler/rank ports. No site or model qualification.",
+  "source_files": {
+    "docs/NATIVE_INTEGRATION.md": {
+      "sha256": "f470f49e94140446076a763c401ed76e0a4ba1cc9b9a091cd1a971267d29e84a",
+      "bytes": 11910
+    },
+    "docs/SFT_COMMUNICATION.md": {
+      "sha256": "cac9dcb96281926eb09ba0b71126f951b27db43c729fa4d2747d71bbedca1863",
+      "bytes": 2453
+    },
+    "docs/SPEC.md": {
+      "sha256": "b6cc4b99d55135aa0e3ca5b75bdfe99b558de0aaa7901ccb28bd0222bf022853",
+      "bytes": 108734
+    },
+    "docs/TEST_MATRIX.md": {
+      "sha256": "eaecd806cd9470d49a9877034365c77ce205144833500e1b796804d45a8ee6d5",
+      "bytes": 34327
+    },
+    "src/prelude_hub/integration_patches/megatron-prelude-communication.json": {
+      "sha256": "18e1c9fd2e08b08d35efc2a0964126146d327c3a2ecf448084161fdf19070b08",
+      "bytes": 2111
+    },
+    "src/prelude_hub/integration_patches/megatron-prelude-communication.patch": {
+      "sha256": "85a9f8fc9f03dad1cf5e6e1e93d90e4e666749bdd0e5919d61c3911f40df4709",
+      "bytes": 56468
+    },
+    "src/prelude_hub/native_cli.py": {
+      "sha256": "99b88033fdb9616c43612188fe484d4ebd0527fb4ed0134bf483e3087016d484",
+      "bytes": 16226
+    },
+    "src/prelude_hub/sft_communication.py": {
+      "sha256": "dd39fc959c0ea9063b9209e779d57300626bacc6896bc8102702f672579711e3",
+      "bytes": 19958
+    },
+    "src/prelude_hub/sft_communication_source.py": {
+      "sha256": "bd51bb446aa8ed9c5b128c51f56eb197b8280d4f294b1a7f8b18204acb9763c4",
+      "bytes": 4042
+    },
+    "src/prelude_hub/sft_execution.py": {
+      "sha256": "aaa771afd4ac027040a914dc79f3faecac5919f6c977a781035aac26f332fc23",
+      "bytes": 31379
+    },
+    "tests/test_sft_communication.py": {
+      "sha256": "cb35c0902af7791a5c3500c728f0a89d4e3f5c828e307db4b8369a14e6447542",
+      "bytes": 37836
+    },
+    "tests/test_sft_communication_contract.py": {
+      "sha256": "c3dcd8ca27090b657dd190c7d783c88d1c0b1de09b22db0c30c64ab24ab19c4e",
+      "bytes": 9373
+    }
+  },
+  "focused": {
+    "tests": 98,
+    "statements": 243,
+    "branches": 56,
+    "statement_coverage_percent": 100,
+    "branch_coverage_percent": 100,
+    "python311_tests": 98,
+    "python311_version": "3.11.15"
+  },
+  "full_cpu": {
+    "commit": "5907536d7b9311f23f4fa2209a08bb57c7856064",
+    "tests": 5692,
+    "coverage_gate": true,
+    "coverage": {
+      "covered_lines": 15995,
+      "num_statements": 15995,
+      "percent_covered": 100.0,
+      "percent_covered_display": "100",
+      "missing_lines": 0,
+      "excluded_lines": 11,
+      "percent_statements_covered": 100.0,
+      "percent_statements_covered_display": "100",
+      "num_branches": 5326,
+      "num_partial_branches": 0,
+      "covered_branches": 5326,
+      "missing_branches": 0,
+      "percent_branches_covered": 100.0,
+      "percent_branches_covered_display": "100"
+    },
+    "clean_after": true,
+    "source_bytes_unchanged": true,
+    "coverage_source_audit_passed": true,
+    "junit_audit_passed": true,
+    "all_passed": true
+  },
+  "actual_model_reviews": {
+    "opus_final": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "reviewer_executed_tests": false
+    },
+    "neon_guide": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "stop",
+      "reviewer_executed_tests": false
+    }
+  },
+  "review_dispositions": [
+    "Independent preflight found native preparation symlink records rejected by initial controller; exact native inventory semantics now preserve confined links and exclude mutable run before traversal. Tests invoke original native inventory.",
+    "Independent preflight confirmed Python3.11 dependency-light controller minimum; os.walk preserves directory link records and both full focused suites pass under actual3.11/3.12.",
+    "Opus M1/M2: state-derived recovery guidance, no repeated impossible terminal observation, fresh CHECK for failed ranks.",
+    "Opus L1-L4: join reports to this check, ordinal collection ordering, unknown counts remain null, validate allocation/monitor before output.",
+    "Opus R3/N2/N4: scrub inherited Git overrides, actionable link resolution failures, reject unlisted handoff directory links."
+  ],
+  "retained_attempts": [
+    "fullcpu-01 stopped for missing checkout-local venv; environment diagnostic retained.",
+    "fullcpu-02 stopped when native symlink blocker found; fullcpu-03 stopped when3.11 incompatibility confirmed.",
+    "All earlier fixture/assertion failures and partial coverage records retained; only final exact-source runs establish qualification.",
+    "Local CP1 retained directory is sparse20/2513 members and correctly fails full inventory verification; no actual full native preparation qualification claimed."
+  ],
+  "evidence_pins": {
+    "focused-08.stdout": {
+      "sha256": "c74e3d3c113740fa421d673696b2749d3789b5a297d3fb299e31e6762788776e",
+      "bytes": 1058
+    },
+    "focused-08.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "focused-08-coverage.json": {
+      "sha256": "5a3991c39d053ca7c7983acb4dd4acb1638235ed1a816572761e469b1fb4c258",
+      "bytes": 16369
+    },
+    "python311-interpreter.json": {
+      "sha256": "e9a052bcdf5ff7b83b7f113a0eb16ef11cde62cd0ab5ee3885ea7a1e90fa39d7",
+      "bytes": 311
+    },
+    "python311-02.stdout": {
+      "sha256": "d14b42d6e39f9cb40576326fb6ceca253556197eaeeb456849106f91c8c49801",
+      "bytes": 180
+    },
+    "python311-02.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "neon-guide-01/receipt.json": {
+      "sha256": "6c488e21a751f52999b558fbb310a48a3062888c3497fe252e269b3734308ec4",
+      "bytes": 1737
+    },
+    "neon-guide-01/SFT_COMMUNICATION.proposed.md": {
+      "sha256": "8f2179edea2bb595829071e327c5b43795d38102f647c6e3e8eda80d50e14eb2",
+      "bytes": 2420
+    },
+    "neon-guide-02/receipt.json": {
+      "sha256": "1f2d4312f0fd42d867726a562bc7eeb485c84491f2a9f88616c90be6f54a26c8",
+      "bytes": 1922
+    },
+    "neon-guide-02/review.md": {
+      "sha256": "9d8516763375e05fe43eb8c520400e13d90eef7d74a821650598ca10566797e9",
+      "bytes": 1933
+    },
+    "opus-review-01/receipt.json": {
+      "sha256": "653277aeb2af9ab09f3a14f5a48843ccd056b4ca82ca985a8d878efce776f8d7",
+      "bytes": 3964
+    },
+    "opus-review-01/review.md": {
+      "sha256": "b3d402c795e5e31d0ac7194513ae21542f223a3747f13416228bf757d0f29a2b",
+      "bytes": 12859
+    },
+    "opus-review-02/receipt.json": {
+      "sha256": "8013d615f3d7746adffc4d8070ee88a5dbdc4b2eba936fb80b1c20abdbd09591",
+      "bytes": 4966
+    },
+    "opus-review-02/review.md": {
+      "sha256": "d72b90cf2f854f325d9b7e93189fe6e926e098eccae20668f1e86146bd70df7f",
+      "bytes": 10588
+    },
+    "opus-review-03/receipt.json": {
+      "sha256": "44e20af085f6ef85ff44370525514e416a5d4afc49d78abea25b7e1e8e3f032d",
+      "bytes": 3652
+    },
+    "opus-review-03/review.md": {
+      "sha256": "255a838733a22c176fe49eb39ced62d1507390ccc547540cfeacd806efb161c9",
+      "bytes": 5989
+    },
+    "fullcpu-04/summary.json": {
+      "sha256": "88d078be6b59849542e7227cb6b4c20cb3de88912bb0304458b3e10e22e969a4",
+      "bytes": 1545
+    },
+    "fullcpu-04/coverage.json": {
+      "sha256": "e5268fdc3b62ec5c52a81708b7150a3a06ba9165718b82d894ed8fc71ad21b86",
+      "bytes": 1110188
+    },
+    "fullcpu-04/junit-audit.json": {
+      "sha256": "a6bb9e163d5a2fd779acc0428d24221d5d6946e9db6dae704c4484860f463027",
+      "bytes": 1404
+    },
+    "fullcpu-04/coverage-source-audit.json": {
+      "sha256": "cc255016901afcf46dabdc7c0f664727e38a1612ff91a883f191c9f4733d6094",
+      "bytes": 9622
+    },
+    "fullcpu-04/source-before.json": {
+      "sha256": "5636e0e4a71506fbea0b5eaca805e5bd9aeda6724aa3a700b01fad6c50537ae0",
+      "bytes": 182354
+    },
+    "fullcpu-04/source-after.json": {
+      "sha256": "5636e0e4a71506fbea0b5eaca805e5bd9aeda6724aa3a700b01fad6c50537ae0",
+      "bytes": 182354
+    },
+    "fullcpu-04/raw-shards.json": {
+      "sha256": "3a23aeea5d94c5275efc4c353d48f7f514378e2eb299004345ea62a327d02c09",
+      "bytes": 849
+    }
+  },
+  "claims": {
+    "site_front_door_qualified": false,
+    "real_scheduler_qualified": false,
+    "gpu_used": false,
+    "model_training_executed": false,
+    "runtime_qualified": false,
+    "numerical_model_parity": false,
+    "performance_qualified": false,
+    "release_eligible": false,
+    "published": false
+  },
+  "independent_package_reviewed": false,
+  "source_packaging": {
+    "original_training_patch_unchanged": true,
+    "training_producer_revision": "6249c348d864012cd33dde23f62f658cf7667bda",
+    "native_owner": "LumiOpen/model-factory-projects native SFT maintainers",
+    "integration_owner": "Jonathan Burdge",
+    "removal": "Remove the separate communication reconstruction patch when a released native producer packages the exact workers; retain old pins for existing checks."
+  }
+}

@@ -1,5 +1,12 @@
 # Independent reviews
 
+The [optional SFT communication review](reviews/sft-communication-20261222.json)
+records native source reconstruction, immutable prepared inputs, single/multinode
+receipt contracts and collection-only recovery. Candidate `5907536` passed all
+5,692 CPU tests at 100% first-party statement and branch coverage, plus 98 focused
+checks on Python 3.11 and 3.12. Actual Opus 5.5 high and Gemini 4 Neon high approved
+the code and concise guide. Real-site front-door execution remains unqualified.
+
 The [owner-native LCB Docker runner review](reviews/lcb-native-docker-20261222.json)
 retains the original findings, corrective dispositions, actual Opus/Neon reviews
 and independent raw source/image/lifecycle audit. Its authored scope covers local
