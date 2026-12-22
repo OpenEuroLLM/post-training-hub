@@ -72,5 +72,8 @@ and reports. Apply `lcb-pipeline.patch` after `lcb-prepare.patch`, then
 `lcb-subsets.patch` for any explicit nonempty question subset with four completions
 per question. The optional `lcb-docker.patch` follows it and supplies a local
 Linux Docker/systemd runner, with pinned deployment and authored containment
-evidence. The route still requires actual isolated-runtime admission; authored
+evidence. Apply `lcb-stages.patch` last for CPU decoding, GPU-cluster generation
+and return to the CPU host for grading; its complete stack is pinned in
+[LCB_STAGES_PIN.json](LCB_STAGES_PIN.json).
+The route still requires actual isolated-runtime admission; authored
 qualification does not qualify a real model run or adopt a Taskboard score.

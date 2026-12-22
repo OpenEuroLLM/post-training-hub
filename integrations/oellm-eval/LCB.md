@@ -5,8 +5,8 @@ generation, isolated official grading and per-question reporting in `oellm-eval`
 Apply it **after `lcb-prepare.patch`**, then apply `lcb-subsets.patch` to support
 explicit nonempty question subsets. The optional `lcb-docker.patch` follows
 `lcb-subsets.patch` and supplies a local Linux Docker/systemd isolated runner.
-[LCB_DOCKER_PIN.json](LCB_DOCKER_PIN.json) pins the complete twelve-patch stack:
-the eight earlier native integration patches followed by these four LCB patches,
+Apply `lcb-stages.patch` last to decode on a CPU host and generate on a separate
+GPU cluster. [LCB_STAGES_PIN.json](LCB_STAGES_PIN.json) pins the complete stack,
 with hashes, native commit and resulting tree.
 The evaluator owns all implementation. The Hub carries this temporary integration
 until the native change is accepted upstream.
@@ -47,6 +47,16 @@ uv run python -m oellm.posttrain_lcb generate case.json
 uv run python -m oellm.posttrain_lcb grade lcb-run-01
 uv run python -m oellm.posttrain_lcb report lcb-run-01
 ```
+
+For a separate CPU grading host and GPU cluster, use **decode → copy → generate
+→ copy → grade/report**. The native guide's “Generate on a separate GPU host”
+section shows the commands and case fields. The decoded bundle carries the
+prepared inputs, runtime receipts and prompt evidence; generation does not need
+Docker or access to the CPU host's deployment paths. Return the complete run to
+the original admitted runtime for grading. Keep the same pinned native source
+throughout. This [portable-stage implementation](../../docs/reviews/lcb-native-stages-20261222.json)
+has CPU and independent review; actual transfer and model generation remain
+unqualified.
 
 `run` stops before grading/reporting when generation is incomplete. Sampler
 failures leave an unsealed observation because other workers may still write.

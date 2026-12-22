@@ -81,6 +81,16 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **LiveCodeBench across CPU and GPU hosts (22 December):** the
+  [native portable-stage implementation](reviews/lcb-native-stages-20261222.json)
+  freezes decoded evidence on the isolated CPU host, permits generation on a
+  separate GPU host, and retains the original runtime and first-attempt rules
+  for return grading. Its 382 CPU tests cover 1,674 statements and 338 branches
+  at 100%; Opus, Neon and independent review accept this source scope. The
+  [Hub integration](../integrations/oellm-eval/LCB_STAGES_PIN.json) reconstructs
+  the exact native tree. Actual transfer, model generation and grading-runtime
+  admission remain separate checks.
+
 - **Two-node Megatron checkpoint readback on LUMI (22 December):** a fresh
   native export of the accepted iteration-3 checkpoint matches its earlier
   export on all 399 tensors, configurations and tokenizer sidecars. All 1,197

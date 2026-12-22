@@ -276,3 +276,9 @@ GPU qualification remains open.
   passes all 447 checks and reconstructs the exact native tree from twelve
   patches. Its guide now distinguishes accepted real decoding from pending
   generation and grading; native authored qualifications remain unchanged.
+
+- 22 December: actual Opus 5.5 high, Gemini 4 Neon high and independent review
+  accept the [native LCB portable stages](reviews/lcb-native-stages-20261222.json)
+  for their CPU source scope. Root reconstructed the exact native tree from all
+  thirteen integration patches. The native guide owns the CPU/GPU transfer
+  instructions; runtime admission and actual model execution remain separate.

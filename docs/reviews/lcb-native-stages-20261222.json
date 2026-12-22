@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "decision": "accepted_scoped_decoded_bundle_portability_source",
+  "native_repository": "OpenEuroLLM/oellm-eval",
+  "base_commit": "c6a3fcaccff49277c17e8aceba40043660c1acd2",
+  "candidate_commit": "584579eac84623b910478bf942a8c85af2ea746d",
+  "candidate_tree": "2d21e57ee297a1ff99e136046139a3fb6cece241",
+  "source_manifest": {
+    "sha256": "2d1ecd28fdd83d3f33de6023afb9c21a817cf2aa24dc109113ebee202fa2a9c1",
+    "bytes": 4875
+  },
+  "producer_qualification": {
+    "sha256": "180bfb5e45cf695c99964872abdb1ece96dcc629ecc6009911905d398144cd76",
+    "bytes": 4078
+  },
+  "validation": {
+    "unique_tests": 382,
+    "new_stage_test_cases": 32,
+    "modules": 10,
+    "statements": 1674,
+    "branches": 338,
+    "missing_statements": 0,
+    "missing_branches": 0,
+    "excluded": 0,
+    "statement_percent": 100,
+    "branch_percent": 100,
+    "tests_reexecuted": false
+  },
+  "scope": {
+    "portable_decode_proof": "Full inventory and producer pins; prepared/profile/qualification/population joins; exact per-question input/receipt and successful_payload/sample/projection checks. Hashes attest bytes, not producer identity.",
+    "generation_without_OCI_deployment_IO": "Bundle route avoids Runtime/runtime_for. Pure metadata validation uses lexical absolute checks; maintained/source pins touch local package only. Snapshot occurs before sampler and retained_decoded verifies the retained copy after sampling.",
+    "failure_recovery": "Snapshot Exception retains partial run/report with infra_missing slots. Snapshot interruption finalizes from existing bytes with null runtime identity if decoded projection absent; no isolated invocation or grade reservation. Existing truncated write_once/directory-fsync limitations fail closed.",
+    "return_grading": "retained_run authenticates source snapshot/projection and runtime identity. grade validates live Runtime and pins before each first-attempt reservation, with exact decode/grade identity. Unchanged reduction and consumed claims remain immutable; repeated grade does not relaunch.",
+    "local_convenience": "No bundle fields uses existing live decode. run with bundle excludes generation executor injection while passing invoke only to grade/report for synthetic ports. Real same-host run requires the deployment.",
+    "source_safety_scope": "Runtime adapter, worker, image, scoring, claims and first-attempt implementation remain c6 bytes. Separate Manager RPC/generated-candidate runtime-admission issue is not a portable-stage source blocker."
+  },
+  "model_reviews": {
+    "opus-review-02": {
+      "receipt": {
+        "sha256": "94ebed77de4c537c64ff245fd3a3e447d3dfb4d6c4a49c43dce866760a592843",
+        "bytes": 2712
+      },
+      "review": {
+        "sha256": "47020f6e1327693cbda2afbe56805c0d58c44db21a4fb6a70df648fd26d9eca7",
+        "bytes": 9727
+      },
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true
+    },
+    "neon-review-02": {
+      "receipt": {
+        "sha256": "afb0103ea1861aa885fe337164fa04307ed6609c09878b644d27358083f18a23",
+        "bytes": 1495
+      },
+      "review": {
+        "sha256": "2a70f73a6273b88f2fc6663404b87c47f744916a38693bd08b2f1981bd67bc46",
+        "bytes": 6219
+      },
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true
+    }
+  },
+  "independent_review": {
+    "sha256": "bf7654560f0d14cb80b73dfa01a76ae0ef6000fecec8e419dc3e68a39ae567ea",
+    "bytes": 8768
+  },
+  "qualification_limits": [
+    "Synthetic CPU ports only; no GPU/vLLM/site/containment/score-fidelity qualification",
+    "No runtime qualification inherited from source acceptance",
+    "Exact caller source across decode/generate/grade; changes need fresh bundle",
+    "Writer stop is explicit caller attestation",
+    "File fsync only; crash durability fails closed",
+    "Frozen input/profile receipts must not be rewritten to change budget or grading runtime",
+    "Separate c6 Manager RPC/generated-candidate admission concern remains unresolved"
+  ],
+  "runtime_admitted": false,
+  "actual_transfer_executed": false,
+  "selection_qualified": false,
+  "release_qualified": false
+}

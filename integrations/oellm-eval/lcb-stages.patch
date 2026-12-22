@@ -1,0 +1,1148 @@
+diff --git a/docs/posttrain-lcb.md b/docs/posttrain-lcb.md
+index 2fd0a5a..70bc397 100644
+--- a/docs/posttrain-lcb.md
++++ b/docs/posttrain-lcb.md
+@@ -119,13 +119,100 @@ fresh file (relative `--output` paths resolve from your working directory):
+ uv run python -m oellm.posttrain_lcb report lcb-run-01 --output lcb-run-01/report-02.json
+ ```
+ 
+-Exit code is `0` only for successful `prepare` or a `complete`/`graded` phase.
++Exit code is `0` only for successful `prepare` or a `decoded`/`complete`/`graded` phase.
+ All other non-error outcomes—including `partial` (`generate` and `finalize`),
+ `generation_incomplete` (`run`), `incomplete` (`grade` and `report`), and
+ `grader_integrity_failed` / `grader_integrity_unassessed` (`report`)—exit `1`,
+ even when useful evidence was written. `graded` means every captured completion
+ has a record; inspect `report` for score attribution and integrity.
+ 
++## Generate on a separate GPU host
++
++When the isolated runtime is on a CPU host and the sampler is on a GPU host,
++use **decode → copy → generate → copy → grade/report**. The same native sampler,
++completion identities and first-attempt grading rules apply. The GPU host needs
++the same pinned caller source, the prepared input snapshot and its model/serving
++environment; it needs no Docker deployment or access to the CPU host's paths.
++
++1. On the CPU host, use the case's admitted runtime and prepared input pins to
++   create a new decoded bundle. Set `runtime_profile` to its **absolute CPU-host
++   path** so the returned run can locate the live profile:
++
++   ```sh
++   uv run python -m oellm.posttrain_lcb decode case.json --output decoded-01
++   sha256sum decoded-01/manifest.json
++   ```
++
++   `decode` validates the case's schema, simulation and prepared/runtime fields
++   and retains the full case as `request.json`.
++   It runs the official decoder and prompt builder inside the isolated runtime,
++   preserving each input, receipt and cleanup observation. It generates no model
++   output and reserves no grades. A failure retains `decode-failure.json` and
++   all available attempt evidence; use a fresh output after resolving the cause.
++
++2. Copy the **entire** `decoded-01` directory and the prepared directory to the
++   GPU host through your normal transfer mechanism. Keep the manifest hash from
++   step 1. Create a GPU-host case from the original case, setting local
++   `prepared`, `model` and fresh `output` paths, the GPU model's `model_identity`
++   (`sha256:...` from `oellm.posttrain_model`), and intended sampler settings.
++   Keep `simulation` and `prepared_sha256` unchanged. Add both fields;
++   `decoded_bundle_sha256` is the bare lowercase hex digest from step 1:
++
++   ```json
++   "decoded_bundle": "decoded-01",
++   "decoded_bundle_sha256": "<sha256 of decoded-01/manifest.json>"
++   ```
++
++   `decoded_bundle` resolves relative to the case file. Keep the original
++   **absolute CPU-host** `runtime_profile` path and its `runtime_profile_sha256`
++   unchanged for grading after return. Generation checks the retained profile
++   and qualification bytes, source pins, complete file inventory, decoded
++   payloads and exact question/completion population. It does not stat or execute
++   the profile's deployment paths. Admission remains the owner's attestation;
++   matching hashes prove byte integrity, not provenance or a signature.
++
++3. Run generation on the GPU host:
++
++   ```sh
++   uv run python -m oellm.posttrain_lcb generate gpu-case.json
++   ```
++
++   The run copies all decoded evidence into `decoded-source/` before sampling.
++   Keep this directory with the run. After this copy, generation consults only
++   the retained snapshot; the original transferred bundle can be removed.
++   Keeping the original lets you start a fresh generation without re-decoding.
++   After an interruption, stop the sampler
++   writers and use `finalize RUN --writers-stopped` on that host; finalization
++   also uses the retained copy and needs no CPU-host deployment files.
++
++4. Once generation finishes, or after stopping writers and finalizing an
++   interrupted run, copy the **entire run directory**, including `decoded-source/`,
++   into a **fresh** directory on the original CPU host. Keep `case.json` and all
++   receipts unchanged; never merge a transfer over an existing graded run:
++
++   ```sh
++   uv run python -m oellm.posttrain_lcb grade returned-run-01
++   uv run python -m oellm.posttrain_lcb report returned-run-01
++   ```
++
++   The returned run can live at any CPU-host path. These commands use its retained
++   evidence and the original live runtime profile and pinned files; they need no
++   GPU-host model, prepared or source-bundle paths. A finalized partial run can
++   also be graded/reported. If decode never completed, report can show missing
++   slots, but grading is unavailable. Grading resumes untouched reservations as
++   described above. A changed
++   runtime budget or source identity requires new qualification/admission and a
++   fresh decoded bundle; do not rewrite an old receipt to make identities match.
++
++Without the two bundle fields, `generate` and `run` retain the local convenience
++path, obtaining decoded evidence through the live runtime before sampling. With
++the fields, `run` can also consume a sealed bundle when generation and grading
++share the required deployment. The coordinating owner admits the site, allocation,
++model and runtime; generation creates no allocation. The operator transfers intact
++evidence and stops writers before attesting `--writers-stopped`. A copied bundle
++never qualifies a serving environment or changes dataset, scoring, selection or
++release scope.
++
+ ## Read the report
+ 
+ `report.json` retains the full compound question identity and all four planned
+diff --git a/oellm/posttrain_lcb.py b/oellm/posttrain_lcb.py
+index 48d370a..6590abe 100644
+--- a/oellm/posttrain_lcb.py
++++ b/oellm/posttrain_lcb.py
+@@ -408,6 +408,13 @@ def main(argv=None):
+         required=True,
+         help="new directory; failed outputs are retained",
+     )
++    command = commands.add_parser(
++        "decode", help="seal admitted decode evidence for generation on another host"
++    )
++    command.add_argument(
++        "input", type=Path, help="case JSON with prepared/runtime bindings"
++    )
++    command.add_argument("--output", type=Path, required=True)
+     for name in ("generate", "run"):
+         command = commands.add_parser(
+             name, help="run native development phases from an explicit case JSON"
+@@ -437,12 +444,31 @@ def main(argv=None):
+         from oellm import posttrain_lcb_pipeline as pipeline
+ 
+         try:
+-            if args.command in ("generate", "run"):
++            if args.command == "decode":
++                from oellm.posttrain_lcb_stages import prepare_decode
++
+                 case = parse(args.input.read_bytes())
++                for name in ("prepared", "runtime_profile"):
++                    case[name] = str(
++                        (args.input.resolve().parent / case[name]).absolute()
++                    )
++                result = prepare_decode(case, args.output)
++                directory = str(args.output)
++            elif args.command in ("generate", "run"):
++                case = parse(args.input.read_bytes())
++                need(
++                    "decoded_bundle" not in case
++                    or Path(case["runtime_profile"]).is_absolute(),
++                    "Bundle generation needs the original absolute grading profile path",
++                )
+                 for name in ("prepared", "runtime_profile", "model", "output"):
+                     case[name] = str(
+                         (args.input.resolve().parent / case[name]).absolute()
+                     )
++                if "decoded_bundle" in case:
++                    case["decoded_bundle"] = str(
++                        (args.input.resolve().parent / case["decoded_bundle"]).absolute()
++                    )
+                 result = getattr(pipeline, args.command)(case)
+                 directory = case["output"]
+             else:
+@@ -471,7 +497,7 @@ def main(argv=None):
+                 }
+             )
+         )
+-        return 0 if status in ("complete", "graded") else 1
++        return 0 if status in ("complete", "graded", "decoded") else 1
+     try:
+         prepare(args.input, args.output)
+     except (ValueError, OSError) as error:
+diff --git a/oellm/posttrain_lcb_pipeline.py b/oellm/posttrain_lcb_pipeline.py
+index 8467fd8..064a0b7 100644
+--- a/oellm/posttrain_lcb_pipeline.py
++++ b/oellm/posttrain_lcb_pipeline.py
+@@ -122,6 +122,32 @@ def validate_case(case):
+     )
+ 
+ 
++def validate_decoded(key, problem, payload, runtime_identity):
++    messages = payload["messages"]
++    need(
++        isinstance(messages, list)
++        and messages
++        and all(
++            isinstance(message, dict)
++            and set(message) == {"role", "content"}
++            and message["role"] in ("system", "user")
++            and type(message["content"]) is str
++            for message in messages
++        ),
++        "Native prompt must retain its system/user messages",
++    )
++    probe = {
++        "question_key": key,
++        "platform": problem["platform"],
++        "question_id": problem["question_id"],
++        "sample_index": 0,
++        "completion_id": key + "/sample-00",
++        "text": "",
++        "finish_reason": "stop",
++    }
++    grade_binding(probe, payload, runtime_identity)
++
++
+ def decode(case, root, runtime, rows):
+     results = {}
+     for index, (key, problem) in enumerate(rows.items()):
+@@ -137,29 +163,7 @@ def decode(case, root, runtime, rows):
+             root / "decodes" / f"{index:03d}",
+         )
+         payload = successful_payload(receipt, binding)
+-        messages = payload["messages"]
+-        need(
+-            isinstance(messages, list)
+-            and messages
+-            and all(
+-                isinstance(message, dict)
+-                and set(message) == {"role", "content"}
+-                and message["role"] in ("system", "user")
+-                and type(message["content"]) is str
+-                for message in messages
+-            ),
+-            "Native prompt must retain its system/user messages",
+-        )
+-        probe = {
+-            "question_key": key,
+-            "platform": problem["platform"],
+-            "question_id": problem["question_id"],
+-            "sample_index": 0,
+-            "completion_id": key + "/sample-00",
+-            "text": "",
+-            "finish_reason": "stop",
+-        }
+-        grade_binding(probe, payload, runtime.identity)
++        validate_decoded(key, problem, payload, runtime.identity)
+         results[key] = payload
+     write_once(root / "decoded.json", results)
+     return results
+@@ -260,7 +264,21 @@ def generate(case, run_engine=None, tokenizer=None, invoke=None):
+     validate_case(case)
+     manifest, problems, plan = load_prepared(case["prepared"], case["prepared_sha256"])
+     need(manifest["simulation"] is case["simulation"], "Prepared/case simulation differs")
+-    runtime = runtime_for(case, invoke)
++    need(
++        ("decoded_bundle" in case) == ("decoded_bundle_sha256" in case),
++        "Pin both the decoded bundle path and its manifest SHA-256",
++    )
++    bundle = None
++    if "decoded_bundle" in case:
++        from oellm.posttrain_lcb_stages import DecodedBundle
++
++        need(invoke is None, "Decoded generation does not invoke an isolated runtime")
++        bundle = DecodedBundle(
++            case["decoded_bundle"], case["decoded_bundle_sha256"], case
++        )
++        runtime = bundle
++    else:
++        runtime = runtime_for(case, invoke)
+     model = posttrain_model.bind(case)
+     root = Path(case["output"])
+     need(
+@@ -274,7 +292,12 @@ def generate(case, run_engine=None, tokenizer=None, invoke=None):
+     write_once(root / "completion-plan.json", plan)
+     sampler_entered = False
+     try:
+-        decoded = decode(case, root, runtime, problems)
++        if bundle is None:
++            decoded = decode(case, root, runtime, problems)
++        else:
++            bundle.snapshot(root / "decoded-source")
++            decoded = bundle.decoded
++            write_once(root / "decoded.json", decoded)
+         if tokenizer is None:
+             from transformers import AutoTokenizer
+ 
+@@ -323,7 +346,10 @@ def generate(case, run_engine=None, tokenizer=None, invoke=None):
+     try:
+         need(posttrain_model.bind(case) == model, "Model changed during generation")
+         load_prepared(case["prepared"], case["prepared_sha256"])
+-        runtime.unchanged()
++        if bundle is None:
++            runtime.unchanged()
++        elif (root / "decoded.json").exists():
++            retained_decoded(root, case)
+     except Exception as failure:
+         error = {"type": type(failure).__name__, "message": str(failure)}
+     status = (
+@@ -358,6 +384,20 @@ def finalize(root, *, writers_stopped=False):
+     )
+     case = prepared.parse((root / "case.json").read_bytes())
+     plan = prepared.parse((root / "completion-plan.json").read_bytes())
++    if "decoded_bundle" in case:
++        runtime_identity = (
++            retained_decoded(root, case).identity
++            if (root / "decoded.json").exists()
++            else None
++        )
++    else:
++        profile_pin = file_pin(case["runtime_profile"])
++        need(
++            profile_pin["sha256"] == case["runtime_profile_sha256"],
++            "Runtime profile changed",
++        )
++        profile = pinned_json(case["runtime_profile"], profile_pin)
++        runtime_identity = profile["runtime_identity"]
+     rows, malformed = collect_completions(root, plan)
+     if (root / "generations.json").exists():
+         need(
+@@ -366,12 +406,6 @@ def finalize(root, *, writers_stopped=False):
+         )
+     else:
+         write_once(root / "generations.json", rows)
+-    profile_pin = file_pin(case["runtime_profile"])
+-    need(
+-        profile_pin["sha256"] == case["runtime_profile_sha256"],
+-        "Runtime profile changed",
+-    )
+-    profile = pinned_json(case["runtime_profile"], profile_pin)
+     receipt = {
+         "status": "partial",
+         "error": {
+@@ -380,7 +414,7 @@ def finalize(root, *, writers_stopped=False):
+         },
+         "malformed_worker_rows": malformed,
+         "simulation": case["simulation"],
+-        "runtime_identity": profile["runtime_identity"],
++        "runtime_identity": runtime_identity,
+         "expected_completions": len(plan),
+         "completions": len(rows),
+         "writers_stopped": {"attested": True, "observed_by_finalizer": False},
+@@ -390,6 +424,17 @@ def finalize(root, *, writers_stopped=False):
+     return receipt
+ 
+ 
++def retained_decoded(root, case):
++    from oellm.posttrain_lcb_stages import DecodedBundle
++
++    bundle = DecodedBundle(root / "decoded-source", case["decoded_bundle_sha256"], case)
++    need(
++        prepared.parse((root / "decoded.json").read_bytes()) == bundle.decoded,
++        "Generation decoded projection differs from its source bundle",
++    )
++    return bundle
++
++
+ def retained_run(root):
+     root = Path(root)
+     receipt = prepared.parse((root / "generation-complete.json").read_bytes())
+@@ -399,6 +444,11 @@ def retained_run(root):
+             "Generation evidence changed: " + name,
+         )
+     case = prepared.parse((root / "case.json").read_bytes())
++    if "decoded_bundle" in case and (root / "decoded.json").exists():
++        need(
++            retained_decoded(root, case).identity == receipt["runtime_identity"],
++            "Generation and decoded runtime identities differ",
++        )
+     return (
+         case,
+         prepared.parse((root / "completion-plan.json").read_bytes()),
+@@ -695,7 +745,10 @@ def report(root, invoke=None, output=None):
+ 
+ 
+ def run(case, **adapters):
+-    generated = generate(case, **adapters)
++    generation_adapters = dict(adapters)
++    if "decoded_bundle" in case:
++        generation_adapters.pop("invoke", None)
++    generated = generate(case, **generation_adapters)
+     if generated["status"] != "complete":
+         return {
+             "status": "generation_incomplete",
+diff --git a/oellm/posttrain_lcb_runtime.py b/oellm/posttrain_lcb_runtime.py
+index 32eb149..dd4be2e 100644
+--- a/oellm/posttrain_lcb_runtime.py
++++ b/oellm/posttrain_lcb_runtime.py
+@@ -50,6 +50,82 @@ def pinned_json(path, expected):
+     return parse(raw)
+ 
+ 
++def profile_identity(p):
++    """Validate retained metadata without accessing deployment paths."""
++    need(
++        p["schema_version"] == 1
++        and p["kind"] == "lcb_isolated_runtime_profile"
++        and type(p["simulation"]) is bool,
++        "Explicit isolated runtime profile required",
++    )
++    identity = digest(p["runtime"])
++    need(p["runtime_identity"] == identity, "Runtime content identity differs")
++    runtime = p["runtime"]
++    need(
++        runtime["isolation"] == ISOLATION
++        and set(runtime["operations"]) == OPERATIONS
++        and set(runtime["resource_counters"]) == RESOURCE_COUNTERS
++        and runtime["worker_start_method"] == "fork",
++        "Runtime does not qualify the required isolated operations and observations",
++    )
++    argv = runtime["argv"]
++    need(
++        isinstance(argv, list)
++        and argv
++        and all(type(x) is str and x for x in argv)
++        and Path(argv[0]).is_absolute(),
++        "Use an explicit absolute runner command",
++    )
++    files = runtime["files"]
++    need(
++        isinstance(files, list) and files,
++        "Pin the runner, worker, image and runtime sources",
++    )
++    roles = [ref["role"] for ref in files]
++    need(
++        len(set(roles)) == len(roles)
++        and {"runner", "worker", "image", "official_source"} <= set(roles),
++        "Pin distinct runner, worker, image and official_source artifact roles",
++    )
++    need(
++        isinstance(p["qualification"], dict)
++        and set(p["qualification"]) == {"path", "sha256", "bytes"},
++        "Use exact file pins",
++    )
++    return identity
++
++
++def admitted_record(p, q):
++    """Owner attestation for retained evidence; not a live deployment check."""
++    identity = profile_identity(p)
++    need(
++        q["schema_version"] == 1
++        and q["kind"] == "lcb_isolated_runtime_qualification"
++        and q["root_admitted"] is True
++        and q["accepted"] is True
++        and q["simulation"] is p["simulation"]
++        and q["runtime_identity"] == identity
++        and q["isolation"] == ISOLATION
++        and set(q["operations"]) == OPERATIONS,
++        "This exact runtime needs explicit successful qualification and root admission",
++    )
++    return identity
++
++
++def maintained_pins(files):
++    roles = [ref["role"] for ref in files]
++    for role, filename in (
++        ("worker", "posttrain_lcb_worker.py"),
++        ("official_source", "resources/posttrain-lcb-worker-source.json"),
++    ):
++        expected = file_pin(Path(__file__).parent / filename)
++        need(
++            {key: files[roles.index(role)][key] for key in ("sha256", "bytes")}
++            == expected,
++            "Runtime must qualify the maintained worker and official source pins",
++        )
++
++
+ class Runtime:
+     """An admitted immutable profile, plus one invocation per reserved phase."""
+ 
+@@ -59,41 +135,11 @@ class Runtime:
+         need(self.pin["sha256"] == profile_sha256, "Runtime profile changed")
+         self.profile = pinned_json(self.path, self.pin)
+         p = self.profile
+-        need(
+-            p["schema_version"] == 1
+-            and p["kind"] == "lcb_isolated_runtime_profile"
+-            and type(p["simulation"]) is bool,
+-            "Explicit isolated runtime profile required",
+-        )
+-        self.identity = digest(p["runtime"])
+-        need(p["runtime_identity"] == self.identity, "Runtime content identity differs")
++        self.identity = profile_identity(p)
+         runtime = p["runtime"]
+-        need(
+-            runtime["isolation"] == ISOLATION
+-            and set(runtime["operations"]) == OPERATIONS
+-            and set(runtime["resource_counters"]) == RESOURCE_COUNTERS
+-            and runtime["worker_start_method"] == "fork",
+-            "Runtime does not qualify the required isolated operations and observations",
+-        )
+         argv = runtime["argv"]
+-        need(
+-            isinstance(argv, list)
+-            and argv
+-            and all(type(x) is str and x for x in argv)
+-            and Path(argv[0]).is_absolute(),
+-            "Use an explicit absolute runner command",
+-        )
+         files = runtime["files"]
+-        need(
+-            isinstance(files, list) and files,
+-            "Pin the runner, worker, image and runtime sources",
+-        )
+         roles = [ref["role"] for ref in files]
+-        need(
+-            len(set(roles)) == len(roles)
+-            and {"runner", "worker", "image", "official_source"} <= set(roles),
+-            "Pin distinct runner, worker, image and official_source artifact roles",
+-        )
+         self.files = [
+             (
+                 {key: ref[key] for key in ("path", "sha256", "bytes")},
+@@ -109,33 +155,13 @@ class Runtime:
+             and Path(argv[0]) == self.files[roles.index("runner")][1],
+             "Runner executable must be pinned once",
+         )
+-        for role, filename in (
+-            ("worker", "posttrain_lcb_worker.py"),
+-            ("official_source", "resources/posttrain-lcb-worker-source.json"),
+-        ):
+-            expected = file_pin(Path(__file__).parent / filename)
+-            need(
+-                {key: files[roles.index(role)][key] for key in ("sha256", "bytes")}
+-                == expected,
+-                "Runtime must qualify the maintained worker and official source pins",
+-            )
++        maintained_pins(files)
+         qualification_path = retained(p["qualification"], self.path.parent)
+         self.qualification = pinned_json(
+             qualification_path,
+             {key: p["qualification"][key] for key in ("sha256", "bytes")},
+         )
+-        q = self.qualification
+-        need(
+-            q["schema_version"] == 1
+-            and q["kind"] == "lcb_isolated_runtime_qualification"
+-            and q["root_admitted"] is True
+-            and q["accepted"] is True
+-            and q["simulation"] is p["simulation"]
+-            and q["runtime_identity"] == self.identity
+-            and q["isolation"] == ISOLATION
+-            and set(q["operations"]) == OPERATIONS,
+-            "This exact runtime needs explicit successful qualification and root admission",
+-        )
++        admitted_record(p, self.qualification)
+         need(
+             invoke is None or p["simulation"] is True,
+             "Injected runner requires simulation true",
+diff --git a/oellm/posttrain_lcb_stages.py b/oellm/posttrain_lcb_stages.py
+new file mode 100644
+index 0000000..403c8b0
+--- /dev/null
++++ b/oellm/posttrain_lcb_stages.py
+@@ -0,0 +1,228 @@
++"""Materialized native decode evidence for generation on a different host.
++
++Bundle hashes authenticate retained bytes, not their origin. Qualification is
++the coordinating owner's attestation. Consumers never execute bundled scripts
++or resolve the profile's deployment paths; live grading still uses Runtime.
++"""
++
++import os
++import shutil
++from pathlib import Path
++
++from oellm.posttrain_lcb_results import file_pin, write_once
++from oellm.posttrain_lcb_runtime import (
++    Runtime,
++    admitted_record,
++    maintained_pins,
++    pinned_json,
++    retained,
++    successful_payload,
++)
++from oellm.posttrain_model import digest, need
++
++
++def source_pins():
++    package = Path(__file__).parent
++    return {
++        name: file_pin(package / name)
++        for name in (
++            "posttrain_lcb_stages.py",
++            "posttrain_lcb_pipeline.py",
++            "posttrain_lcb_runtime.py",
++            "posttrain_lcb_results.py",
++            "posttrain_lcb.py",
++            "posttrain_model.py",
++            "posttrain_eval.py",
++        )
++    }
++
++
++def inventory(root):
++    need(root.is_dir() and not root.is_symlink(), "Use a retained bundle directory")
++    files = {}
++    for path in sorted(root.rglob("*")):
++        need(not path.is_symlink(), "Decoded bundles cannot contain symlinks")
++        need(path.is_file() or path.is_dir(), "Decoded bundles require regular files")
++        if path.is_file() and path != root / "manifest.json":
++            files[str(path.relative_to(root))] = file_pin(path)
++    return files
++
++
++def copy_pin(source, destination, expected):
++    need(file_pin(source) == expected, "Source changed before snapshot")
++    destination.parent.mkdir(parents=True, exist_ok=True)
++    with source.open("rb") as incoming, destination.open("xb") as outgoing:
++        shutil.copyfileobj(incoming, outgoing)
++        outgoing.flush()
++        os.fsync(outgoing.fileno())
++    need(
++        file_pin(source) == expected and file_pin(destination) == expected,
++        "Source changed during snapshot",
++    )
++
++
++class DecodedBundle:
++    def __init__(self, root, expected_sha, case):
++        from oellm.posttrain_lcb_pipeline import load_prepared, validate_decoded
++
++        self.path = Path(root).absolute()
++        self.pin = file_pin(self.path / "manifest.json")
++        need(self.pin["sha256"] == expected_sha, "Decoded bundle manifest changed")
++        self.manifest = pinned_json(self.path / "manifest.json", self.pin)
++        m = self.manifest
++        need(
++            type(m["schema_version"]) is int
++            and m["schema_version"] == 1
++            and m["kind"] == "lcb_decoded_bundle"
++            and m["status"] == "decoded"
++            and type(m["simulation"]) is bool
++            and m["simulation"] is case["simulation"]
++            and m["prepared_manifest_sha256"] == case["prepared_sha256"]
++            and m["runtime_profile_sha256"] == case["runtime_profile_sha256"],
++            "Decoded bundle belongs to different case inputs or simulation scope",
++        )
++        self.unchanged()
++        profile = self.read("runtime-profile.json")
++        qualification = self.read("runtime-qualification.json")
++        need(
++            m["files"]["runtime-profile.json"]["sha256"] == m["runtime_profile_sha256"]
++            and m["files"]["runtime-qualification.json"]
++            == {key: profile["qualification"][key] for key in ("sha256", "bytes")},
++            "Decoded runtime record pins differ",
++        )
++        self.identity = admitted_record(profile, qualification)
++        maintained_pins(profile["runtime"]["files"])
++        need(
++            profile["simulation"] is m["simulation"]
++            and self.identity == m["runtime_identity"],
++            "Decoded runtime identity differs",
++        )
++        _, problems, plan = load_prepared(
++            self.path / "prepared", m["prepared_manifest_sha256"]
++        )
++        self.decoded = self.read("decoded.json")
++        need(
++            list(problems) == m["question_keys"] == list(self.decoded)
++            and plan == self.read("completion-plan.json"),
++            "Decoded question or completion population differs",
++        )
++        for index, (key, problem) in enumerate(problems.items()):
++            binding = {
++                "question_key": key,
++                "problem_sha256": digest(problem),
++                "op": "decode-with-prompt",
++                "runtime_identity": self.identity,
++            }
++            receipt = self.read(f"decodes/{index:03d}/retained-receipt.json")
++            need(
++                receipt["binding"] == binding
++                and receipt["simulation"] is m["simulation"],
++                "Decoded receipt belongs to different inputs",
++            )
++            need(
++                self.read(f"decodes/{index:03d}/input.json")
++                == {
++                    "schema_version": 1,
++                    "simulation": m["simulation"],
++                    "runtime_identity": self.identity,
++                    "binding": binding,
++                    "job": {
++                        "op": "decode-with-prompt",
++                        "question_key": key,
++                        "problem": problem,
++                    },
++                },
++                "Decoded input binding differs",
++            )
++            payload = successful_payload(receipt, binding)
++            need(payload == self.decoded[key], "Decoded projection differs from receipt")
++            validate_decoded(key, problem, payload, self.identity)
++
++    def read(self, name):
++        return pinned_json(self.path / name, self.manifest["files"][name])
++
++    def unchanged(self):
++        need(
++            file_pin(self.path / "manifest.json") == self.pin
++            and inventory(self.path) == self.manifest["files"],
++            "Decoded bundle evidence changed",
++        )
++        need(
++            self.manifest["producer_sources"] == source_pins(),
++            "Decoded bundle producer source differs; explicit migration required",
++        )
++
++    def snapshot(self, destination):
++        destination = Path(destination)
++        need(
++            not destination.resolve().is_relative_to(self.path.resolve()),
++            "Keep generation output outside its decoded source bundle",
++        )
++        destination.mkdir(parents=True, exist_ok=False)
++        self.unchanged()
++        for name, expected in self.manifest["files"].items():
++            copy_pin(self.path / name, destination / name, expected)
++        self.unchanged()
++        copy_pin(self.path / "manifest.json", destination / "manifest.json", self.pin)
++
++
++def prepare_decode(case, output, invoke=None):
++    from oellm.posttrain_lcb_pipeline import decode, load_prepared
++
++    need(
++        type(case["schema_version"]) is int and case["schema_version"] == 1,
++        "Use a versioned native case",
++    )
++    manifest, problems, plan = load_prepared(case["prepared"], case["prepared_sha256"])
++    need(manifest["simulation"] is case["simulation"], "Prepared/case simulation differs")
++    runtime = Runtime(case["runtime_profile"], case["runtime_profile_sha256"], invoke)
++    need(
++        runtime.profile["simulation"] is case["simulation"],
++        "Runtime/case simulation differs",
++    )
++    root = Path(output).absolute()
++    root.mkdir(parents=True, exist_ok=False)
++    producer = source_pins()
++    try:
++        write_once(root / "request.json", case)
++        copy_pin(runtime.path, root / "runtime-profile.json", runtime.pin)
++        qualification = retained(runtime.profile["qualification"], runtime.path.parent)
++        copy_pin(
++            qualification,
++            root / "runtime-qualification.json",
++            {key: runtime.profile["qualification"][key] for key in ("sha256", "bytes")},
++        )
++        for name in (
++            "manifest.json",
++            "problems.jsonl",
++            "completion-plan.json",
++            "request.json",
++        ):
++            source = Path(case["prepared"]) / name
++            copy_pin(source, root / "prepared" / name, file_pin(source))
++        write_once(root / "completion-plan.json", plan)
++        decode(case, root, runtime, problems)
++        runtime.unchanged()
++        load_prepared(case["prepared"], case["prepared_sha256"])
++        need(producer == source_pins(), "Decode producer changed during execution")
++        result = {
++            "schema_version": 1,
++            "kind": "lcb_decoded_bundle",
++            "status": "decoded",
++            "simulation": case["simulation"],
++            "prepared_manifest_sha256": case["prepared_sha256"],
++            "runtime_profile_sha256": runtime.pin["sha256"],
++            "runtime_identity": runtime.identity,
++            "question_keys": list(problems),
++            "producer_sources": producer,
++            "files": inventory(root),
++        }
++        write_once(root / "manifest.json", result)
++        DecodedBundle(root, file_pin(root / "manifest.json")["sha256"], case)
++        return result
++    except BaseException as error:
++        write_once(
++            root / "decode-failure.json",
++            {"type": type(error).__name__, "message": str(error)},
++        )
++        raise
+diff --git a/tests/test_posttrain_lcb_stages.py b/tests/test_posttrain_lcb_stages.py
+new file mode 100644
+index 0000000..6af4c32
+--- /dev/null
++++ b/tests/test_posttrain_lcb_stages.py
+@@ -0,0 +1,374 @@
++"""Authored portable-stage tests; no benchmark pickle, model or container runs."""
++
++import json
++import os
++import shutil
++from pathlib import Path
++
++import pytest
++from test_posttrain_lcb_pipeline import Tokenizer, engine, invoke
++from test_posttrain_lcb_pipeline import case as case
++
++from oellm import posttrain_lcb as cli
++from oellm import posttrain_lcb_pipeline as pipeline
++from oellm import posttrain_lcb_stages as stages
++from oellm.posttrain_lcb_results import file_pin
++from oellm.posttrain_model import digest
++
++
++def write(path, value):
++    path.write_text(json.dumps(value, indent=2) + "\n")
++
++
++def read(path):
++    return json.loads(path.read_text())
++
++
++def ready(case, tmp_path):
++    root = tmp_path / "decoded"
++    result = stages.prepare_decode(case, root, invoke=invoke)
++    assert result["status"] == "decoded" and not (root / "grade-claims").exists()
++    case.update(
++        decoded_bundle=str(root),
++        decoded_bundle_sha256=file_pin(root / "manifest.json")["sha256"],
++    )
++    return root
++
++
++def bundle(case, root):
++    return stages.DecodedBundle(root, case["decoded_bundle_sha256"], case)
++
++
++def reseal(case, root):
++    value = read(root / "manifest.json")
++    value["files"] = stages.inventory(root)
++    write(root / "manifest.json", value)
++    case["decoded_bundle_sha256"] = file_pin(root / "manifest.json")["sha256"]
++
++
++@pytest.mark.parametrize("interrupted", [False, True])
++def test_generation_and_finalize_need_no_decoder_host_paths(
++    case, tmp_path, monkeypatch, interrupted
++):
++    source = ready(case, tmp_path)
++    snapshots = {}
++    for name in (
++        "profile.json",
++        "qualification.json",
++        "synthetic-runner",
++        "synthetic-image",
++    ):
++        path = tmp_path / name
++        snapshots[path] = path.read_bytes()
++        path.unlink()
++    calls = []
++
++    def sample(*args):
++        calls.append("model")
++        engine(*args)
++        if interrupted:
++            raise RuntimeError("authored sampler interruption")
++
++    monkeypatch.setattr(
++        pipeline, "runtime_for", lambda *_: pytest.fail("Touched live decoder deployment")
++    )
++    result = pipeline.generate(case, run_engine=sample, tokenizer=Tokenizer())
++    root = Path(case["output"])
++    assert calls == ["model"] and not (root / "grade-claims").exists()
++    shutil.rmtree(source)
++    if interrupted:
++        assert result["status"] == "partial"
++        result = pipeline.finalize(root, writers_stopped=True)
++        assert result["status"] == "partial"
++    else:
++        assert result["status"] == "complete"
++    copied = tmp_path / "returned-run"
++    shutil.copytree(root, copied)
++    _, plan, completions, retained = pipeline.retained_run(copied)
++    assert len(plan) == len(completions) == 16
++    assert retained["runtime_identity"] == result["runtime_identity"]
++    for path, raw in snapshots.items():
++        path.write_bytes(raw)
++    monkeypatch.undo()
++    assert pipeline.grade(copied, invoke=invoke)["status"] == "graded"
++    report = pipeline.report(copied, invoke=invoke)
++    assert len(report["rows"]) == 16
++    claims = {p.name: file_pin(p) for p in (copied / "grade-claims").iterdir()}
++    pipeline.grade(copied, invoke=lambda *_: pytest.fail("First grade repeated"))
++    assert {p.name: file_pin(p) for p in (copied / "grade-claims").iterdir()} == claims
++
++
++def test_generation_projection_must_match_its_sealed_bundle(case, tmp_path):
++    ready(case, tmp_path)
++    pipeline.generate(case, run_engine=engine, tokenizer=Tokenizer())
++    root = Path(case["output"])
++    projection = read(root / "decoded.json")
++    projection[next(iter(projection))]["expected_tests"] = 99
++    write(root / "decoded.json", projection)
++    with pytest.raises(ValueError, match="projection differs"):
++        pipeline.retained_decoded(root, case)
++
++
++@pytest.mark.parametrize("interrupt", [False, True])
++def test_incomplete_snapshot_can_be_reported_and_interruption_finalized(
++    case, tmp_path, monkeypatch, interrupt
++):
++    ready(case, tmp_path)
++
++    def fail_snapshot(_self, destination):
++        destination.mkdir()
++        (destination / "partial-copy").write_text("retained incomplete evidence")
++        raise KeyboardInterrupt() if interrupt else OSError("authored copy failure")
++
++    monkeypatch.setattr(stages.DecodedBundle, "snapshot", fail_snapshot)
++    root = Path(case["output"])
++    if interrupt:
++        with pytest.raises(KeyboardInterrupt):
++            pipeline.generate(case, run_engine=engine, tokenizer=Tokenizer())
++        result = pipeline.finalize(root, writers_stopped=True)
++        assert result["runtime_identity"] is None
++    else:
++        result = pipeline.generate(case, run_engine=engine, tokenizer=Tokenizer())
++    assert result["status"] == "partial"
++    assert not (root / "decoded.json").exists()
++    assert not (root / "grade-claims").exists()
++    report = pipeline.report(root, invoke=lambda *_: pytest.fail("Ran isolated phase"))
++    assert len(report["rows"]) == 16 and report["status"] == "incomplete"
++    assert all(row["outcome"] == "infra_missing" for row in report["rows"])
++
++
++def test_run_uses_retained_snapshot_after_transferred_source_removed(case, tmp_path):
++    source = ready(case, tmp_path)
++
++    def sample(*args):
++        shutil.rmtree(source)
++        engine(*args)
++
++    result = pipeline.run(case, run_engine=sample, tokenizer=Tokenizer(), invoke=invoke)
++    assert result["generation_status"] == "complete"
++    assert len(result["rows"]) == 16
++
++
++def test_generation_rechecks_retained_snapshot(case, tmp_path):
++    ready(case, tmp_path)
++
++    def sample(*args):
++        engine(*args)
++        (Path(case["output"]) / "decoded-source/decoded.json").write_text("changed")
++
++    result = pipeline.generate(case, run_engine=sample, tokenizer=Tokenizer())
++    assert result["status"] == "partial"
++    assert "bundle evidence changed" in result["error"]["message"]
++
++
++def test_bundle_rejects_malformed_runner_metadata_before_sampling(case, tmp_path):
++    root = ready(case, tmp_path)
++    profile = read(root / "runtime-profile.json")
++    profile["runtime"]["argv"] = ["relative-runner"]
++    profile["runtime_identity"] = digest(profile["runtime"])
++    write(root / "runtime-profile.json", profile)
++    manifest = read(root / "manifest.json")
++    manifest["runtime_profile_sha256"] = file_pin(root / "runtime-profile.json")["sha256"]
++    case["runtime_profile_sha256"] = manifest["runtime_profile_sha256"]
++    write(root / "manifest.json", manifest)
++    reseal(case, root)
++    with pytest.raises(ValueError, match="absolute runner"):
++        pipeline.generate(case, run_engine=engine, tokenizer=Tokenizer())
++
++
++@pytest.mark.parametrize("field", ["decoded_bundle", "decoded_bundle_sha256"])
++def test_generation_requires_both_bundle_pins(case, tmp_path, field):
++    ready(case, tmp_path)
++    del case[field]
++    with pytest.raises(ValueError, match="Pin both"):
++        pipeline.generate(case, run_engine=engine, tokenizer=Tokenizer())
++
++
++def test_portable_generation_never_accepts_an_executor_injection(case, tmp_path):
++    ready(case, tmp_path)
++    with pytest.raises(ValueError, match="does not invoke"):
++        pipeline.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "manifest",
++        "file",
++        "extra",
++        "symlink",
++        "root_symlink",
++        "fifo",
++        "source",
++        "case",
++        "simulation",
++    ],
++)
++def test_bundle_mutations_fail_before_model_or_runtime(case, tmp_path, fault):
++    root = ready(case, tmp_path)
++    if fault == "manifest":
++        (root / "manifest.json").write_text("changed")
++    elif fault == "file":
++        (root / "decoded.json").write_text("changed")
++    elif fault == "extra":
++        (root / "extra").write_text("unsealed")
++    elif fault == "symlink":
++        (root / "escape").symlink_to(tmp_path)
++    elif fault == "root_symlink":
++        link = tmp_path / "linked"
++        link.symlink_to(root, target_is_directory=True)
++        root = link
++    elif fault == "fifo":
++        os.mkfifo(root / "fifo")
++    elif fault == "source":
++        value = read(root / "manifest.json")
++        value["producer_sources"] = {}
++        write(root / "manifest.json", value)
++        reseal(case, root)
++    elif fault == "case":
++        case["prepared_sha256"] = "0" * 64
++    else:
++        case["simulation"] = False
++    with pytest.raises((ValueError, KeyError)):
++        bundle(case, root)
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "profile",
++        "qualification",
++        "identity",
++        "population",
++        "receipt",
++        "input",
++        "projection",
++        "resource",
++        "messages",
++    ],
++)
++def test_rebound_bundle_still_requires_native_semantic_joins(case, tmp_path, fault):
++    root = ready(case, tmp_path)
++    if fault == "profile":
++        value = read(root / "runtime-profile.json")
++        value["qualification"]["sha256"] = "0" * 64
++        write(root / "runtime-profile.json", value)
++    elif fault == "qualification":
++        value = read(root / "runtime-qualification.json")
++        value["root_admitted"] = False
++        write(root / "runtime-qualification.json", value)
++        profile = read(root / "runtime-profile.json")
++        profile["qualification"].update(file_pin(root / "runtime-qualification.json"))
++        write(root / "runtime-profile.json", profile)
++    elif fault == "identity":
++        value = read(root / "manifest.json")
++        value["runtime_identity"] = "sha256:" + "0" * 64
++        write(root / "manifest.json", value)
++    elif fault == "population":
++        write(root / "completion-plan.json", [])
++    elif fault in ("receipt", "resource", "messages"):
++        path = root / "decodes/000/retained-receipt.json"
++        value = read(path)
++        if fault == "receipt":
++            value["binding"]["problem_sha256"] = "sha256:" + "0" * 64
++        elif fault == "resource":
++            value["runtime_facts"]["resource_events"]["pids_max"] = 1
++        else:
++            value["payload"]["messages"] = []
++            decoded = read(root / "decoded.json")
++            decoded[next(iter(decoded))] = value["payload"]
++            write(root / "decoded.json", decoded)
++        write(path, value)
++    elif fault == "input":
++        path = root / "decodes/000/input.json"
++        value = read(path)
++        value["job"]["problem"]["question_content"] = "changed"
++        write(path, value)
++    else:
++        value = read(root / "decoded.json")
++        value[next(iter(value))]["messages"][0]["content"] = "changed"
++        write(root / "decoded.json", value)
++    if fault in ("profile", "qualification"):
++        manifest = read(root / "manifest.json")
++        manifest["runtime_profile_sha256"] = file_pin(root / "runtime-profile.json")[
++            "sha256"
++        ]
++        case["runtime_profile_sha256"] = manifest["runtime_profile_sha256"]
++        write(root / "manifest.json", manifest)
++    reseal(case, root)
++    with pytest.raises(ValueError):
++        bundle(case, root)
++
++
++def test_decode_failure_retains_attempts_without_seal_or_grading_claims(case, tmp_path):
++    root = tmp_path / "failed-decode"
++
++    def fail(envelope, destination):
++        value = invoke(envelope, destination)
++        value["runtime_facts"]["cleanup_positive"] = False
++        return value
++
++    with pytest.raises(ValueError, match="Isolated phase failed"):
++        stages.prepare_decode(case, root, invoke=fail)
++    assert (root / "decode-failure.json").exists()
++    assert (root / "decodes/000/retained-receipt.json").exists()
++    assert not (root / "manifest.json").exists()
++    assert not (root / "grade-claims").exists()
++    with pytest.raises(FileExistsError):
++        stages.prepare_decode(
++            case, root, invoke=lambda *_: pytest.fail("Retried failed directory")
++        )
++
++
++def test_snapshot_is_immutable_and_detects_midcopy_mutation(case, tmp_path, monkeypatch):
++    root = ready(case, tmp_path)
++    proof = bundle(case, root)
++    with pytest.raises(ValueError, match="outside"):
++        proof.snapshot(root / "nested")
++    source = tmp_path / "source"
++    source.write_bytes(b"before")
++    expected = file_pin(source)
++    source.write_bytes(b"after")
++    with pytest.raises(ValueError, match="before snapshot"):
++        stages.copy_pin(source, tmp_path / "copy", expected)
++    expected = file_pin(source)
++    original = stages.shutil.copyfileobj
++
++    def change(incoming, outgoing):
++        original(incoming, outgoing)
++        source.write_bytes(b"mutated during copy")
++
++    monkeypatch.setattr(stages.shutil, "copyfileobj", change)
++    with pytest.raises(ValueError, match="during snapshot"):
++        stages.copy_pin(source, tmp_path / "copy", expected)
++
++
++def test_cli_decode_and_generate_resolve_stage_paths(case, tmp_path, monkeypatch):
++    path = tmp_path / "case.json"
++    case.update(
++        prepared="prepared",
++        runtime_profile="profile.json",
++        decoded_bundle="decoded",
++        decoded_bundle_sha256="0" * 64,
++    )
++    write(path, case)
++    observed = []
++
++    def decode(resolved, output):
++        observed.append(resolved)
++        assert output == tmp_path / "bundle"
++        return {"status": "decoded"}
++
++    monkeypatch.setattr(stages, "prepare_decode", decode)
++    assert cli.main(["decode", str(path), "--output", str(tmp_path / "bundle")]) == 0
++    assert observed[0]["runtime_profile"] == str(tmp_path / "profile.json")
++
++    def generate(resolved):
++        assert resolved["decoded_bundle"] == str(tmp_path / "decoded")
++        return {"status": "complete"}
++
++    monkeypatch.setattr(pipeline, "generate", generate)
++    assert cli.main(["generate", str(path)]) == 1
++    case["runtime_profile"] = str(tmp_path / "profile.json")
++    write(path, case)
++    assert cli.main(["generate", str(path)]) == 0
