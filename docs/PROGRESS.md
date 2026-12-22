@@ -144,15 +144,23 @@ this snapshot is not a live scheduler observation.
   covers serialized finite readback of the original single-span CP4 v3 variant
   only; forward/gradient parity, corrected packed-document isolation, recovery,
   64K capacity, performance, and release qualification remain open.
-  CPU source tests reproduce missing padded boundaries at middle pipeline
-  stages in both retained and Poro 3 SFT sources. The [native correction](reviews/native-packed-pp-boundaries-20261222.json)
-  is now packaged for new preparations while preserving the prior mutable-CWD
-  guards; 245 focused Hub integration tests pass. The first
-  [padded two-document GPU probe](../qualification/megatron/lumi-packed-backend-rejection-20261222.json)
-  stopped before an isolation measurement: the selected TE backend refuses
-  THD input with padding between documents. GPU attention isolation and
-  64K performance remain unqualified. Gemini 4 Neon supplied the applied
-  [human-readable comparison](reviews/context-parallel-comparison-20261222.json).
+  CPU tests confirm missing middle-stage padded boundaries; the
+  [native correction](reviews/native-packed-pp-boundaries-20261222.json)
+  preserves mutable-CWD guards (245 Hub tests pass). Unlike single-span CP4
+  readback success, packed PP4/CP1 fails (isolation undetermined): `.162`
+  [backend rejection](../qualification/megatron/lumi-packed-backend-rejection-20261222.json)
+  and `.171` lifecycle failure remain distinct from v3/v4 (`.179`/`.187`)
+  failures ([independently audited v4 ledger](../qualification/megatron/lumi-packed-v4-observation-20261222.json)).
+  Isolated v3/v4 reports are finite (isolated B differences exactly zero and
+  A/padding positional gradients exactly zero) but partial: first merged
+  native norm `Inf` blocks sensitivity. In evidence-only v4, rank-0 bucket
+  elements are all finite (`max 1.9095e18`, FP64 norm `~1.84865e19`, squared
+  norm 0.432% above FP32 max, native `Inf`), establishing norm-reduction
+  overflow without explaining extreme gradients or kernel/embedding cause;
+  normalized forward Q/K summaries are not tensor equality or backward
+  evidence. Original zero gates hold, no production packing pass exists, and
+  uninstrumented qualification remains required; TRL stays primary (packed
+  isolation separate), 64K performance unqualified ([comparison](../qualification/megatron/CONTEXT_PARALLEL_COMPARISON_20261222.md)).
 
 - **Native RL managed services (22 December):** the [reviewed Hub consumer](reviews/prime-rl-services-20261222.json)
   accepts native optional-judge and multiple-policy metadata, preserving

@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "kind": "native_packed_evidence_only_failure_audit",
+  "status": "finite_element_norm_overflow_observed_isolation_undetermined",
+  "native_owner": "LumiOpen/model-factory-projects",
+  "v4_native_commit": "bc2f29fe85d6052261c733dc186abdd10845cc50",
+  "layout": {
+    "tensor_parallel": 1,
+    "pipeline_parallel": 4,
+    "context_parallel": 1,
+    "data_parallel": 1
+  },
+  "fixture": {
+    "real_document_lengths": [
+      203,
+      179
+    ],
+    "physical_boundaries": [
+      0,
+      256,
+      512
+    ],
+    "forward_tokens": 512,
+    "b_only_shifted_targets": 178,
+    "attention_policy": "physical_span_causal_v1",
+    "tolerances": {
+      "atol": 0,
+      "rtol": 0
+    }
+  },
+  "prior_failures_preserved": [
+    {
+      "step": "24638853.162",
+      "outcome": "padded_THD_backend_rejection_before_numerical_cases"
+    },
+    {
+      "step": "24638853.171",
+      "outcome": "native_validation_lifecycle_assertion"
+    },
+    {
+      "step": "24638853.179",
+      "outcome": "first_merged_native_gradient_norm_Inf",
+      "collection_manifest_sha256": "432dcb8d604e32f7953f3223205bead1a6bf45e10a0accbdb5af165e2a313cfb",
+      "authenticated_files": 121
+    }
+  ],
+  "v3_and_v4_isolated_partial_evidence": {
+    "cases": [
+      "isolated",
+      "isolated_repeat",
+      "isolated_changed"
+    ],
+    "ranks": 4,
+    "reports_per_attempt": 12,
+    "b_logits": 46923955,
+    "b_embedding_output_gradients": 733184,
+    "parameter_gradients": 9093567488,
+    "recorded_values_finite": true,
+    "repeat_and_A_perturbation_differences_exact_zero": true,
+    "A_and_padding_embedding_output_gradients_exact_zero": true,
+    "merged_sensitivity_completed": false,
+    "tensor_statistics_recomputed_locally": false
+  },
+  "v4_failure": {
+    "step": "24638853.187",
+    "state": "FAILED",
+    "exit_code": {
+      "status": 1,
+      "signal": 0
+    },
+    "failed_case": "merged",
+    "native_iteration": 3,
+    "all_ranks_aborted_before_requested_rerun": true,
+    "archive": {
+      "bytes": 890087,
+      "sha256": "c9c6c03bff816581c6be75a370473ee1be4785a131ff0a028b7e92c49b2ae36a"
+    },
+    "collection_manifest": {
+      "bytes": 152791,
+      "sha256": "7ca3efa9f55829c4e5a512c9cda13d4384ef10d13b68230b3b475a9f5d51f79a"
+    },
+    "authenticated_payloads": 738,
+    "observer_records": 606
+  },
+  "rank0_bucket": {
+    "all_elements_finite": true,
+    "elements": 2810263808,
+    "max_abs": 1.9095262420050903e+18,
+    "norm_fp64": 1.8486532718003982e+19,
+    "squared_diagnostic_norm": 3.417518919338317e+38,
+    "float32_max": 3.4028234663852886e+38,
+    "squared_norm_over_float32_max": 1.0043186057396738,
+    "original_native_norm": "positive_inf",
+    "conclusion": "Finite gradient bucket with native FP32 norm-reduction overflow; origin of extreme gradients unresolved."
+  },
+  "peer_buckets": [
+    {
+      "rank": 1,
+      "max_abs": 1020.0,
+      "norm_fp64": 17449.490891169953,
+      "original_native_norm": 17449.48828125
+    },
+    {
+      "rank": 2,
+      "max_abs": 1616.0,
+      "norm_fp64": 18811.237200165702,
+      "original_native_norm": 18811.234375
+    },
+    {
+      "rank": 3,
+      "max_abs": 1688.0,
+      "norm_fp64": 19684.89658143122,
+      "original_native_norm": 19684.892578125
+    }
+  ],
+  "gradient_measurement_stage": "Before native check, DP/CP collective, embedding all-reduce and token normalization; completed parameter summaries are after normalization.",
+  "rope_observations": {
+    "records": 576,
+    "regional_summaries": 2304,
+    "all_regions_finite": true,
+    "merged_query_max_abs": 32.0,
+    "merged_key_max_abs": 55.75,
+    "original_boundaries": [
+      0,
+      256,
+      512
+    ],
+    "apply_rope_fusion": true,
+    "dtype": "bfloat16",
+    "merged_real_A_and_padding_A_summaries_equal_isolated": true,
+    "comparison_scope": "Aggregate summary equality only. Q/K are already normalized; no residual, V or backward-intermediate conclusion."
+  },
+  "independent_audit": {
+    "observer_audit": {
+      "bytes": 132988,
+      "sha256": "e0d64a100651dcfeb0f083b997625562d35e581db8b0305d1c2a700883801783"
+    },
+    "isolated_partial_audit": {
+      "bytes": 58145,
+      "sha256": "7c39f49b42cd9f923eb531a082d0024b13c9e3bc7088ba72ddc334d9c1d1143b"
+    },
+    "findings": {
+      "bytes": 4885,
+      "sha256": "e24fc8e7f7ff7b3030b3171c91bc1e0613091aedb472bf8aba3e7b2407989c67"
+    },
+    "sealed_audit": {
+      "bytes": 1453,
+      "sha256": "8c9b49e37c8186623d8f5a016355005cf410f08567a2c8371fafd8a1fcfaace9"
+    },
+    "complete_archive_and_manifest_authenticated": true,
+    "phase_admissions_and_process_terminal_joins_checked": true,
+    "native_checker_not_run_on_fabricated_missing_cases": true,
+    "gpu_executed_by_auditor": false
+  },
+  "limits": [
+    "Norm-reduction overflow is established for the observed finite bucket; the origin of the extreme gradients is unresolved.",
+    "Bucket summaries do not identify an embedding parameter, token-4 contribution, layer or faulty kernel. Token4 appears in real documents and padding.",
+    "Original native failure gates and zero tolerances remain unchanged; overflow does not authorize bypassing validation.",
+    "No merged repeat/perturbation result, final weight-after witness or complete native collector result. Raw model snapshots remain onsite.",
+    "Instrumentation is evidence-only; later uninstrumented qualification is mandatory even after a full instrumented pass.",
+    "Physical-span policy remains a diagnostic caller. Production integration and TRL selected-mode packed isolation are separate.",
+    "Original padded-THD API, ragged equivalence, generalized packing and other CP/PP layouts are not qualified."
+  ],
+  "evidence_only": true,
+  "uninstrumented_qualification_required": true,
+  "isolation_status": "undetermined",
+  "numerical_status": "failed",
+  "native_validation_preserved": true,
+  "runtime_qualified": false,
+  "production_sft_integrated": false,
+  "release_eligible": false,
+  "documentation_writer": {
+    "actual_model": "gemini-4-neon",
+    "effort": "high",
+    "receipt": {
+      "bytes": 1068,
+      "sha256": "d363327a93c32c76b4d29645266f34bfaf7f125a69233cb7e607c7c92770052a"
+    },
+    "response": {
+      "bytes": 16853,
+      "sha256": "170400abd5924509cdef44943904d8d34210f61736410cce2b9cc5fc7993d342"
+    },
+    "writer_executed_checks": false
+  }
+}
