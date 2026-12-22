@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "decision": "accepted_scoped_native_selectable_subset_implementation",
+  "native_repository": "OpenEuroLLM/oellm-eval",
+  "base_commit": "d4bdc465952964582ed770e3845b4d2362a50840",
+  "native_commit": "88b959303097f191ec72e4d1f1e3774a4417ed6e",
+  "native_tree": "44e38587c4ec5b71adeca6d51a7e72e98e629fa0",
+  "scope": "Explicit nonempty question subsets; exactly four completions per question and plan-derived totals. No new data or runtime admission.",
+  "verification_scope": "retained_bytes_and_claims_consistency",
+  "producer_authenticated": false,
+  "owner": "OpenEuroLLM/oellm-eval; temporary local integration until the native change is accepted upstream.",
+  "tracking": [
+    "https://github.com/OpenEuroLLM/Taskboard/issues/464",
+    "https://github.com/OpenEuroLLM/oellm-eval/issues/168"
+  ],
+  "removal_condition": "Replace this patch with an accepted upstream native revision that preserves these interfaces and evidence contracts; remove only after equivalent reconstruction and qualification.",
+  "native_tests": {
+    "passed": 153,
+    "new_subset_cases": 20,
+    "statements": 670,
+    "branches": 134,
+    "coverage_percent": 100,
+    "exclusions": 0,
+    "old96_preparation_suite_rerun": false
+  },
+  "test_cases": [
+    "1, 3 and 5 question cohorts with distinct per-question fractions and aggregate denominators.",
+    "Missing and duplicate generations preserve all planned slots and prevent reduction over an incomplete population.",
+    "Rebound empty, missing, duplicate and wrong-total prepared plans fail before runtime entry.",
+    "Interrupted first claims remain consumed and resume launches only untouched slots.",
+    "Integrity failures remain prominent while official raw passes and unqualified decision scores are preserved."
+  ],
+  "native_artifacts": {
+    "check-02.command.json": {
+      "sha256": "c3d678d5c9855b5b197a64a75b5f9135fc0bd580b19fbeede8e756a39b3270a1",
+      "bytes": 1011
+    },
+    "check-02.status.json": {
+      "sha256": "214d114fc47794415d3e9e14123b273b1a74ca626f635942ec0c344408b80412",
+      "bytes": 54
+    },
+    "check-02.stdout": {
+      "sha256": "ad3a8b60b24bf13b0228a8d27eb3210c728c2c9aa1fe4167aedc591fe15ac305",
+      "bytes": 739
+    },
+    "check-02.stderr": {
+      "sha256": "5af18519c1b372535a356b27fd9719895cb59bd26eb67a009f82bc85925016ab",
+      "bytes": 751
+    },
+    "check-02.xml": {
+      "sha256": "44591ad2fc03b1b63e4429f896dca93a56d2a5dcc1e65562fa8971d64c7812cd",
+      "bytes": 23115
+    },
+    "check-02.data": {
+      "sha256": "7a1570965d622552156b6700e7fad0ea0d0251c2589dc6689757d038bab98ac0",
+      "bytes": 110592
+    },
+    "check-02.coverage.json": {
+      "sha256": "78d10d2cbc937ff05e8c28416cdd424c443313ca40baf56a1a9573a8fa09ddd6",
+      "bytes": 46017
+    },
+    "style-checks.json": {
+      "sha256": "8daeec01a57b97c39a03366bf37d11dbc97e0dd553571372bac63e90a9ba127d",
+      "bytes": 805
+    },
+    "SOURCE_PINS.json": {
+      "sha256": "51a1b1ac0b919e106753cfada9140b50ada988ab4e21b7d304e83449e7e281e9",
+      "bytes": 581
+    },
+    "REVIEW_DISPOSITION.json": {
+      "sha256": "3cbffd658e37959e5c87b548107f43c6e48bbe94e34b3b7dffa3458217fafcb0",
+      "bytes": 1873
+    },
+    "FIRST_FAILURES.json": {
+      "sha256": "5d218377e52536b87ec0a3852d7edab8ca584b2f3abe955b81a1266b90ecf377",
+      "bytes": 889
+    },
+    "opus-review-01/receipt.json": {
+      "sha256": "9ac16e26233867e4e23e5732794c4cc5fa1bd57ac4408a954d5ef79e83ee4040",
+      "bytes": 2014
+    },
+    "opus-review-01/review.md": {
+      "sha256": "e46fac64a593d6e3eeb1752acb8deb3134825ebd8d1658d0a0324f4cefa99c10",
+      "bytes": 5780
+    },
+    "neon-review-01/receipt.json": {
+      "sha256": "af0bb2df7335653fc77fe2073d94089e751fc6d6c1167671465707f9e4e10a90",
+      "bytes": 2107
+    },
+    "neon-review-01/review.md": {
+      "sha256": "54e882e0aed0c23b7b3ddf7d6b1ac5cf5cf3beeff380ea90bcf9ccdee6521e45",
+      "bytes": 1970
+    }
+  },
+  "native_result": {
+    "sha256": "7a03887f26d21eddefa2b785e2accd0708ef09b42a344f44e016bdabe1839b47",
+    "bytes": 4096
+  },
+  "independent_native_review": {
+    "sha256": "89b5f228be485fe3e09de282ef85ef09b634b70367ce6808289805874be658ce",
+    "bytes": 8229,
+    "accepted": true,
+    "committed_blobs_match_reviewed_pins": true,
+    "unique_tests_verified": 153,
+    "new_subset_cases": 20,
+    "raw_junit_and_sqlite_coverage_verified": true,
+    "tests_rerun": false
+  },
+  "actual_model_reviews": {
+    "opus": {
+      "actual_model": "claude-opus-5-5",
+      "finish_reason": "end_turn",
+      "receipt": {
+        "sha256": "9ac16e26233867e4e23e5732794c4cc5fa1bd57ac4408a954d5ef79e83ee4040",
+        "bytes": 2014
+      },
+      "review": {
+        "sha256": "e46fac64a593d6e3eeb1752acb8deb3134825ebd8d1658d0a0324f4cefa99c10",
+        "bytes": 5780
+      }
+    },
+    "neon": {
+      "actual_model": "gemini-4-neon",
+      "finish_reason": "stop",
+      "receipt": {
+        "sha256": "af0bb2df7335653fc77fe2073d94089e751fc6d6c1167671465707f9e4e10a90",
+        "bytes": 2107
+      },
+      "review": {
+        "sha256": "54e882e0aed0c23b7b3ddf7d6b1ac5cf5cf3beeff380ea90bcf9ccdee6521e45",
+        "bytes": 1970
+      }
+    }
+  },
+  "review_dispositions": {
+    "Neon optional wording": "Adopted exact two-line replacement: selected_keys selects questions; reports retain every planned slot, including missing results. No algorithm/test bytes changed.",
+    "Opus optional non-four finalize test": "Not required for accepted delta. finalize was already plan-derived and unchanged; varied-size partial generation and missing evidence now tested. Existing interrupted-sampler/finalize tests remain passing.",
+    "Opus numeric count strictness": "Preexisting preparer-owned JSON count representation unchanged; outside this count-limit removal.",
+    "Opus CLI stale scope text": "Searched native CLI and guide: no four-question or sixteen remnants.",
+    "Opus real-run scope wording": "The native guide states that larger subset support grants no data/runtime admission; the initial real execution scope remains four questions and sixteen completions."
+  },
+  "first_failures": {
+    "check-01": {
+      "passed": 149,
+      "failed": 2,
+      "cause": "Two new empty-source cases expected the later population guard, but the existing indexed() function already rejected empty input first. Original failure XML/stdout/stderr and test source are retained.",
+      "fix": "Adjusted expected existing guard message and added separate empty-selection cases to exercise the cohort guard. No production change."
+    },
+    "style-first-check": {
+      "issue": "E731 assigned lambda in test plus formatting differences",
+      "fix": "Used named reject() test function and Ruff formatter. Final style checks pass."
+    },
+    "warnings": [
+      "Expected authored runpy module-already-imported warning",
+      "Preexisting pytest_asyncio loop-scope deprecation"
+    ],
+    "prior-native-review": "Accepted d4bdc46 body/source/runtime/results remain unchanged aside from reviewed population changes."
+  },
+  "thin_hub_reconstruction": {
+    "passed": true,
+    "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+    "base_tree": "5fb2bcf5dafa71c0ead4385e4363f14e8b73e1ba",
+    "reconstructed_tree": "44e38587c4ec5b71adeca6d51a7e72e98e629fa0",
+    "patches": [
+      {
+        "patch": "taskboard.patch",
+        "sha256": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c"
+      },
+      {
+        "patch": "retention-timeout.patch",
+        "sha256": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418"
+      },
+      {
+        "patch": "resident-weights.patch",
+        "sha256": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f"
+      },
+      {
+        "patch": "judgearena.patch",
+        "sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011"
+      },
+      {
+        "patch": "composition-labels.patch",
+        "sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc"
+      },
+      {
+        "patch": "bfcl.patch",
+        "sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc"
+      },
+      {
+        "patch": "ifbench-parity.patch",
+        "sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2"
+      },
+      {
+        "patch": "bfcl-non-live.patch",
+        "sha256": "ba711499ff14efc869f26155e0edb006a22761489a41bd0b000a3dfc0d324d47"
+      },
+      {
+        "patch": "lcb-prepare.patch",
+        "sha256": "4b18a0dce4505c27ed8d6d52c6f56f8d2beec7733393c490684e17bbd1909564"
+      },
+      {
+        "patch": "lcb-pipeline.patch",
+        "sha256": "2bc80c62251c82c9a6d3141c9e7fd29d54d86909385dbd0007fea6aee9845fc4"
+      },
+      {
+        "patch": "lcb-subsets.patch",
+        "sha256": "83d1aef9a2041586522e0bbc6776142137c72721a0a720eb3dc8e1eda1651d4f"
+      }
+    ],
+    "pin_sha256": "2a0bea0f9bab19e9ffbde708e791291ce2627bfb6d913e7cf4410d5d528ec129",
+    "changed_files_verified": 4,
+    "exact_native_diff": true,
+    "predecessor_pin_unchanged": true,
+    "wrong_order_rejected_without_mutation": true,
+    "corrupt_digest_rejected_before_apply": true,
+    "native_code_executed": false,
+    "native_tests_rerun": false,
+    "retained_evidence": {
+      "reconstruct.py": {
+        "sha256": "a54703c9caccd01f0f24362a70dc16f9abd27bdab7c729733ed940ba45caef5d",
+        "bytes": 6674
+      },
+      "RECONSTRUCTION.json": {
+        "sha256": "f80e597813cc6ac378bfe5949f0160a50eec18dabd3d71757be21bd4fdb86442",
+        "bytes": 19048
+      },
+      "negative-corrupt-hash.json": {
+        "sha256": "ff100b03d9ec6c007a4fdd12dc4de5bb8410c9034625b766a8b4fdd2c06d2bfc",
+        "bytes": 132
+      },
+      "negative-order.json": {
+        "sha256": "365d777c67f2809c8b9e36ffc06e73432e9b4f0059aec7298af2e8423cfcbb2e",
+        "bytes": 220
+      }
+    }
+  },
+  "policy": "Four completions per question; unchanged native pass@1/avg@4, first claims, raw vectors/metadata, integrity and typed runtime attribution. Missing evidence never shrinks the planned denominator. Decision score remains null.",
+  "initial_real_execution_scope": "Existing four-question/sixteen-completion development cohort only; still unqualified.",
+  "qualification": {
+    "whole_hub": false,
+    "runtime": false,
+    "gpu": false,
+    "real_cohort_execution": false,
+    "data_admission_expanded": false,
+    "taskboard_window_adopted": false,
+    "selection": false,
+    "release": false
+  },
+  "hub_python_changed": false,
+  "new_hub_algorithms": false,
+  "upstream_pushed": false,
+  "real_rows_published": false,
+  "sites_accessed": false
+}

@@ -2,8 +2,9 @@
 
 The optional `lcb-pipeline.patch` connects retained preparation, native BF16 vLLM
 generation, isolated official grading and per-question reporting in `oellm-eval`.
-Apply it **after `lcb-prepare.patch`**; [LCB_PIPELINE_PIN.json](LCB_PIPELINE_PIN.json)
-pins the complete ten-patch order, hashes, native commit and resulting tree.
+Apply it **after `lcb-prepare.patch`**, then apply `lcb-subsets.patch` to support
+explicit nonempty question subsets. [LCB_SUBSETS_PIN.json](LCB_SUBSETS_PIN.json)
+pins the complete eleven-patch order, hashes, native commit and resulting tree.
 The evaluator owns all implementation. The Hub carries this temporary integration
 until the native change is accepted upstream.
 
@@ -16,8 +17,10 @@ before decoding tests or grading model-generated code.
 ## Prepare and run
 
 Use retained input bytes outside Git; no dataset download is part of this route.
-`prepare` accepts an explicit nonempty cohort, while the pipeline requires exactly
-four questions with four completions each. The preparation request, case,
+`prepare`, `generate` and `run` accept an explicit nonempty cohort with four
+completions per question. Select questions through the preparation request's
+`selected_keys`; reports preserve all planned slots, including missing results.
+Subset size support grants no new data or runtime admission. The request, case,
 runtime profile and qualification must agree on the boolean `simulation` scope.
 
 ```sh
@@ -72,13 +75,15 @@ ambiguous helper observations stay visible as unassessed. Runtime attribution
 uses bound typed observations, never resource phrases in candidate or grader text.
 Execution completeness is separate from integrity status.
 
-The [native validation ledger](../../docs/reviews/lcb-native-pipeline-20261222.json)
-records 133 focused CPU tests, full coverage of the four new native modules,
+The [subset validation ledger](../../docs/reviews/lcb-selectable-subsets-20261222.json)
+records 153 focused CPU tests, including 20 subset cases, full coverage of the
+four native modules,
 actual Opus/Neon reviews and independent evidence verification. The patch stack
-reconstructs the exact native tree. Earlier preparation evidence remains in
-[its own ledger](../../docs/reviews/lcb-native-preparation-20261220.json).
+reconstructs the exact native tree. Earlier
+[pipeline](../../docs/reviews/lcb-native-pipeline-20261222.json) and
+[preparation](../../docs/reviews/lcb-native-preparation-20261220.json) evidence remains retained.
 
-**Actual runtime admission and a real four-question/sixteen-generation run remain
+**Actual runtime admission and the initial real four-question/sixteen-generation run remain
 unqualified.** Synthetic ports and trusted wrapper stubs do not qualify pickle
 containment, candidate execution, model serving, native runtime score fidelity or
 site cleanup. Dataset admission and the Taskboard date window remain open.

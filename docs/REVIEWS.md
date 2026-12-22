@@ -1,5 +1,10 @@
 # Independent reviews
 
+The [selectable LCB subset review](reviews/lcb-selectable-subsets-20261222.json)
+accepts plan-derived question totals while retaining four completions per question,
+first claims and integrity gates. Its 153 focused CPU checks and reviewed guide
+support arbitrary nonempty explicit subsets; actual data/runtime admission stays separate.
+
 The [22 December native LCB pipeline review](reviews/lcb-native-pipeline-20261222.json)
 records actual Opus 5.5 high and Gemini 4 Neon high acceptance, independent source
 and validation audit, and exact patch-stack reconstruction. Its scope is the

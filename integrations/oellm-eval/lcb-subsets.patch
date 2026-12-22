@@ -1,0 +1,313 @@
+diff --git a/docs/posttrain-lcb.md b/docs/posttrain-lcb.md
+index 804fefb..d3706ef 100644
+--- a/docs/posttrain-lcb.md
++++ b/docs/posttrain-lcb.md
+@@ -3,14 +3,17 @@
+ `oellm.posttrain_lcb` freezes retained inputs, generates four answers per question
+ with the native BF16 vLLM sampler, grades each frozen answer through an explicitly
+ qualified isolated runtime, and reports every planned completion. The current
+-pipeline accepts an explicit four-question development cohort. It does not adopt
++pipeline accepts an explicit nonempty development cohort. It does not adopt
+ a full Taskboard date window or qualify a selection or release score.
+ 
+ Start with [Prepare a cohort](#prepare-a-cohort), then obtain an admitted
+ [isolated runtime profile](#isolated-runtime-profile), and run the phases below.
+-`prepare` accepts any nonempty explicit cohort; `generate` and `run` require
+-exactly four questions and four completions each. The preparation request, case,
++`prepare`, `generate` and `run` accept any nonempty explicit cohort and retain
++exactly four completions per question. The preparation request, case,
+ runtime profile and qualification must use the same boolean `simulation` value.
++Choose questions via `selected_keys` in the preparation request; reports retain
++all four planned slots for every selected question, including missing results.
++Supporting other subset sizes does not admit new data or qualify a larger run.
+ 
+ The `prepare` step parses only the outer JSON row structure and
+ leaves test cases, metadata, and starter code as opaque strings. It does not
+@@ -78,7 +81,7 @@ source question identity, and decoder/runtime identity remain attached to the ru
+ 
+ `run` stops before grading and reporting if generation is incomplete. Raw worker
+ files and any completed answers remain available. An explicit `report` can show
+-an incomplete population with all sixteen planned slots present once the run has
++an incomplete population with every planned slot present once the run has
+ a final generation receipt (use `finalize` below after sampler failures). A new generation
+ requires a fresh output directory; this route never overwrites an earlier run.
+ Calling `grade` directly on a partial run grades only retained completions and
+@@ -97,7 +100,7 @@ uv run python -m oellm.posttrain_lcb finalize lcb-run-01 --writers-stopped
+ 
+ `--writers-stopped` is the caller's attestation; the finalizer does not observe or
+ terminate workers. It invokes no model and always records a partial run, even
+-when sixteen completions were retained. Inspect cleanup through the site runner.
++when all planned completions were retained. Inspect cleanup through the site runner.
+ 
+ Grade admission reserves exactly one attempt for each frozen completion, decoded
+ sample, and runtime identity in the run's claim store. A failed or interrupted
+diff --git a/oellm/posttrain_lcb_pipeline.py b/oellm/posttrain_lcb_pipeline.py
+index 0218b07..8467fd8 100644
+--- a/oellm/posttrain_lcb_pipeline.py
++++ b/oellm/posttrain_lcb_pipeline.py
+@@ -46,8 +46,8 @@ def load_prepared(root, expected_sha):
+     rows = prepared.indexed((root / "problems.jsonl").read_bytes())
+     keys = manifest["selection"]["selected_keys"]
+     need(
+-        list(rows) == keys and len(keys) == 4,
+-        "This development route requires an explicit four-question cohort",
++        bool(keys) and list(rows) == keys,
++        "Use an explicit nonempty question cohort matching the prepared rows",
+     )
+     need(
+         [item["key"] for item in manifest["items"]] == keys,
+@@ -62,7 +62,8 @@ def load_prepared(root, expected_sha):
+         )
+     plan = prepared.parse((root / "completion-plan.json").read_bytes())
+     need(
+-        plan["samples_per_question"] == 4 and plan["expected_completions"] == 16,
++        plan["samples_per_question"] == 4
++        and plan["expected_completions"] == 4 * len(keys),
+         "Use four planned completions per question",
+     )
+     expected = [f"{key}/sample-{index:02d}" for key in keys for index in range(4)]
+@@ -326,7 +327,9 @@ def generate(case, run_engine=None, tokenizer=None, invoke=None):
+     except Exception as failure:
+         error = {"type": type(failure).__name__, "message": str(failure)}
+     status = (
+-        "complete" if len(rows) == 16 and not malformed and error is None else "partial"
++        "complete"
++        if len(rows) == len(plan) and not malformed and error is None
++        else "partial"
+     )
+     receipt = {
+         "status": status,
+@@ -334,7 +337,7 @@ def generate(case, run_engine=None, tokenizer=None, invoke=None):
+         "malformed_worker_rows": malformed,
+         "simulation": case["simulation"],
+         "runtime_identity": runtime.identity,
+-        "expected_completions": 16,
++        "expected_completions": len(plan),
+         "completions": len(rows),
+         "pins": {path.name: file_pin(path) for path in root.iterdir() if path.is_file()},
+     }
+diff --git a/tests/test_posttrain_lcb_pipeline.py b/tests/test_posttrain_lcb_pipeline.py
+index 455c125..f400032 100644
+--- a/tests/test_posttrain_lcb_pipeline.py
++++ b/tests/test_posttrain_lcb_pipeline.py
+@@ -1,4 +1,4 @@
+-"""Four-question synthetic route with injected isolated-runtime and model ports."""
++"""Synthetic subset routes with injected isolated-runtime and model ports."""
+ 
+ import json
+ from pathlib import Path
+@@ -75,10 +75,15 @@ def profile(tmp_path, *, admitted=True, simulation=True):
+ 
+ 
+ @pytest.fixture
+-def case(tmp_path):
++def case(tmp_path, request):
++    questions = (
++        [row(f"q-{index}") for index in range(request.param)]
++        if hasattr(request, "param")
++        else [row("one", "atcoder"), row("one", "leetcode"), row("two"), row("three")]
++    )
+     req = prepare_request(
+         tmp_path,
+-        [row("one", "atcoder"), row("one", "leetcode"), row("two"), row("three")],
++        questions,
+     )
+     reqpath = tmp_path / "prepare-request.json"
+     write(reqpath, req)
+diff --git a/tests/test_posttrain_lcb_subsets.py b/tests/test_posttrain_lcb_subsets.py
+new file mode 100644
+index 0000000..906cdec
+--- /dev/null
++++ b/tests/test_posttrain_lcb_subsets.py
+@@ -0,0 +1,191 @@
++"""Selectable synthetic populations preserve avg@4 and first-attempt evidence."""
++
++import json
++from pathlib import Path
++
++import pytest
++from test_posttrain_lcb_pipeline import Tokenizer, engine, invoke, write
++from test_posttrain_lcb_pipeline import case as case
++
++from oellm import posttrain_lcb_pipeline as p
++from oellm.posttrain_lcb_results import file_pin
++
++
++def plan(case):
++    return json.loads((Path(case["prepared"]) / "completion-plan.json").read_text())[
++        "attempts"
++    ]
++
++
++@pytest.mark.parametrize("case", [1, 3, 5], indirect=True)
++def test_selectable_population_preserves_four_sample_denominators_and_claims(case):
++    planned = plan(case)
++    expected = {
++        item["question_key"]: (int(item["question_id"].split("-")[-1]) % 5) / 4
++        for item in planned
++    }
++
++    def outcomes(envelope, destination):
++        receipt = invoke(envelope, destination)
++        job = envelope["job"]
++        if job["op"] == "grade-lcb":
++            receipt["payload"]["vector"] = [
++                job["sample_index"] < expected[job["question_key"]] * 4,
++                True,
++            ]
++        return receipt
++
++    report = p.run(case, run_engine=engine, tokenizer=Tokenizer(), invoke=outcomes)
++    root = Path(case["output"])
++    generated = json.loads((root / "generation-complete.json").read_text())
++    assert generated["status"] == "complete"
++    assert generated["expected_completions"] == generated["completions"] == len(planned)
++    assert report["status"] == "complete" and report["execution_complete"]
++    assert [row["completion_id"] for row in report["rows"]] == [
++        row["completion_id"] for row in planned
++    ]
++    assert report["official_raw_per_question"] == expected
++    assert report["official_raw_reduction"]["pass@1"] == sum(expected.values()) / len(
++        expected
++    )
++    claims = {path.name: file_pin(path) for path in (root / "grade-claims").iterdir()}
++    assert len(claims) == len(planned)
++
++    def reject(*args):
++        pytest.fail("A first grade or frozen reducer was retried")
++
++    p.grade(root, invoke=reject)
++    again = p.report(root, output=root / "report-again.json", invoke=reject)
++    assert again["official_raw_per_question"] == expected
++    assert {
++        path.name: file_pin(path) for path in (root / "grade-claims").iterdir()
++    } == claims
++
++
++@pytest.mark.parametrize("case", [1, 3, 5], indirect=True)
++def test_missing_and_duplicate_generations_keep_all_subset_slots(case):
++    planned = plan(case)
++
++    def missing_and_duplicate(case, requests, destination):
++        engine(case, requests, destination)
++        path = destination / "worker-0.jsonl"
++        lines = path.read_text().splitlines(keepends=True)
++        # The last sample is absent; a second copy of the first cannot replace it.
++        path.write_text("".join(lines[:-1] + [lines[0]]))
++
++    generated = p.generate(
++        case,
++        run_engine=missing_and_duplicate,
++        tokenizer=Tokenizer(),
++        invoke=invoke,
++    )
++    root = Path(case["output"])
++    raw = file_pin(root / "worker-0.jsonl")
++    assert generated["status"] == "partial"
++    assert generated["expected_completions"] == len(planned)
++    assert generated["completions"] == len(planned) - 1
++    assert "Duplicate" in generated["malformed_worker_rows"][0]["error"]
++    p.grade(root, invoke=invoke)
++    report = p.report(root)
++    assert len(report["rows"]) == len(planned)
++    assert report["rows"][-1]["completion_id"] == planned[-1]["completion_id"]
++    assert report["rows"][-1]["outcome"] == "infra_missing"
++    assert report["official_raw_per_question"] is None
++    assert report["official_raw_reduction"] is None
++    assert not report["execution_complete"]
++    assert report["status"] == "incomplete"
++    assert len(list((root / "grade-claims").iterdir())) == len(planned) - 1
++    p.grade(root, invoke=lambda *args: pytest.fail("A captured sample was regraded"))
++    assert file_pin(root / "worker-0.jsonl") == raw
++
++
++@pytest.mark.parametrize("case", [1, 5], indirect=True)
++@pytest.mark.parametrize(
++    "damage", ["empty", "empty-selection", "missing", "duplicate", "wrong-total"]
++)
++def test_rebound_invalid_subset_population_fails_before_runtime(case, damage):
++    root = Path(case["prepared"])
++    manifest = json.loads((root / "manifest.json").read_text())
++    planned = json.loads((root / "completion-plan.json").read_text())
++    if damage in ("empty", "empty-selection"):
++        if damage == "empty":
++            (root / "problems.jsonl").write_text("")
++        manifest["selection"]["selected_keys"] = []
++        manifest["items"] = []
++        planned["attempts"] = []
++        planned["expected_completions"] = 0
++        message = (
++            "Retained source is empty"
++            if damage == "empty"
++            else "nonempty question cohort"
++        )
++    elif damage == "missing":
++        planned["attempts"].pop()
++        message = "completion tuple population differs"
++    elif damage == "duplicate":
++        planned["attempts"][-1] = planned["attempts"][0]
++        message = "completion tuple population differs"
++    else:
++        planned["expected_completions"] -= 4
++        message = "four planned completions per question"
++    write(root / "completion-plan.json", planned)
++    manifest["problems_sha256"] = file_pin(root / "problems.jsonl")["sha256"]
++    manifest["completion_plan_sha256"] = file_pin(root / "completion-plan.json")["sha256"]
++    write(root / "manifest.json", manifest)
++    case["prepared_sha256"] = file_pin(root / "manifest.json")["sha256"]
++    with pytest.raises(ValueError, match=message):
++        p.generate(
++            case,
++            run_engine=engine,
++            tokenizer=Tokenizer(),
++            invoke=lambda *args: pytest.fail("Invalid population reached runtime"),
++        )
++    assert not Path(case["output"]).exists()
++
++
++@pytest.mark.parametrize("case", [1, 5], indirect=True)
++def test_interrupted_first_claim_never_shrinks_subset_denominator_or_retries(case):
++    planned = plan(case)
++    p.generate(case, run_engine=engine, tokenizer=Tokenizer(), invoke=invoke)
++    root = Path(case["output"])
++
++    def interrupted(envelope, destination):
++        raise KeyboardInterrupt("Synthetic interruption after first reservation")
++
++    with pytest.raises(KeyboardInterrupt):
++        p.grade(root, invoke=interrupted)
++    claim = next((root / "grade-claims").iterdir())
++    first_pin = file_pin(claim)
++    calls = []
++
++    def untouched(envelope, destination):
++        calls.append(envelope["binding"]["completion_id"])
++        return invoke(envelope, destination)
++
++    p.grade(root, invoke=untouched)
++    assert calls == [row["completion_id"] for row in planned[1:]]
++    assert file_pin(claim) == first_pin
++    report = p.report(root)
++    assert len(report["rows"]) == len(planned)
++    assert report["rows"][0]["outcome"] == "infra_claim_without_record"
++    assert report["official_raw_per_question"] is None
++    assert report["official_raw_reduction"] is None
++    assert not report["execution_complete"]
++
++
++@pytest.mark.parametrize("case", [1, 5], indirect=True)
++def test_subset_integrity_failure_keeps_official_raw_pass_visible(case):
++    def anomaly(envelope, destination):
++        receipt = invoke(envelope, destination)
++        if envelope["job"]["op"] == "grade-lcb":
++            receipt["payload"]["code"] = ""
++            receipt["payload"]["integrity"].update(
++                empty_extraction=True, imported_helper_collision=True
++            )
++        return receipt
++
++    result = p.run(case, run_engine=engine, tokenizer=Tokenizer(), invoke=anomaly)
++    assert result["status"] == "grader_integrity_failed"
++    assert len(result["grader_integrity_failures"]) == len(plan(case))
++    assert result["official_raw_reduction"]["pass@1"] == 1.0
++    assert result["decision_score"] is None and result["release_eligible"] is False

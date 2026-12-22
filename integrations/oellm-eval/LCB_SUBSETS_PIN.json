@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "base_pin": "LCB_PIPELINE_PIN.json",
+  "base_pin_sha256": "ca328326c83dbfd3c8c4e42a7d85141cbc3ea188116c02536038a10128220d6f",
+  "base_commit": "d4bdc465952964582ed770e3845b4d2362a50840",
+  "base_tree": "5fb2bcf5dafa71c0ead4385e4363f14e8b73e1ba",
+  "native_commit": "88b959303097f191ec72e4d1f1e3774a4417ed6e",
+  "native_tree": "44e38587c4ec5b71adeca6d51a7e72e98e629fa0",
+  "patch": "lcb-subsets.patch",
+  "patch_sha256": "83d1aef9a2041586522e0bbc6776142137c72721a0a720eb3dc8e1eda1651d4f",
+  "changed_files_sha256": {
+    "docs/posttrain-lcb.md": "d233a5749dc80955a9dea6fe51e4ed358d2e3b45df62d2d0f6eed4bc41eda45e",
+    "oellm/posttrain_lcb_pipeline.py": "41c31e71d27126acc1841491d25b8d20b0ae046d7782ccb7c9fdcb92e25763fc",
+    "tests/test_posttrain_lcb_pipeline.py": "cb5343b4e955d593eee387dbbfa793e12920905126872d8fb6664fdd65cc87e4",
+    "tests/test_posttrain_lcb_subsets.py": "8a95dae10e4ea35c094bbdf51aee0a7771e5c89d26407cced5e50fde524a7357"
+  },
+  "patch_stack": [
+    "taskboard.patch",
+    "retention-timeout.patch",
+    "resident-weights.patch",
+    "judgearena.patch",
+    "composition-labels.patch",
+    "bfcl.patch",
+    "ifbench-parity.patch",
+    "bfcl-non-live.patch",
+    "lcb-prepare.patch",
+    "lcb-pipeline.patch",
+    "lcb-subsets.patch"
+  ],
+  "patch_stack_sha256": {
+    "taskboard.patch": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c",
+    "retention-timeout.patch": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418",
+    "resident-weights.patch": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f",
+    "judgearena.patch": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+    "composition-labels.patch": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+    "bfcl.patch": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+    "ifbench-parity.patch": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2",
+    "bfcl-non-live.patch": "ba711499ff14efc869f26155e0edb006a22761489a41bd0b000a3dfc0d324d47",
+    "lcb-prepare.patch": "4b18a0dce4505c27ed8d6d52c6f56f8d2beec7733393c490684e17bbd1909564",
+    "lcb-pipeline.patch": "2bc80c62251c82c9a6d3141c9e7fd29d54d86909385dbd0007fea6aee9845fc4",
+    "lcb-subsets.patch": "83d1aef9a2041586522e0bbc6776142137c72721a0a720eb3dc8e1eda1651d4f"
+  },
+  "scope": "Any explicit nonempty question cohort, with exactly four completions per question; plan-derived totals preserve first attempts, raw scores, integrity and missing slots.",
+  "owner": "OpenEuroLLM/oellm-eval; temporary local integration until the native change is accepted upstream.",
+  "tracking": [
+    "https://github.com/OpenEuroLLM/Taskboard/issues/464",
+    "https://github.com/OpenEuroLLM/oellm-eval/issues/168"
+  ],
+  "removal_condition": "Replace this patch with an accepted upstream native revision that preserves these interfaces and evidence contracts; remove only after equivalent reconstruction and qualification.",
+  "validation": {
+    "focused_tests": 153,
+    "new_subset_tests": 20,
+    "coverage_scope": [
+      "oellm/posttrain_lcb_results.py",
+      "oellm/posttrain_lcb_runtime.py",
+      "oellm/posttrain_lcb_pipeline.py",
+      "oellm/posttrain_lcb_worker.py"
+    ],
+    "statements": 670,
+    "branches": 134,
+    "coverage_percent": 100,
+    "exclusions": 0,
+    "old96_preparation_suite_rerun": false,
+    "whole_hub_qualification": false,
+    "details": "../../docs/reviews/lcb-selectable-subsets-20261222.json"
+  },
+  "initial_real_execution_scope": "Existing four-question/sixteen-completion development cohort only; still unqualified.",
+  "data_admission_expanded": false,
+  "actual_site_execution": false,
+  "runtime_qualified": false,
+  "real_four_question_run_completed": false,
+  "gpu_qualified": false,
+  "selection_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false
+}

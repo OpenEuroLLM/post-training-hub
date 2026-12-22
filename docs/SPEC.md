@@ -1507,8 +1507,10 @@ Taskboard-window approval, generation, decoding, executor or grading qualificati
 Native tests: `tests/test_posttrain_lcb.py`; integration and reviewed scope:
 [LiveCodeBench preparation](../integrations/oellm-eval/LCB.md).
 
-EV22: the optional native `oellm.posttrain_lcb` pipeline requires exactly four
-prepared questions and four completions each. `generate` preserves the official
+EV22: the optional native `oellm.posttrain_lcb` pipeline accepts any explicit
+nonempty prepared question cohort with four completions each. The frozen plan
+defines the total population; incomplete or duplicate evidence cannot shrink its
+denominator. `generate` preserves the official
 system/user prompt through the model's template and retains completion identities,
 tokens and finish reasons. Decode, extraction, official wrapper grading and
 reduction execute only through an explicitly admitted isolated runtime. Grade

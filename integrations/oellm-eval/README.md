@@ -68,6 +68,7 @@ it preserves native grading behavior.
 
 The optional [LiveCodeBench development pipeline](LCB.md) freezes retained inputs,
 generates four completions per question, and retains isolated official grading
-and reports. Apply `lcb-pipeline.patch` after `lcb-prepare.patch`. The exact
-four-question route still requires actual isolated-runtime admission; CPU
+and reports. Apply `lcb-pipeline.patch` after `lcb-prepare.patch`, then
+`lcb-subsets.patch` for any explicit nonempty question subset with four completions
+per question. The route still requires actual isolated-runtime admission; CPU
 validation does not qualify a real model run or adopt a Taskboard score.

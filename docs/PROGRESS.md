@@ -728,6 +728,12 @@ are implied.
     and reconstructs its exact tree after `lcb-prepare.patch`. Actual isolated
     runtime admission, real cohort execution and selection/release qualification
     remain open; no Hub scorer was introduced.
+    The subsequent [selectable-subset change](reviews/lcb-selectable-subsets-20261222.json)
+    removes the prototype's four-question limit: any explicit nonempty cohort
+    retains four completions per question, with plan-derived totals and unchanged
+    first-attempt and integrity rules. All 153 focused CPU checks pass, including
+    20 subset cases; Opus, Neon and independent reviews accept the native change.
+    The initial real execution scope remains the same four retained questions.
     [Fresh Terra/Luna trials](reviews/lcb-preparation-actors-20261220.json)
     passed 19 checks each for fixed-window recovery and compound source IDs;
     both initial harness defects and their corrections are retained.
