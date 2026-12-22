@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_judge_capacity_observation",
+  "date": "2026-12-22",
+  "simulation": false,
+  "synthetic_request": true,
+  "status": "passed_within_stated_scope",
+  "site": "tensorwave",
+  "gpu": "AMD Instinct MI325X / gfx942",
+  "native_revision": "6de9871cb3a90e1f4eaea7c6945bd002ddc104f9",
+  "executed_hub_revision": "dd5e646",
+  "scheduler": {
+    "allocation": "70575",
+    "step": "70575.5",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed_seconds": 317
+  },
+  "configuration": {
+    "model": "Qwen3.8-27B",
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "model_dtype": "bfloat16",
+    "fp32_lm_head": true,
+    "fp32_router_logits": true,
+    "tensor_parallel": 2,
+    "data_parallel": 1,
+    "gpu_memory_utilization": 0.85,
+    "max_num_seqs": 16,
+    "previous_context": 36864,
+    "tested_context": 49152,
+    "prepared_inputs_mutated": false,
+    "derived_config_changes": [
+      "model.max_model_len",
+      "output_dir"
+    ]
+  },
+  "request": {
+    "case": "Native rubric judge, Finnish synthetic answer using 32,768 policy tokens",
+    "policy_tokens": 32768,
+    "judge_prompt_tokens": 37594,
+    "configured_output_budget": 256,
+    "actual_output_tokens": 93,
+    "finish_reason": "stop",
+    "truncated": false,
+    "messages_sha256": "59784efd4187dbc7f7752e39d034bdb1c4cc535e70c31344af937ca2f41650bf"
+  },
+  "sizing": {
+    "tasks": 9,
+    "synthetic_probes": 45,
+    "largest_input_plus_output_budget": 37850,
+    "fits_previous_context": false,
+    "universal_bound_proven": false
+  },
+  "cleanup": {
+    "native_owned_processes": 8,
+    "known_processes_remaining": 0,
+    "http_and_rpc_listeners_refused": true,
+    "worker_uuid_joined_to_smi_unique_ids": true,
+    "judge_gpu_use_and_allocated_memory_reported_percent": 0,
+    "device_index_note": "Join UUIDs: HIP/ROCR selector 7 is ROCm-SMI card 5 here; ordinal equality is not assumed. Percent readings are rounded."
+  },
+  "evidence": {
+    "terminal_archive": {
+      "bytes": 253966,
+      "sha256": "aaf2b848a12d68ad1893b23e23a1c060ed9ebde14182eefe3394fa7c2cfed1e1"
+    },
+    "terminal_files": 32,
+    "additional_gpu_observation_sha256": "6faed68ebef5e565879d8fe74c269ccc190655e5e4ed8dda77183ec664af877d",
+    "gpu_identity_join_sha256": "64b2473b91ca6429fc5e4dc0e2fcdb02b5bb91b4dd5e146f5aa2e5fd5e5d4a58",
+    "probe_sha256": "e175e84f5ce4b84527606bb432f6944c371cb1bd10c68a7a2f0ba7d8c7974ac9",
+    "runtime_profile_sha256": "7ef2c079c9c03b4093a329ffdb3180f37c6eb58efac2c881ad13f460e2c160de",
+    "container_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+    "private_raw_packet_retained": true
+  },
+  "limits": [
+    "One real long-request GPU capacity probe; not a universal bound or concurrency/throughput qualification.",
+    "The 256-token output reserve was configured; the model stopped after 93 tokens.",
+    "No rubric-quality, numerical-parity, trainer update, recovery or release qualification.",
+    "The stationary math-only screen was concurrent on separate GPU identities; no whole-node-idle claim.",
+    "Shutdown log retained a Python shared_memory resource-tracker warning; known owned PIDs were absent and judge listeners refused."
+  ],
+  "review": {
+    "local_source_review": "Independent local reviewer caught and corrected stale 4K/8100 argument assertions before execution.",
+    "independent_terminal_audit": "Root compared exactconfigdiff, request counts, pinned packet and UUID/process/listener evidence.",
+    "external_terminal_review": false
+  }
+}

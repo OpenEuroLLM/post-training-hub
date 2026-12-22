@@ -32,6 +32,23 @@ current ordinary seven-update IFEval launch scope. These are concrete replay
 limits, not evidence that the bounded runs failed. Native implementations own
 the missing execution capabilities; the Hub retains recipes and their evidence.
 
+## TensorWave 32K RL target, 22 December
+
+While LUMI is unavailable, prioritize the end-to-end Prelude path on TensorWave
+and a separately pinned Poro-source async baseline. RL context is at least 32,768
+tokens; shorter smoke cases do not qualify that target. The current fixed math
+cohort uses 32K context/completion budgets and remains in flight. It has not yet
+established usable training yield or numerical agreement for those trajectories.
+
+The [48K judge-capacity probe](../qualification/prime_rl/tensorwave/judge-48k-capacity-20261222.json)
+completed on two MI325X GPUs: the server accepted the exact 37,594-token native
+rubric prompt and generated 93 tokens. This addresses the observed 36K capacity
+failure for that synthetic Finnish case. It does not qualify all possible
+answers, rubric quality or the full mixed training workload. The original
+prepared bundles stayed unchanged; a fresh larger-capacity judge config is needed
+before the full mixture. Worker UUIDs, owned process identities, ports and the
+original Slurm terminal record support scoped cleanup; raw warnings remain retained.
+
 ## Execution status
 
 **22 December access interruption:** LUMI SSH now rejects access with a security
