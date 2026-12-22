@@ -15,6 +15,23 @@ Reuse valid evidence within its tested scope and rerun the affected checks when
 inputs, runtime or parallelism change. Keep the normal launch and recovery path
 short; detailed receipts support that path without becoming the user's workflow.
 
+**22 December TensorWave priority:** while LUMI is unavailable, complete the
+end-to-end Prelude path on TensorWave. Establish a baseline from Poro's retained
+Prime-RL code, configuration and async execution before tuning Prelude's RL
+environments. Pin the historical evidence and distinguish Poro's demonstrated
+workload from the still-unqualified transfer to Prelude and TensorWave. Keep
+hardware adaptations explicit and compare one material change at a time.
+
+**RL context target: at least 32,768 tokens.** Shorter cases are smoke tests and
+do not qualify the training pipeline. Preserve explicit historical per-arm
+completion overrides; judge capacity must separately accommodate its tokenizer,
+grading prompt and output. Do not silently reduce context to make a run fit.
+
+**Current access: LUMI is closed/unavailable.** Do not attempt alternate login
+hosts or launch work there. Continue TensorWave and local work; collect unknown
+historical LUMI outcomes before retrying once legitimate access returns. The
+20 December authorization below records the earlier allocation history.
+
 **Live execution status, 20 December 2026: Jonathan explicitly resumed LUMI.**
 The root agent coordinates site access and owns bounded allocations;
 local implementation and review agents continue their assigned local work.

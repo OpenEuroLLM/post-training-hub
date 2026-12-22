@@ -6,7 +6,13 @@ recorded in `NORTH_STAR_HISTORY_20261220.md`, `docs/PROGRESS_REVIEW_HISTORY_2026
 progress notes, or inherited chat history; treat archived snapshots as read-only
 context, never live authorization.
 
-**Current execution status, 20 December: LUMI RESUMED BY JONATHAN.**
+**Current execution status, 22 December: LUMI is unavailable.** Continue
+TensorWave and local work; do not try alternate LUMI hosts. Prioritize end-to-end
+Prelude training and a baseline from Poro's retained RL code/settings, including
+async execution. RL context must be at least 32,768 tokens; shorter smoke tests
+do not qualify the training path. Refresh live site state before new work.
+
+**Earlier execution status, 20 December: LUMI RESUMED BY JONATHAN.**
 Jonathan explicitly authorized LUMI work again after returning. The root agent
 owns site access and allocation coordination; local review/implementation agents
 must not start independent site work. Owned allocation 24608588 was cancelled
