@@ -17,6 +17,13 @@
       "native_tree": "d5cf00ffcb0f5af7572c8876dd9b796f978c6b27",
       "sha256": "74a3d49684bc96e0134cacf641d19a7a713e16e8b8f6b795052fbd0a262fea55",
       "bytes": 9605
+    },
+    "managed-services.patch": {
+      "base_commit": "e53f624e1e73a75088caaa29812d31212245d22b",
+      "native_commit": "c04b5a584ab2dfc9cc8f0abd9e2c1a66b4c8061e",
+      "native_tree": "a7ccbd3510ff4a3e6fcd3dae941665fbae811a48",
+      "sha256": "78f9f6098225c06dc4295e36c20dcbc0dca395fc0426f54a72956e1ce77215ae",
+      "bytes": 133881
     }
   },
   "submodules": {
@@ -41,5 +48,9 @@
       "evidence": "../../docs/reviews/tensorwave-bf16-postrun-20261221.json"
     }
   },
-  "qualification": "The reconstructed trees preserve source, not installed providers or qualification of a new runtime, parent, data or layout. cc29 diagnostic parity additions are excluded."
+  "qualification": "The reconstructed trees preserve source, not installed providers or qualification of a new runtime, parent, data or layout. cc29 diagnostic parity additions are excluded.",
+  "managed_services_scope": {
+    "review": "../../docs/reviews/prime-rl-services-20261222.json",
+    "qualification": "CPU producer/consumer compatibility only. Managed judge and multiple policy replicas are not site-qualified; NCCL transport and resume remain unsupported in this prepared route."
+  }
 }

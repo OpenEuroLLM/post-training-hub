@@ -98,6 +98,14 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Native RL managed services (22 December):** the [reviewed Hub consumer](reviews/prime-rl-services-20261222.json)
+  accepts native optional-judge and multiple-policy metadata, preserving
+  singleton compatibility. Root integration passes 220 focused Hub tests;
+  the [source pin](../integrations/prime-rl/ORDINARY_BF16_PIN.json) reconstructs
+  native `c04b5a5` with its exact recorded tree. Native owns role lifecycle
+  and scientific journals. These are CPU compatibility results; service-layout
+  GPU qualification, historical Run 3d NCCL transfer and resume remain open.
+
 The fresh CP1 checkpoint's [finite readback](../qualification/megatron/lumi-cp1-v2-readback-20261222.json)
 passes independent review: all 399 tensors match across two exports, 333 changed
 from the released parent, and all 1,197 finiteness observations pass. Both exports

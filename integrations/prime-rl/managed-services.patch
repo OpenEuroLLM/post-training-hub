@@ -1,0 +1,3134 @@
+diff --git a/configs/prelude/run3-services/PROVENANCE.json b/configs/prelude/run3-services/PROVENANCE.json
+new file mode 100644
+index 00000000..e6329374
+--- /dev/null
++++ b/configs/prelude/run3-services/PROVENANCE.json
+@@ -0,0 +1,17 @@
++{
++  "historical_source_repository": "https://github.com/OpenEuroLLM/post-training-hub",
++  "historical_source_commit": "e3cf5e749bfa6eb2d2d90213b6dddfe3defa9842",
++  "historical_files": {
++    "train_config.toml": "83d4ceeaf51dbd9b0ff39dbcb243f6c7679bc4b7a005c1d05129c974b026beaa",
++    "orch_config.toml": "7c848dfae08362954d797f0bab50c8649a895620e1b07565f50e3eaa7143dde1"
++  },
++  "explicit_full_experiment_changes": [
++    "Fresh local HF parent binding; no optimizer resume",
++    "Filesystem request_drain replaces historical NCCL",
++    "Observed ordinary native BF16 controls and token export",
++    "Authored 8 trainer ranks; 32 TP1/DP1 policies packed 8 per host; judge on final dedicated host",
++    "Judge TP1/DP8 with one API server and 36864 context from retained mixed-v2 launcher, not recovered exact Run3d judge config",
++    "Offline tracking and new experiment name"
++  ],
++  "qualification": "unqualified; full experiment is not an exact historical replay"
++}
+diff --git a/configs/prelude/run3-services/README.md b/configs/prelude/run3-services/README.md
+new file mode 100644
+index 00000000..ed96c873
+--- /dev/null
++++ b/configs/prelude/run3-services/README.md
+@@ -0,0 +1,90 @@
++# Managed Run 3 services
++
++These native schema-2 examples exercise a frozen rubric judge and independent
++TP1/DP1 policy replicas. They require explicitly provisioned local assets, a
++pinned runtime and an existing homogeneous Slurm step. They do not allocate
++nodes, download data or qualify a new model/runtime/layout.
++
++| Example | Purpose | Layout and science |
++| --- | --- | --- |
++| `bounded-test/` | Service/runtime test, not a learning result | 3 hosts with 2 assigned GPUs each: 2 trainer ranks, 2 policies on one host, one TP1/DP1 judge. Two updates, context 2048, batch 16/group 4; English math and thinking judge arms only. |
++| `full-fresh-filesystem/` | Proposed full reward-mix experiment, not a historical replay | 6 hosts with 8 assigned GPUs each: 8 trainer ranks, 32 policies on 4 hosts, one TP1/DP8 judge. Run 3d's 150 updates, context 32768, batch 1024/group 8 and nine reward arms. |
++
++The full example explicitly replaces historical NCCL with filesystem
++`request_drain` and `resume_step=-1` with a fresh output. Selecting the exact
++Run 2 global-300 HF weights preserves that weight ancestry but does not restore
++optimizer state; selecting SFT v3 starts a different lineage. The parent is never
++selected automatically. Numerical controls come from ordinary native BF16.
++The separate judge settings are an authored proposal derived from the retained
++launcher, not recovered exact Run 3d judge configuration. `PROVENANCE.json`
++records these changes. **Confirm this experiment choice before site execution.**
++
++NCCL and resume remain explicitly unsupported by schema-2. Passing CPU
++preparation does not establish 32K fit, numerical parity or support for all
++multi-turn/truncation observation cases. The full example must pass those
++native checks before it can be called ready for the intended run.
++
++Copy the selected example, fill `bindings.example.json` as `paths.json` and
++prepare within the selected native runtime. Every placeholder is a complete
++string value; remove unused bindings when editing the recipe. Runtime/provider
++hashes must come from that runtime's actual role receipts.
++
++```bash
++uv run --no-project --offline --python "$RUNTIME_PYTHON" \
++  python -m prime_rl.utils.prepare_components \
++  --trainer trainer.toml --orchestrator orchestrator.toml \
++  --inference inference.toml --deployment deployment.toml --judge judge.toml \
++  --bindings paths.json --pin-parent --output /absolute/shared/NEW_PREP
++```
++
++The native worker command, once per node inside the owned step, is:
++
++```bash
++uv run --no-project --offline --python "$RUNTIME_PYTHON" \
++  python -m prime_rl.utils.run_prepared /absolute/shared/NEW_PREP \
++  --timeout-seconds 3600
++```
++
++The example lifetime is an execution budget to replace with an explicit site
++budget. Set `PRIME_RL_TRAINER_RDZV_PORT` identically on every worker. Reserve one
++Slurm task per node with exact numeric GPU visibility and retain the scheduler
++terminal records. Task zero is the trainer; following tasks host policy replicas
++in endpoint order; the final task hosts the judge. The first policy task also
++owns the CPU orchestrator and completion collection. Policy replicas on one host
++use consecutive ports starting at `inference.server.port`. Bind remote URLs to
++the actual assigned hosts, and use a reachable wildcard inference listen host.
++The judge URL is `http://HOST:8100` without `/v1`; policy URLs end with `/v1`.
++
++The ordinary Hub adapter must understand the extended native schema-2 service
++plan before it can consume these handoffs. Updating only its source pin is
++insufficient. Preparation, native execution and CPU simulations make no Hub
++integration or GPU qualification claim.
++
++Each policy engine independently drains requests before filesystem reloads and
++acknowledges permanent closure. Any missing engine, failed service, incomplete
++load, missing acknowledgement or failed cleanup fails the run. The judge is
++frozen, inventoried separately and receives no policy observation or reload
++controls. Its readiness requires an owned listening process and the expected
++model ID. Its model inventory is checked again before completion. A completed
++run remains unqualified until numerical, checkpoint/export and evaluation checks
++for the intended runtime and recipe pass.
++
++Multi-policy request-drain is an explicit client opt-in:
++`model.client.request_drain_replicas` must equal the deployment's replica count.
++Combined prepared runs keep their one-policy boundary. Native preparation pins
++separate `inference-N.toml` and `.effective.toml` files for each process; the
++launcher applies no per-replica CLI overrides. Prepared service children own
++`NO_PROXY=*`/`no_proxy=*`; authored proxy overrides are rejected.
++
++The proposed filesystem experiment drains each engine independently. Replicas
++can temporarily serve different generations while an update is in flight;
++this is not the historical NCCL fleet barrier. Each request retains its actual
++physical generation. The terminal verifier requires every replica to share the
++same parent and ordered observed trainer checkpoint sequence. This distinction
++is part of the explicit experiment choice above, not a claim of historical
++update-timing equivalence.
++
++`deployment.observation_timeout_seconds` is an explicit site budget for the
++final journal audit (default 30 seconds). The proposed full example authors
++600 seconds; size it from the intended evidence volume and outer execution
++budget. It is not a token or row cap, and expiry records a failed attempt.
+diff --git a/configs/prelude/run3-services/bounded-test/bindings.example.json b/configs/prelude/run3-services/bounded-test/bindings.example.json
+new file mode 100644
+index 00000000..05b68b5b
+--- /dev/null
++++ b/configs/prelude/run3-services/bounded-test/bindings.example.json
+@@ -0,0 +1,18 @@
++{
++  "DATA_EU_THINK": "REPLACE_DATA_EU_THINK",
++  "DATA_MATH_EN": "REPLACE_DATA_MATH_EN",
++  "EXCLUDE_TASKS_PATH": "REPLACE_EXCLUDE_TASKS_PATH",
++  "FASTTEXT_LID_PATH": "REPLACE_FASTTEXT_LID_PATH",
++  "GLOO_SOCKET_IFNAME": "REPLACE_GLOO_SOCKET_IFNAME",
++  "JUDGE_MODEL": "REPLACE_JUDGE_MODEL",
++  "JUDGE_URL": "REPLACE_JUDGE_URL",
++  "NATIVE_INTERFACE_SHA256": "REPLACE_NATIVE_INTERFACE_SHA256",
++  "NATIVE_PROVIDER_SHA256": "REPLACE_NATIVE_PROVIDER_SHA256",
++  "NATIVE_SAMPLER_RUNTIME_SHA256": "REPLACE_NATIVE_SAMPLER_RUNTIME_SHA256",
++  "NATIVE_TRAINER_RUNTIME_SHA256": "REPLACE_NATIVE_TRAINER_RUNTIME_SHA256",
++  "NCCL_SOCKET_IFNAME": "REPLACE_NCCL_SOCKET_IFNAME",
++  "NLTK_DATA": "REPLACE_NLTK_DATA",
++  "POLICY_MODEL": "REPLACE_POLICY_MODEL",
++  "ROLLOUT_URL_01": "REPLACE_ROLLOUT_URL_01",
++  "ROLLOUT_URL_02": "REPLACE_ROLLOUT_URL_02"
++}
+diff --git a/configs/prelude/run3-services/bounded-test/deployment.toml b/configs/prelude/run3-services/bounded-test/deployment.toml
+new file mode 100644
+index 00000000..572158c4
+--- /dev/null
++++ b/configs/prelude/run3-services/bounded-test/deployment.toml
+@@ -0,0 +1,8 @@
++# Authored bounded-test experiment; see ../README.md for scope and explicit differences.
++type = "multi_node"
++num_train_nodes = 1
++gpus_per_node = 2
++num_infer_nodes = 1
++num_infer_replicas = 2
++policy_replicas_per_node = 2
++orchestrator_on_inference = true
+diff --git a/configs/prelude/run3-services/bounded-test/inference.toml b/configs/prelude/run3-services/bounded-test/inference.toml
+new file mode 100644
+index 00000000..4e480f51
+--- /dev/null
++++ b/configs/prelude/run3-services/bounded-test/inference.toml
+@@ -0,0 +1,90 @@
++# Authored bounded-test experiment; see ../README.md for scope and explicit differences.
++enable_lora = false
++max_loras = 8
++max_cpu_loras = 100
++enable_prefix_caching = false
++gpu_memory_utilization = 0.8
++api_server_count = 1
++data_parallel_rpc_port = 13361
++seed = 0
++enable_expert_parallel = false
++all2all_backend = "allgather_reducescatter"
++enable_eplb = false
++enable_dbo = false
++use_deep_gemm = false
++weight_update_consistency = "request_drain"
++request_drain_timeout_s = 300.0
++use_pd_kv_transfer = false
++enable_return_routed_experts = false
++enable_fp32_lm_head = true
++enable_fp32_router_logits = true
++enable_hf_qwen3_rms_norm = false
++preserve_hf_qwen3_ops = true
++dry_run = false
++
++[server]
++host = "0.0.0.0"
++port = 8000
++liveness_timeout_seconds = 30.0
++
++[model]
++name = "${POLICY_MODEL}"
++trust_remote_code = false
++dtype = "bfloat16"
++max_model_len = 2048
++enforce_eager = true
++tool_call_parser = "None"
++reasoning_parser = "None"
++
++[parallel]
++tp = 1
++dp = 1
++
++[log]
++level = "debug"
++vf_level = "info"
++json_logging = false
++log_data = false
++interval = 10.0
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
++
++[weight_broadcast]
++type = "filesystem"
++
++[native_bf16]
++provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
++interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
++trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
++sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
++blas_preference = "cublas"
++sampler_linear = "torch"
++
++[vllm_extra]
++model_impl = "transformers"
++attention_backend = "TRITON_ATTN"
++enable_chunked_prefill = false
++logprobs_mode = "raw_logprobs"
++generation_config = "vllm"
++
++[vllm_extra.override_generation_config]
++eos_token_id = [
++    4,
++]
++
++[deployment]
++gpus_per_node = 8
++backend_port = 18121
++type = "single_node"
++
++[deployment.router]
++type = "vllm-router"
++port = 18021
++policy = "consistent_hash"
+diff --git a/configs/prelude/run3-services/bounded-test/judge.toml b/configs/prelude/run3-services/bounded-test/judge.toml
+new file mode 100644
+index 00000000..c935a77e
+--- /dev/null
++++ b/configs/prelude/run3-services/bounded-test/judge.toml
+@@ -0,0 +1,16 @@
++# Authored bounded-test experiment; see ../README.md for scope and explicit differences.
++api_server_count = 1
++gpu_memory_utilization = 0.85
++
++[model]
++dtype = "bfloat16"
++name = "${JUDGE_MODEL}"
++max_model_len = 4096
++
++[server]
++host = "0.0.0.0"
++port = 8100
++
++[parallel]
++tp = 1
++dp = 1
+diff --git a/configs/prelude/run3-services/bounded-test/orchestrator.toml b/configs/prelude/run3-services/bounded-test/orchestrator.toml
+new file mode 100644
+index 00000000..777e8cc6
+--- /dev/null
++++ b/configs/prelude/run3-services/bounded-test/orchestrator.toml
+@@ -0,0 +1,120 @@
++# Authored bounded-test experiment; see ../README.md for scope and explicit differences.
++batch_size = 16
++group_size = 4
++max_steps = 2
++max_off_policy_steps = 1
++seq_len = 2048
++oversampling_factor = 2.0
++seed = 301
++exclude_tasks_path = "${EXCLUDE_TASKS_PATH}"
++pre_batch_filters = [
++    { type = "gibberish", enforce = false },
++    { type = "repetition", enforce = false },
++    { type = "zero_advantage", enforce = true },
++]
++num_train_workers = 2
++
++[sample_mixer]
++enabled = true
++inflight_headroom = 1.25
++batch_slack = 0.0
++
++[algo]
++type = "grpo"
++
++[algo.length_penalty]
++type = "linear"
++num_output_tokens_weight = 0.05
++num_input_tokens_weight = 0.0
++num_turns_weight = 0.0
++think_end_token_id = 17
++
++[algo.think_format_penalty]
++mode = "think"
++think_start_token_id = 18
++think_end_token_id = 17
++eos_token_ids = [
++    4,
++]
++prefill_think = false
++require_non_empty_answer = true
++zero_reward_on_violation = true
++
++[model]
++name = "${POLICY_MODEL}"
++
++[model.client]
++request_drain_replicas = 2
++dp_rank_count = 1
++base_url = [
++    "${ROLLOUT_URL_01}",
++    "${ROLLOUT_URL_02}",
++]
++weight_update_consistency = "request_drain"
++request_drain_timeout_s = 300.0
++
++[wandb]
++project = "prelude-9b-rl"
++name = "run3-services-bounded-test"
++offline = true
++
++[wandb.log_extras]
++samples = false
++
++[train.sampling]
++temperature = 1.0
++max_completion_tokens = 768
++
++[[train.env]]
++id = "math-env"
++name = "english-math"
++ratio = 0.5
++
++[train.env.args]
++dataset_name = "${DATA_MATH_EN}"
++dataset_subset = "default"
++question_key = "problem"
++answer_key = "answer"
++math_verify_max_workers = 64
++math_verify_timeout = 60
++
++[[train.env]]
++id = "rubric-judge-env"
++name = "judge-eu31-think"
++ratio = 0.5
++
++[train.env.args]
++custom_rm = true
++judge_model_path = "${JUDGE_MODEL}"
++rm_server_url = "${JUDGE_URL}"
++judge_prompt_style = "legacy"
++max_judge_tokens = 256
++dataset_path = "${DATA_EU_THINK}"
++use_finnish = false
++system_prompt = ""
++language_reward_weight = 0.3
++language_reward_scope = "answer"
++
++[renderer]
++name = "default"
++reasoning_parser = "think"
++tool_parser = "qwen3"
++enable_thinking = true
++
++[ckpt]
++interval = 10
++keep_last = 3
++resume_step = "None"
++wait_for_weights_timeout = 1800
++
++[weight_broadcast]
++type = "filesystem"
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+diff --git a/configs/prelude/run3-services/bounded-test/trainer.toml b/configs/prelude/run3-services/bounded-test/trainer.toml
+new file mode 100644
+index 00000000..8709c25b
+--- /dev/null
++++ b/configs/prelude/run3-services/bounded-test/trainer.toml
+@@ -0,0 +1,64 @@
++# Authored bounded-test experiment; see ../README.md for scope and explicit differences.
++max_steps = 2
++matmul_precision = "highest"
++enable_token_export = true
++
++[model]
++name = "${POLICY_MODEL}"
++seq_len = 2048
++optim_cpu_offload = false
++compile = "None"
++impl = "hf"
++attn = "flash_attention_2"
++ep = 1
++
++[model.ac]
++freq = 1
++
++[wandb]
++project = "prelude-9b-rl"
++name = "run3-services-bounded-test"
++offline = true
++
++[ckpt]
++interval = 10
++keep_last = 3
++keep_interval = 50
++weights_only = false
++resume_step = "None"
++
++[loss]
++type = "default"
++kl_tau = 0.003
++dppo_mask_low = 0.2
++dppo_mask_high = 0.2
++adv_tau = 1.0
++
++[optim]
++lr = 4e-07
++max_norm = 0.5
++
++[scheduler]
++type = "cosine"
++warmup_steps = 0
++min_lr = 1.5e-07
++
++[weight_broadcast]
++type = "filesystem"
++
++[native_bf16]
++provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
++interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
++trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
++sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
++blas_preference = "cublas"
++sampler_linear = "torch"
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+diff --git a/configs/prelude/run3-services/full-fresh-filesystem/bindings.example.json b/configs/prelude/run3-services/full-fresh-filesystem/bindings.example.json
+new file mode 100644
+index 00000000..e2a853e4
+--- /dev/null
++++ b/configs/prelude/run3-services/full-fresh-filesystem/bindings.example.json
+@@ -0,0 +1,55 @@
++{
++  "DATA_EU_NO_THINK": "REPLACE_DATA_EU_NO_THINK",
++  "DATA_EU_THINK": "REPLACE_DATA_EU_THINK",
++  "DATA_IFEVAL_EN": "REPLACE_DATA_IFEVAL_EN",
++  "DATA_IFEVAL_FI": "REPLACE_DATA_IFEVAL_FI",
++  "DATA_MATH_EN": "REPLACE_DATA_MATH_EN",
++  "DATA_MATH_FI": "REPLACE_DATA_MATH_FI",
++  "DATA_MTIFEVAL_EN": "REPLACE_DATA_MTIFEVAL_EN",
++  "DATA_MTIFEVAL_FI": "REPLACE_DATA_MTIFEVAL_FI",
++  "DATA_SAFETY": "REPLACE_DATA_SAFETY",
++  "EXCLUDE_TASKS_PATH": "REPLACE_EXCLUDE_TASKS_PATH",
++  "FASTTEXT_LID_PATH": "REPLACE_FASTTEXT_LID_PATH",
++  "GLOO_SOCKET_IFNAME": "REPLACE_GLOO_SOCKET_IFNAME",
++  "JUDGE_MODEL": "REPLACE_JUDGE_MODEL",
++  "JUDGE_URL": "REPLACE_JUDGE_URL",
++  "NATIVE_INTERFACE_SHA256": "REPLACE_NATIVE_INTERFACE_SHA256",
++  "NATIVE_PROVIDER_SHA256": "REPLACE_NATIVE_PROVIDER_SHA256",
++  "NATIVE_SAMPLER_RUNTIME_SHA256": "REPLACE_NATIVE_SAMPLER_RUNTIME_SHA256",
++  "NATIVE_TRAINER_RUNTIME_SHA256": "REPLACE_NATIVE_TRAINER_RUNTIME_SHA256",
++  "NCCL_SOCKET_IFNAME": "REPLACE_NCCL_SOCKET_IFNAME",
++  "NLTK_DATA": "REPLACE_NLTK_DATA",
++  "POLICY_MODEL": "REPLACE_POLICY_MODEL",
++  "ROLLOUT_URL_01": "REPLACE_ROLLOUT_URL_01",
++  "ROLLOUT_URL_02": "REPLACE_ROLLOUT_URL_02",
++  "ROLLOUT_URL_03": "REPLACE_ROLLOUT_URL_03",
++  "ROLLOUT_URL_04": "REPLACE_ROLLOUT_URL_04",
++  "ROLLOUT_URL_05": "REPLACE_ROLLOUT_URL_05",
++  "ROLLOUT_URL_06": "REPLACE_ROLLOUT_URL_06",
++  "ROLLOUT_URL_07": "REPLACE_ROLLOUT_URL_07",
++  "ROLLOUT_URL_08": "REPLACE_ROLLOUT_URL_08",
++  "ROLLOUT_URL_09": "REPLACE_ROLLOUT_URL_09",
++  "ROLLOUT_URL_10": "REPLACE_ROLLOUT_URL_10",
++  "ROLLOUT_URL_11": "REPLACE_ROLLOUT_URL_11",
++  "ROLLOUT_URL_12": "REPLACE_ROLLOUT_URL_12",
++  "ROLLOUT_URL_13": "REPLACE_ROLLOUT_URL_13",
++  "ROLLOUT_URL_14": "REPLACE_ROLLOUT_URL_14",
++  "ROLLOUT_URL_15": "REPLACE_ROLLOUT_URL_15",
++  "ROLLOUT_URL_16": "REPLACE_ROLLOUT_URL_16",
++  "ROLLOUT_URL_17": "REPLACE_ROLLOUT_URL_17",
++  "ROLLOUT_URL_18": "REPLACE_ROLLOUT_URL_18",
++  "ROLLOUT_URL_19": "REPLACE_ROLLOUT_URL_19",
++  "ROLLOUT_URL_20": "REPLACE_ROLLOUT_URL_20",
++  "ROLLOUT_URL_21": "REPLACE_ROLLOUT_URL_21",
++  "ROLLOUT_URL_22": "REPLACE_ROLLOUT_URL_22",
++  "ROLLOUT_URL_23": "REPLACE_ROLLOUT_URL_23",
++  "ROLLOUT_URL_24": "REPLACE_ROLLOUT_URL_24",
++  "ROLLOUT_URL_25": "REPLACE_ROLLOUT_URL_25",
++  "ROLLOUT_URL_26": "REPLACE_ROLLOUT_URL_26",
++  "ROLLOUT_URL_27": "REPLACE_ROLLOUT_URL_27",
++  "ROLLOUT_URL_28": "REPLACE_ROLLOUT_URL_28",
++  "ROLLOUT_URL_29": "REPLACE_ROLLOUT_URL_29",
++  "ROLLOUT_URL_30": "REPLACE_ROLLOUT_URL_30",
++  "ROLLOUT_URL_31": "REPLACE_ROLLOUT_URL_31",
++  "ROLLOUT_URL_32": "REPLACE_ROLLOUT_URL_32"
++}
+diff --git a/configs/prelude/run3-services/full-fresh-filesystem/deployment.toml b/configs/prelude/run3-services/full-fresh-filesystem/deployment.toml
+new file mode 100644
+index 00000000..4e726dc5
+--- /dev/null
++++ b/configs/prelude/run3-services/full-fresh-filesystem/deployment.toml
+@@ -0,0 +1,10 @@
++# Authored full-fresh-filesystem experiment; see ../README.md for scope and explicit differences.
++type = "multi_node"
++num_train_nodes = 1
++gpus_per_node = 8
++num_infer_nodes = 1
++num_infer_replicas = 32
++policy_replicas_per_node = 8
++orchestrator_on_inference = true
++
++observation_timeout_seconds = 600.0
+diff --git a/configs/prelude/run3-services/full-fresh-filesystem/inference.toml b/configs/prelude/run3-services/full-fresh-filesystem/inference.toml
+new file mode 100644
+index 00000000..223f67d7
+--- /dev/null
++++ b/configs/prelude/run3-services/full-fresh-filesystem/inference.toml
+@@ -0,0 +1,90 @@
++# Authored full-fresh-filesystem experiment; see ../README.md for scope and explicit differences.
++enable_lora = false
++max_loras = 8
++max_cpu_loras = 100
++enable_prefix_caching = false
++gpu_memory_utilization = 0.8
++api_server_count = 1
++data_parallel_rpc_port = 13361
++seed = 0
++enable_expert_parallel = false
++all2all_backend = "allgather_reducescatter"
++enable_eplb = false
++enable_dbo = false
++use_deep_gemm = false
++weight_update_consistency = "request_drain"
++request_drain_timeout_s = 300.0
++use_pd_kv_transfer = false
++enable_return_routed_experts = false
++enable_fp32_lm_head = true
++enable_fp32_router_logits = true
++enable_hf_qwen3_rms_norm = false
++preserve_hf_qwen3_ops = true
++dry_run = false
++
++[server]
++host = "0.0.0.0"
++port = 8000
++liveness_timeout_seconds = 30.0
++
++[model]
++name = "${POLICY_MODEL}"
++trust_remote_code = false
++dtype = "bfloat16"
++max_model_len = 32768
++enforce_eager = true
++tool_call_parser = "None"
++reasoning_parser = "None"
++
++[parallel]
++tp = 1
++dp = 1
++
++[log]
++level = "debug"
++vf_level = "info"
++json_logging = false
++log_data = false
++interval = 10.0
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
++
++[weight_broadcast]
++type = "filesystem"
++
++[native_bf16]
++provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
++interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
++trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
++sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
++blas_preference = "cublas"
++sampler_linear = "torch"
++
++[vllm_extra]
++model_impl = "transformers"
++attention_backend = "TRITON_ATTN"
++enable_chunked_prefill = false
++logprobs_mode = "raw_logprobs"
++generation_config = "vllm"
++
++[vllm_extra.override_generation_config]
++eos_token_id = [
++    4,
++]
++
++[deployment]
++gpus_per_node = 8
++backend_port = 18121
++type = "single_node"
++
++[deployment.router]
++type = "vllm-router"
++port = 18021
++policy = "consistent_hash"
+diff --git a/configs/prelude/run3-services/full-fresh-filesystem/judge.toml b/configs/prelude/run3-services/full-fresh-filesystem/judge.toml
+new file mode 100644
+index 00000000..0d851b16
+--- /dev/null
++++ b/configs/prelude/run3-services/full-fresh-filesystem/judge.toml
+@@ -0,0 +1,16 @@
++# Authored full-fresh-filesystem experiment; see ../README.md for scope and explicit differences.
++api_server_count = 1
++gpu_memory_utilization = 0.85
++
++[model]
++dtype = "bfloat16"
++name = "${JUDGE_MODEL}"
++max_model_len = 36864
++
++[server]
++host = "0.0.0.0"
++port = 8100
++
++[parallel]
++tp = 1
++dp = 8
+diff --git a/configs/prelude/run3-services/full-fresh-filesystem/orchestrator.toml b/configs/prelude/run3-services/full-fresh-filesystem/orchestrator.toml
+new file mode 100644
+index 00000000..0fbd21bd
+--- /dev/null
++++ b/configs/prelude/run3-services/full-fresh-filesystem/orchestrator.toml
+@@ -0,0 +1,311 @@
++# Authored full-fresh-filesystem experiment; see ../README.md for scope and explicit differences.
++batch_size = 1024
++group_size = 8
++max_steps = 150
++max_off_policy_steps = 1
++seq_len = 32768
++oversampling_factor = 2.0
++seed = 301
++exclude_tasks_path = "${EXCLUDE_TASKS_PATH}"
++pre_batch_filters = [
++    { type = "gibberish", enforce = false },
++    { type = "repetition", enforce = false },
++    { type = "zero_advantage", enforce = true },
++]
++num_train_workers = 8
++
++[sample_mixer]
++enabled = true
++inflight_headroom = 1.25
++batch_slack = 0.0
++
++[algo]
++type = "grpo"
++
++[algo.length_penalty]
++type = "linear"
++num_output_tokens_weight = 0.05
++num_input_tokens_weight = 0.0
++num_turns_weight = 0.0
++think_end_token_id = 17
++
++[algo.think_format_penalty]
++mode = "think"
++think_start_token_id = 18
++think_end_token_id = 17
++eos_token_ids = [
++    4,
++]
++prefill_think = false
++require_non_empty_answer = true
++zero_reward_on_violation = true
++
++[model]
++name = "${POLICY_MODEL}"
++
++[model.client]
++request_drain_replicas = 32
++dp_rank_count = 1
++base_url = [
++    "${ROLLOUT_URL_01}",
++    "${ROLLOUT_URL_02}",
++    "${ROLLOUT_URL_03}",
++    "${ROLLOUT_URL_04}",
++    "${ROLLOUT_URL_05}",
++    "${ROLLOUT_URL_06}",
++    "${ROLLOUT_URL_07}",
++    "${ROLLOUT_URL_08}",
++    "${ROLLOUT_URL_09}",
++    "${ROLLOUT_URL_10}",
++    "${ROLLOUT_URL_11}",
++    "${ROLLOUT_URL_12}",
++    "${ROLLOUT_URL_13}",
++    "${ROLLOUT_URL_14}",
++    "${ROLLOUT_URL_15}",
++    "${ROLLOUT_URL_16}",
++    "${ROLLOUT_URL_17}",
++    "${ROLLOUT_URL_18}",
++    "${ROLLOUT_URL_19}",
++    "${ROLLOUT_URL_20}",
++    "${ROLLOUT_URL_21}",
++    "${ROLLOUT_URL_22}",
++    "${ROLLOUT_URL_23}",
++    "${ROLLOUT_URL_24}",
++    "${ROLLOUT_URL_25}",
++    "${ROLLOUT_URL_26}",
++    "${ROLLOUT_URL_27}",
++    "${ROLLOUT_URL_28}",
++    "${ROLLOUT_URL_29}",
++    "${ROLLOUT_URL_30}",
++    "${ROLLOUT_URL_31}",
++    "${ROLLOUT_URL_32}",
++]
++weight_update_consistency = "request_drain"
++request_drain_timeout_s = 300.0
++
++[wandb]
++project = "prelude-9b-rl"
++name = "run3d-fresh-filesystem-services"
++offline = true
++
++[wandb.log_extras]
++samples = false
++
++[train.sampling]
++temperature = 1.0
++max_completion_tokens = 32768
++
++[[train.env]]
++id = "math-env"
++name = "english-math"
++ratio = 0.16
++
++[train.env.args]
++dataset_name = "${DATA_MATH_EN}"
++dataset_subset = "default"
++question_key = "problem"
++answer_key = "answer"
++math_verify_max_workers = 64
++math_verify_timeout = 60
++
++[[train.env]]
++id = "math-env"
++name = "finnish-math"
++ratio = 0.11
++
++[train.env.args]
++dataset_name = "${DATA_MATH_FI}"
++dataset_subset = "default"
++question_key = "translated_problem"
++answer_key = "answer"
++math_verify_max_workers = 64
++math_verify_timeout = 60
++
++[[train.env]]
++id = "dolci-ifeval-env"
++name = "ifeval-en"
++ratio = 0.1
++
++[train.env.algo]
++type = "grpo"
++
++[train.env.algo.think_format_penalty]
++mode = "think"
++think_start_token_id = 18
++think_end_token_id = 17
++eos_token_ids = [
++    4,
++]
++prefill_think = false
++require_non_empty_answer = true
++zero_reward_on_violation = true
++
++[train.env.args]
++dataset_name = "${DATA_IFEVAL_EN}"
++reasoning_model = true
++system_prompt = ""
++language_reward_weight = 0.25
++language_reward_scope = "answer"
++
++[[train.env]]
++id = "dolci-ifeval-env-fi"
++name = "ifeval-fi"
++ratio = 0.1
++
++[train.env.algo]
++type = "grpo"
++
++[train.env.algo.think_format_penalty]
++mode = "think"
++think_start_token_id = 18
++think_end_token_id = 17
++eos_token_ids = [
++    4,
++]
++prefill_think = false
++require_non_empty_answer = true
++zero_reward_on_violation = true
++
++[train.env.args]
++dataset_name = "${DATA_IFEVAL_FI}"
++reasoning_model = true
++system_prompt = ""
++language_reward_weight = 0.25
++language_reward_scope = "answer"
++
++[[train.env]]
++id = "dolci-mtifeval-env"
++name = "mtifeval-en"
++ratio = 0.09
++
++[train.env.args]
++dataset_name = "${DATA_MTIFEVAL_EN}"
++reasoning_model = true
++system_prompt = ""
++language_reward_weight = 0.25
++language_reward_scope = "answer"
++
++[[train.env]]
++id = "dolci-mtifeval-env-fi"
++name = "mtifeval-fi"
++ratio = 0.08
++
++[train.env.args]
++dataset_name = "${DATA_MTIFEVAL_FI}"
++reasoning_model = true
++system_prompt = ""
++language_reward_weight = 0.25
++language_reward_scope = "answer"
++
++[[train.env]]
++id = "rubric-judge-env"
++name = "judge-eu31-think"
++ratio = 0.18
++
++[train.env.args]
++custom_rm = true
++judge_model_path = "${JUDGE_MODEL}"
++rm_server_url = "${JUDGE_URL}"
++judge_prompt_style = "legacy"
++max_judge_tokens = 256
++dataset_path = "${DATA_EU_THINK}"
++use_finnish = false
++system_prompt = ""
++language_reward_weight = 0.3
++language_reward_scope = "answer"
++
++[[train.env]]
++id = "rubric-judge-env"
++name = "judge-eu31-nothink"
++ratio = 0.12
++
++[train.env.algo]
++type = "grpo"
++
++[train.env.algo.think_format_penalty]
++mode = "no_think"
++think_start_token_id = 18
++think_end_token_id = 17
++eos_token_ids = [
++    4,
++]
++require_non_empty_answer = true
++zero_reward_on_violation = true
++
++[train.env.sampling]
++max_completion_tokens = 2048
++
++[train.env.sampling.extra_body.chat_template_kwargs]
++enable_thinking = false
++
++[train.env.args]
++custom_rm = true
++judge_model_path = "${JUDGE_MODEL}"
++rm_server_url = "${JUDGE_URL}"
++judge_prompt_style = "legacy"
++max_judge_tokens = 256
++dataset_path = "${DATA_EU_NO_THINK}"
++use_finnish = false
++system_prompt = ""
++language_reward_weight = 0.35
++language_reward_scope = "answer"
++
++[[train.env]]
++id = "rubric-judge-env"
++name = "judge-safety-nothink"
++ratio = 0.06
++
++[train.env.algo]
++type = "grpo"
++
++[train.env.algo.think_format_penalty]
++mode = "no_think"
++think_start_token_id = 18
++think_end_token_id = 17
++eos_token_ids = [
++    4,
++]
++require_non_empty_answer = true
++zero_reward_on_violation = true
++
++[train.env.sampling]
++max_completion_tokens = 2048
++
++[train.env.sampling.extra_body.chat_template_kwargs]
++enable_thinking = false
++
++[train.env.args]
++custom_rm = true
++judge_model_path = "${JUDGE_MODEL}"
++rm_server_url = "${JUDGE_URL}"
++judge_prompt_style = "legacy"
++max_judge_tokens = 256
++dataset_path = "${DATA_SAFETY}"
++use_finnish = false
++system_prompt = ""
++language_reward_weight = 0.2
++language_reward_scope = "answer"
++
++[renderer]
++name = "default"
++reasoning_parser = "think"
++tool_parser = "qwen3"
++enable_thinking = true
++
++[ckpt]
++interval = 10
++keep_last = 3
++resume_step = "None"
++wait_for_weights_timeout = 1800
++
++[weight_broadcast]
++type = "filesystem"
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+diff --git a/configs/prelude/run3-services/full-fresh-filesystem/trainer.toml b/configs/prelude/run3-services/full-fresh-filesystem/trainer.toml
+new file mode 100644
+index 00000000..75575762
+--- /dev/null
++++ b/configs/prelude/run3-services/full-fresh-filesystem/trainer.toml
+@@ -0,0 +1,64 @@
++# Authored full-fresh-filesystem experiment; see ../README.md for scope and explicit differences.
++max_steps = 150
++matmul_precision = "highest"
++enable_token_export = true
++
++[model]
++name = "${POLICY_MODEL}"
++seq_len = 32768
++optim_cpu_offload = false
++compile = "None"
++impl = "hf"
++attn = "flash_attention_2"
++ep = 1
++
++[model.ac]
++freq = 1
++
++[wandb]
++project = "prelude-9b-rl"
++name = "run3d-fresh-filesystem-services"
++offline = true
++
++[ckpt]
++interval = 10
++keep_last = 3
++keep_interval = 50
++weights_only = false
++resume_step = "None"
++
++[loss]
++type = "default"
++kl_tau = 0.003
++dppo_mask_low = 0.2
++dppo_mask_high = 0.2
++adv_tau = 1.0
++
++[optim]
++lr = 4e-07
++max_norm = 0.5
++
++[scheduler]
++type = "cosine"
++warmup_steps = 10
++min_lr = 1.5e-07
++
++[weight_broadcast]
++type = "filesystem"
++
++[native_bf16]
++provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
++interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
++trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
++sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
++blas_preference = "cublas"
++sampler_linear = "torch"
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
++NLTK_DATA = "${NLTK_DATA}"
++NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
++GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
++TRITON_F32_DEFAULT = "ieee"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/shared.py b/packages/prime-rl-configs/src/prime_rl/configs/shared.py
+index fffa7614..50e5d6b9 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/shared.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/shared.py
+@@ -137,6 +137,9 @@ class ClientConfig(BaseConfig):
+     request_drain_timeout_s: float | None = Field(None, gt=0, allow_inf_nan=False)
+     """Terminal lifecycle budget, derived from managed inference; defaults to 300 seconds for a standalone strict client."""
+ 
++    request_drain_replicas: int = Field(1, ge=1)
++    """Explicit static request-drain replica count; standalone component execution only."""
++
+     wait_for_ready_timeout: int = 1800
+     """Seconds to wait at startup for the inference pool to become ready. Applies to both the static health check and elastic DNS-based discovery."""
+ 
+@@ -184,13 +187,14 @@ class ClientConfig(BaseConfig):
+             self.is_elastic
+             or self.router_url
+             or self.dp_rank_count != 1
+-            or len(self.base_url) != 1
+-            or (self.admin_base_url is not None and len(self.admin_base_url) != 1)
++            or len(self.base_url) != self.request_drain_replicas
++            or len(set(self.base_url)) != len(self.base_url)
++            or (self.admin_base_url is not None and len(self.admin_base_url) != len(self.base_url))
+         ):
+-            raise ValueError("request_drain requires one direct static inference endpoint")
++            raise ValueError("request_drain requires distinct direct static inference endpoints")
+         if self.admin_base_url is not None:
+             normalize = lambda url: url.rstrip("/").removesuffix("/v1")
+-            if normalize(self.admin_base_url[0]) != normalize(self.base_url[0]):
++            if [normalize(url) for url in self.admin_base_url] != [normalize(url) for url in self.base_url]:
+                 raise ValueError("request_drain generation and admin URLs must address the same direct endpoint")
+ 
+ 
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py b/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
+index 624dfddf..d2f87bb7 100644
+--- a/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
++++ b/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
+@@ -19,8 +19,14 @@ from pydantic import BaseModel
+ from prime_rl.configs.algorithm import FrozenModelConfig
+ from prime_rl.configs.inference import InferenceConfig
+ from prime_rl.configs.orchestrator import OrchestratorConfig
+-from prime_rl.configs.rl import MultiNodeDeploymentConfig
+ from prime_rl.configs.trainer import TrainerConfig
++from prime_rl.utils.component_services import (
++    ComponentDeploymentConfig,
++    endpoint,
++    judge_references,
++    kinds,
++    replica_configs,
++)
+ from prime_rl.utils.config import to_toml_dict
+ from prime_rl.utils.prepare_components import _bytes, _sha, _unique_object, bind, resolve
+ from prime_rl.utils.prepare_rl import _check_explicit
+@@ -30,7 +36,7 @@ KINDS = {
+     "trainer": TrainerConfig,
+     "orchestrator": OrchestratorConfig,
+     "inference": InferenceConfig,
+-    "deployment": MultiNodeDeploymentConfig,
++    "deployment": ComponentDeploymentConfig,
+ }
+ STATUS = "native_component_plan_validated"
+ KIND = "prime_rl_component_preparation"
+@@ -77,6 +83,14 @@ def _authored(expected, actual, path):
+ 
+ def _environment(component, values):
+     forbidden = {
++        "HTTP_PROXY",
++        "HTTPS_PROXY",
++        "ALL_PROXY",
++        "NO_PROXY",
++        "http_proxy",
++        "https_proxy",
++        "all_proxy",
++        "no_proxy",
+         "PATH",
+         "PYTHONPATH",
+         "PYTHONHOME",
+@@ -120,7 +134,14 @@ def _environment(component, values):
+     _need(not bad, f"{component}: prepared workers own runtime, scheduler and observation controls; remove {bad}")
+ 
+ 
+-def _external_models(value):
++def _external_models(value, judge=None):
++    if judge is not None and isinstance(value, BaseModel) and getattr(value, "id", None) == "rubric-judge-env":
++        document = value.model_dump()
++        judge_references(document, judge["model"], judge["endpoint"])
++        for key in ("custom_rm", "judge_model_path", "rm_server_url"):
++            document["args"].pop(key)
++        _external_models(document)
++        return
+     _need(
+         not isinstance(value, FrozenModelConfig), "Frozen teacher/sampling services need a separate lifecycle contract"
+     )
+@@ -129,15 +150,15 @@ def _external_models(value):
+             item = getattr(value, key)
+             if key == "judges":
+                 _need(not item, "Judge services need a separate lifecycle contract")
+-            _external_models(item)
++            _external_models(item, judge)
+     elif isinstance(value, dict):
+         for key, item in value.items():
+             if key in {"judges", "custom_rm", "judge_model_path", "rm_server_url"}:
+                 _need(not item, "Judge services need a separate lifecycle contract")
+-            _external_models(item)
++            _external_models(item, judge)
+     elif isinstance(value, (list, tuple)):
+         for item in value:
+-            _external_models(item)
++            _external_models(item, judge)
+ 
+ 
+ def _loopback(host):
+@@ -152,12 +173,17 @@ def _loopback(host):
+ def resolve_plan(documents: dict[str, dict], run_dir: Path) -> tuple[dict, dict, dict]:
+     """Resolve native configs and derive logical tasks; no files, processes or GPU discovery."""
+     run_dir = _absolute(run_dir)
+-    _need(set(documents) == set(KINDS), "Expected trainer, orchestrator, inference and deployment configs")
++    classes = kinds({name + ".template.toml": b"" for name in documents}, KINDS)
++    _need(
++        set(documents) == set(classes),
++        "Expected trainer, orchestrator, inference, deployment and optional judge configs",
++    )
+     documents = copy.deepcopy(documents)
+     deployment = documents["deployment"]
+     _need(DEPLOYMENT_FIELDS <= deployment.keys(), "Author every supported deployment field explicitly")
+     _need(
+-        deployment.keys() <= DEPLOYMENT_FIELDS | {"nodes_per_fsdp_group"},
++        deployment.keys()
++        <= DEPLOYMENT_FIELDS | {"nodes_per_fsdp_group", "policy_replicas_per_node", "observation_timeout_seconds"},
+         "Unsupported deployment field outside the separated-component subset",
+     )
+     for field in ("num_train_nodes", "gpus_per_node", "num_infer_nodes", "num_infer_replicas"):
+@@ -170,8 +196,8 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path) -> tuple[dict, dict,
+         "Author trainer parallelism; FSDP auto-setup is unsupported",
+     )
+     _need(
+-        deployment["num_infer_nodes"] == deployment["num_infer_replicas"] == 1,
+-        "The component plan owns one policy node and one service",
++        deployment["num_infer_nodes"] == 1,
++        "Each TP1/DP1 policy replica occupies one host",
+     )
+     _need(documents["inference"].get("slurm") in (None, "None"), "Inference must not submit Slurm work")
+     resolve(documents["trainer"], documents["orchestrator"], run_dir)
+@@ -182,7 +208,10 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path) -> tuple[dict, dict,
+         "inference": {**documents["inference"], "output_dir": str(run_dir / "inference")},
+         "deployment": deployment,
+     }
+-    configs = {name: cls.model_validate(copy.deepcopy(submitted[name])) for name, cls in KINDS.items()}
++    if "judge" in documents:
++        _need("output_dir" not in documents["judge"], "Set judge output through the preparation directory")
++        submitted["judge"] = {**documents["judge"], "output_dir": str(run_dir / "judge")}
++    configs = {name: cls.model_validate(copy.deepcopy(submitted[name])) for name, cls in classes.items()}
+     train, orch, infer, deploy = (configs[name] for name in KINDS)
+     _need(
+         infer.slurm is None and not infer.dry_run and infer.deployment.type == "single_node",
+@@ -217,23 +246,48 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path) -> tuple[dict, dict,
+         "Policy and orchestrator request-drain timeouts must agree",
+     )
+     client = orch.model.client
+-    endpoint_text = client.base_url[0]
++    replicas = deploy.num_infer_replicas
+     _need(
+-        all(32 < ord(char) < 127 for char in endpoint_text),
+-        "Policy endpoint must not contain whitespace or control characters",
++        client.request_drain_replicas == replicas,
++        "Author matching client.request_drain_replicas and deployment.num_infer_replicas",
+     )
+-    endpoint = urlsplit(endpoint_text)
++    per_node = deploy.policy_replicas_per_node
+     _need(
+-        endpoint.scheme == "http"
+-        and _loopback(endpoint.hostname or "")
+-        and endpoint.port == infer.server.port
+-        and endpoint.path == "/v1"
+-        and not endpoint.query
+-        and not endpoint.fragment
+-        and endpoint.username is None
+-        and endpoint.password is None,
+-        "Policy endpoint must be a direct loopback HTTP /v1 URL at the inference port",
++        type(deployment.get("policy_replicas_per_node", 1)) is int and per_node <= deploy.gpus_per_node,
++        "policy_replicas_per_node must fit the assigned GPUs",
+     )
++    _need(len(client.base_url) == replicas, "Author one endpoint for every policy replica")
++    policies = []
++    for index, url in enumerate(client.base_url):
++        gpu = index % per_node
++        port = infer.server.port + gpu
++        _need(port <= 65535, "Policy replica port exceeds 65535")
++        endpoint(url, port, loopback=replicas == 1)
++        policies.append(
++            {
++                "name": "inference" if replicas == 1 else f"inference-{index}",
++                "task": deploy.num_train_nodes + index // per_node,
++                "gpu": gpu,
++                "endpoint": url,
++                "port": port,
++            }
++        )
++    policy_nodes = (replicas + per_node - 1) // per_node
++    _need(
++        all(_loopback(urlsplit(url).hostname) for url in client.base_url)
++        or infer.server.host in (None, "0.0.0.0", "::"),
++        "Remote policy replicas require a wildcard inference listen host",
++    )
++    for task in range(deploy.num_train_nodes, deploy.num_train_nodes + policy_nodes):
++        hosts = {urlsplit(p["endpoint"]).hostname for p in policies if p["task"] == task}
++        _need(len(hosts) == 1, "Replicas on one task must use the same explicit host")
++        if task != deploy.num_train_nodes:
++            _need(
++                not any(_loopback(host) for host in hosts), "Remote policy endpoints must use assigned host addresses"
++            )
++    _need(len(set(client.base_url)) == replicas, "Policy endpoints must be unique")
++    policy_hosts = {p["task"]: urlsplit(p["endpoint"]).hostname for p in policies}
++    _need(len(set(policy_hosts.values())) == policy_nodes, "Policy hosts must differ across tasks")
+     _need(
+         infer.server.host in (None, "0.0.0.0", "::") or _loopback(infer.server.host),
+         "Inference must listen on loopback or a local wildcard",
+@@ -301,9 +355,50 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path) -> tuple[dict, dict,
+     for name, config in configs.items():
+         if name != "deployment":
+             _environment(name, config.env_vars)
+-    _external_models(orch)
++    judge_plan = None
++    if "judge" in configs:
++        judge = configs["judge"]
++        _need(
++            judge.slurm is None
++            and not judge.dry_run
++            and judge.deployment.type == "single_node"
++            and judge.api_server_count == 1
++            and judge.native_bf16 is None
++            and judge.weight_update_consistency == "async"
++            and judge.weight_broadcast.type == "filesystem",
++            "Judge must be one local frozen async inference service without policy controls",
++        )
++        _need(judge.parallel.tp * judge.parallel.dp <= deploy.gpus_per_node, "Judge parallelism exceeds assigned GPUs")
++        _need(judge.server.host in (None, "0.0.0.0", "::"), "Judge must listen on its assigned host")
++        _need(
++            judge.vllm_extra.get("load_format") != "dummy" and not judge.vllm_extra,
++            "Judge vllm_extra overrides are unsupported; use native fields",
++        )
++        judge_model = str(_absolute(judge.model.name))
++        _need(judge_model == judge.model.name, "Author the canonical judge model name without path normalization")
++        _need(
++            type(documents["judge"].get("model", {}).get("max_model_len")) is int
++            and documents["judge"].get("model", {}).get("dtype") in ("bfloat16", "float16", "float32"),
++            "Author judge model.max_model_len and model.dtype explicitly",
++        )
++        args = [env.args for env in orch.train.env if env.id == "rubric-judge-env"]
++        _need(bool(args), "Managed judge needs a rubric-judge-env consumer")
++        judge_url = args[0].get("rm_server_url")
++        endpoint(judge_url, judge.server.port, path="")
++        _need(
++            urlsplit(judge_url).hostname not in policy_hosts.values(), "Judge and policy tasks must use different hosts"
++        )
++        _need(not _loopback(urlsplit(judge_url).hostname), "Judge endpoint must address the assigned judge host")
++        judge_plan = {
++            "task": deploy.num_train_nodes + policy_nodes,
++            "endpoint": judge_url,
++            "model": judge_model,
++            "gpus": judge.parallel.tp * judge.parallel.dp,
++        }
++        judge_references(orch.model_dump(), judge_model, judge_url)
++    _external_models(orch, judge_plan)
+     effective = {name: to_toml_dict(config) for name, config in configs.items()}
+-    for name, cls in KINDS.items():
++    for name, cls in classes.items():
+         _authored(submitted[name], effective[name], name)
+         reloaded = cls.model_validate(tomllib.loads(_bytes(effective[name]).decode()))
+         _need(
+@@ -313,7 +408,7 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path) -> tuple[dict, dict,
+     plan = {
+         "trainer_nodes": deploy.num_train_nodes,
+         "gpus_per_node": deploy.gpus_per_node,
+-        "nodes": deploy.num_train_nodes + 1,
++        "nodes": deploy.num_train_nodes + policy_nodes + int(judge_plan is not None),
+         "trainer_world_size": world_size,
+         "max_steps": train.max_steps,
+         "parent_directory": str(parent),
+@@ -328,6 +423,17 @@ def resolve_plan(documents: dict[str, dict], run_dir: Path) -> tuple[dict, dict,
+         ]
+         + [{"task": deploy.num_train_nodes, "role": "policy_orchestrator", "trainer_ranks": []}],
+     }
++    if "observation_timeout_seconds" in deployment:
++        plan["observation_timeout_seconds"] = deploy.observation_timeout_seconds
++    if replicas > 1:
++        plan["policies"] = policies
++        plan["tasks"] += [
++            {"task": task, "role": "policy", "trainer_ranks": []}
++            for task in range(deploy.num_train_nodes + 1, deploy.num_train_nodes + policy_nodes)
++        ]
++    if judge_plan is not None:
++        plan["judge"] = judge_plan
++        plan["tasks"].append({"task": judge_plan["task"], "role": "judge", "trainer_ranks": []})
+     return submitted, effective, plan
+ 
+ 
+@@ -338,7 +444,7 @@ def _bind_sources(files):
+         "Bindings must be JSON string values",
+     )
+     documents, used = {}, set()
+-    for name in KINDS:
++    for name in kinds(files, KINDS):
+         documents[name], names = bind(tomllib.loads(files[name + ".template.toml"].decode()), values)
+         used.update(names)
+     _need(used == values.keys(), "Unused bindings (check spelling or selected recipe)")
+@@ -483,14 +589,11 @@ def decode_plan(
+     )
+     run_dir = _absolute(directory) / "run"
+     _need(handoff["run_dir"] == str(run_dir), "Prepared component bundle cannot be relocated")
+-    names = {"bindings.json"} | {
++    base_names = {"bindings.json"} | {
+         name + suffix for name in KINDS for suffix in (".template.toml", ".toml", ".effective.toml")
+     }
+-    if "parent.json" in files:
+-        names.add("parent.json")
+-    _need(not require_parent or "parent.json" in files, "Prepare again with --pin-parent before execution")
+     _need(
+-        set(files) == names and isinstance(handoff["files"], dict) and set(handoff["files"]) == names,
++        isinstance(handoff["files"], dict) and set(files) == set(handoff["files"]) and base_names <= files.keys(),
+         "Prepared component file set differs from the schema-2 contract",
+     )
+     for name, data in files.items():
+@@ -507,23 +610,41 @@ def decode_plan(
+     )
+     documents, used = _bind_sources(files)
+     submitted, effective, plan = resolve_plan(documents, run_dir)
++    replicas = replica_configs(submitted, plan)
++    names = {"bindings.json"} | {
++        name + suffix for name in kinds(files, KINDS) for suffix in (".template.toml", ".toml", ".effective.toml")
++    }
++    names.update(replicas)
++    if "parent.json" in files:
++        names.add("parent.json")
++        if "judge.template.toml" in files:
++            names.add("judge-parent.json")
++    _need(not require_parent or "parent.json" in files, "Prepare again with --pin-parent before execution")
++    _need(
++        set(files) == names and isinstance(handoff["files"], dict) and set(handoff["files"]) == names,
++        "Prepared component file set differs from the schema-2 contract",
++    )
+     _need(
+         handoff["bound_names"] == used
+         and json.dumps(handoff["plan"], sort_keys=True, allow_nan=False) == json.dumps(plan, sort_keys=True),
+         "Component plan differs from native resolution",
+     )
+-    for name in KINDS:
++    for name in kinds(files, KINDS):
+         _need(
+             files[name + ".toml"] == _bytes(submitted[name])
+             and files[name + ".effective.toml"] == _bytes(effective[name]),
+             f"Resolved component bytes differ: {name}",
+         )
++    for name, expected in replicas.items():
++        _need(files[name] == expected, f"Resolved replica bytes differ: {name}")
+     if "parent.json" in files:
+         _parent(json.loads(files["parent.json"], object_pairs_hook=_unique_object), plan["parent_directory"])
++    if "judge-parent.json" in files:
++        _parent(json.loads(files["judge-parent.json"], object_pairs_hook=_unique_object), plan["judge"]["model"])
+     return plan
+ 
+ 
+-def prepare_plan(trainer, orchestrator, inference, deployment, bindings, output, *, pin_parent=False):
++def prepare_plan(trainer, orchestrator, inference, deployment, bindings, output, *, pin_parent=False, judge=None):
+     """Write a schema-2 config bundle; optional parent inventory reads only local files."""
+     output = Path(os.path.abspath(output))
+     if output.exists() or output.is_symlink():
+@@ -532,13 +653,16 @@ def prepare_plan(trainer, orchestrator, inference, deployment, bindings, output,
+         name + ".template.toml": path.read_bytes()
+         for name, path in zip(KINDS, (trainer, orchestrator, inference, deployment), strict=True)
+     }
++    if judge is not None:
++        files["judge.template.toml"] = judge.read_bytes()
+     files["bindings.json"] = bindings.read_bytes()
+     documents, used = _bind_sources(files)
+     submitted, effective, plan = resolve_plan(documents, output / "run")
+     values = json.loads(files["bindings.json"], object_pairs_hook=_unique_object)
+     files["bindings.json"] = (json.dumps(values, sort_keys=True, indent=2) + "\n").encode()
+-    for name in KINDS:
++    for name in kinds(files, KINDS):
+         files[name + ".toml"], files[name + ".effective.toml"] = _bytes(submitted[name]), _bytes(effective[name])
++    files.update(replica_configs(submitted, plan))
+     if pin_parent:
+         from prime_rl.utils.rl_observation import checkpoint_manifest
+         from prime_rl.utils.run_prepared import inventory
+@@ -551,6 +675,11 @@ def prepare_plan(trainer, orchestrator, inference, deployment, bindings, output,
+         checkpoint_manifest(parent_path)
+         parent = inventory(parent_path)
+         files["parent.json"] = (json.dumps(parent, sort_keys=True, indent=2) + "\n").encode()
++        if judge is not None:
++            judge_path = Path(plan["judge"]["model"])
++            _need(judge_path == judge_path.resolve(), "Bind the canonical judge model path")
++            checkpoint_manifest(judge_path)
++            files["judge-parent.json"] = (json.dumps(inventory(judge_path), sort_keys=True, indent=2) + "\n").encode()
+     report = {
+         "schema_version": 2,
+         "kind": KIND,
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/component_services.py b/packages/prime-rl-configs/src/prime_rl/utils/component_services.py
+new file mode 100644
+index 00000000..e02b88f7
+--- /dev/null
++++ b/packages/prime-rl-configs/src/prime_rl/utils/component_services.py
+@@ -0,0 +1,134 @@
++"""Explicit policy replicas and one frozen rubric judge for native component runs."""
++
++from urllib.parse import urlsplit
++
++from pydantic import Field
++
++from prime_rl.configs.rl import MultiNodeDeploymentConfig
++
++
++class ComponentDeploymentConfig(MultiNodeDeploymentConfig):
++    policy_replicas_per_node: int = Field(1, ge=1)
++    """TP1/DP1 policy processes per inference host, each assigned one GPU."""
++
++    observation_timeout_seconds: float = Field(30.0, gt=0, allow_inf_nan=False)
++    """Site budget for final post-stop journal verification, independent of training science."""
++
++    @property
++    def total_infer_nodes(self) -> int:
++        return (self.num_infer_replicas + self.policy_replicas_per_node - 1) // self.policy_replicas_per_node
++
++
++def kinds(files, base):
++    from prime_rl.configs.inference import InferenceConfig
++
++    return {**base, **({"judge": InferenceConfig} if "judge.template.toml" in files else {})}
++
++
++def endpoint(value, port, *, loopback=False, path="/v1"):
++    from prime_rl.utils.component_plan import _loopback, _need
++
++    _need(
++        isinstance(value, str) and all(32 < ord(c) < 127 for c in value),
++        "Service URL contains whitespace or control characters",
++    )
++    parsed = urlsplit(value)
++    _need(
++        parsed.scheme == "http"
++        and bool(parsed.hostname)
++        and parsed.port == port
++        and parsed.path == path
++        and not parsed.query
++        and not parsed.fragment
++        and parsed.username is None
++        and parsed.password is None
++        and (not loopback or _loopback(parsed.hostname)),
++        "Service endpoint must be a direct loopback HTTP URL at its configured port"
++        if loopback
++        else "Service endpoint must be a direct HTTP URL at its configured port",
++    )
++    return parsed
++
++
++def policy_services(plan):
++    return plan.get(
++        "policies",
++        [
++            {
++                "name": "inference",
++                "task": plan["trainer_nodes"],
++                "gpu": 0,
++                "endpoint": plan["policy_endpoint"],
++                "port": urlsplit(plan["policy_endpoint"]).port,
++            }
++        ],
++    )
++
++
++def selected_devices(plan, task, assigned):
++    if task < plan["trainer_nodes"]:
++        return {"trainer": assigned}
++    selected = {p["name"]: [assigned[p["gpu"]]] for p in policy_services(plan) if p["task"] == task}
++    if task == plan["trainer_nodes"]:
++        selected["orchestrator"] = []
++    if plan.get("judge", {}).get("task") == task:
++        selected["judge"] = assigned[: plan["judge"]["gpus"]]
++    return selected
++
++
++def service_component(name):
++    return "inference" if name.startswith("inference") else name
++
++
++def replica_configs(submitted, plan):
++    """Materialize and validate the complete per-process inference configs."""
++    import copy
++    import tomllib
++    from pathlib import Path
++
++    from prime_rl.configs.inference import InferenceConfig
++    from prime_rl.utils.component_plan import _authored, _need
++    from prime_rl.utils.config import to_toml_dict
++    from prime_rl.utils.prepare_components import _bytes
++
++    files = {}
++    for policy in plan.get("policies", []):
++        name = policy["name"]
++        document = copy.deepcopy(submitted["inference"])
++        document.setdefault("server", {})["port"] = policy["port"]
++        document["output_dir"] = str(Path(document["output_dir"]).parent / name)
++        config = InferenceConfig.model_validate(document)
++        effective = to_toml_dict(config)
++        _authored(document, effective, name)
++        _need(
++            InferenceConfig.model_validate(tomllib.loads(_bytes(effective).decode())).model_dump()
++            == config.model_dump(),
++            "Replica effective config changed on reload",
++        )
++        files[name + ".toml"] = _bytes(document)
++        files[name + ".effective.toml"] = _bytes(effective)
++    return files
++
++
++def is_service(name):
++    return name == "judge" or name.startswith("inference")
++
++
++def judge_references(value, model, url):
++    """Only the retained rubric-judge custom_rm contract may use this managed judge."""
++    from prime_rl.utils.component_plan import _need
++
++    if isinstance(value, dict):
++        if value.get("id") == "rubric-judge-env":
++            args = value.get("args", {})
++            _need(
++                args.get("custom_rm") is True
++                and args.get("judge_model_path") == model
++                and args.get("rm_server_url") == url,
++                "Every rubric judge must bind the managed judge model and URL",
++            )
++            return 1
++        return sum(judge_references(item, model, url) for item in value.values())
++    if isinstance(value, list):
++        return sum(judge_references(item, model, url) for item in value)
++    return 0
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py b/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py
+index 63acb448..c29e3703 100644
+--- a/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py
++++ b/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py
+@@ -122,6 +122,7 @@ def prepare(
+     inference: Path | None = None,
+     deployment: Path | None = None,
+     pin_parent: bool = False,
++    judge: Path | None = None,
+ ) -> dict:
+     """Write native configs; read the local parent only with --pin-parent. Never launch."""
+     if (inference is None) != (deployment is None):
+@@ -129,7 +130,11 @@ def prepare(
+     if inference is not None:
+         from prime_rl.utils.component_plan import prepare_plan
+ 
+-        return prepare_plan(trainer, orchestrator, inference, deployment, bindings, output, pin_parent=pin_parent)
++        return prepare_plan(
++            trainer, orchestrator, inference, deployment, bindings, output, pin_parent=pin_parent, judge=judge
++        )
++    if judge is not None:
++        raise ValueError("--judge requires --inference and --deployment")
+     if pin_parent:
+         raise ValueError("--pin-parent requires --inference and --deployment")
+     output = output.absolute()
+@@ -194,6 +199,7 @@ def main() -> None:
+     parser.add_argument("--trainer", type=Path, required=True)
+     parser.add_argument("--orchestrator", type=Path, required=True)
+     parser.add_argument("--inference", type=Path, help="Managed policy config; requires --deployment")
++    parser.add_argument("--judge", type=Path, help="Managed frozen rubric judge on one additional node")
+     parser.add_argument("--deployment", type=Path, help="Native separated multi-node deployment; requires --inference")
+     parser.add_argument(
+         "--pin-parent", action="store_true", help="Inventory the shared local parent; no execution support"
+@@ -210,6 +216,7 @@ def main() -> None:
+             inference=args.inference,
+             deployment=args.deployment,
+             pin_parent=args.pin_parent,
++            judge=args.judge,
+         )
+     except (OSError, ValueError) as error:
+         parser.error(str(error))
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index 04961712..50e46426 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -426,3 +426,15 @@ Leave it unset for normal training. When enabled, it exports every sequence from
+ - `packages/prime-rl-configs/src/prime_rl/` — config classes under `configs/`; `utils/config.py` re-exports `BaseConfig` and `cli`
+ - `configs/debug/` — minimal debug configs
+ - `examples/` — full example configs
++
++## Prepared schema-2 services
++
++`prepare_components` accepts an optional standalone `--judge` inference config
++for `rubric-judge-env` custom rewards. A component-specific deployment adds
++`policy_replicas_per_node`; `num_infer_replicas` remains the total independent
++TP1/DP1 policy count. This extension is confined to component preparation and
++does not change the combined `RLConfig` deployment contract. Use one explicit
++orchestrator base URL per replica; colocated replicas use consecutive ports and
++one assigned GPU each. Judge model/URL bindings must match all judge consumers.
++Full authoring and remaining supported-scope restrictions are in
++[`run3-services`](../../configs/prelude/run3-services/README.md).
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index 785ba776..03e67185 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -245,3 +245,29 @@ curl http://localhost:8000/v1/chat/completions \
+ - `packages/prime-rl-configs/src/prime_rl/configs/` — all config classes
+ - `configs/debug/` — minimal debug configs
+ - `examples/` — full example configs (e.g. `reverse-text/`)
++
++### Managed schema-2 judge and policy replicas
++
++For the explicit extended component route, `prepare_components --judge judge.toml`
++adds one dedicated frozen rubric-judge task after the policy tasks. Every
++`rubric-judge-env` consumer must bind that model and root HTTP URL exactly.
++`--pin-parent` pins both policy and judge model inventories. The judge uses one
++API server with authored local TP/DP; set `api_server_count=1` explicitly when
++DP exceeds one. It receives no policy observation or reload controls.
++
++`deployment.num_infer_replicas` selects independent TP1/DP1 policy processes;
++`policy_replicas_per_node` packs them onto consecutive assigned GPUs, with
++consecutive ports from `inference.server.port`. `num_infer_nodes` remains one
++per replica; each process is local. The total owned step has T + ceil(R/P) + J
++nodes, where T is trainer nodes, R is policy replicas, P is replicas per host
++and J is one when a judge is selected. The first policy task is coordinator.
++Every endpoint is explicit and must match its observed assigned host. A remote
++policy needs a wildcard listen address. Reuse the normal native worker command
++once per node; no nested scheduler work is created.
++
++Per-engine request-drain reload and terminal proofs remain mandatory. A failure
++in any service stops the attempt; services shut down intentionally only after
++trainer/orchestrator closure is verified. See
++[`configs/prelude/run3-services`](../../../configs/prelude/run3-services/README.md)
++for the bounded test and separately named proposed full mix. NCCL, resume and
++unqualified multi-turn/truncation cases are not enabled by adding services.
+diff --git a/src/prime_rl/orchestrator/orchestrator.py b/src/prime_rl/orchestrator/orchestrator.py
+index 6991103a..fc9b5891 100644
+--- a/src/prime_rl/orchestrator/orchestrator.py
++++ b/src/prime_rl/orchestrator/orchestrator.py
+@@ -474,15 +474,21 @@ class Orchestrator:
+                     closure = await self.policy_inference.close_policy_requests(remaining)
+                     from prime_rl.utils.rl_observation import audit, emit
+ 
+-                    receipt = audit(
+-                        lambda: emit(
+-                            "request_consistency_close_acknowledged",
+-                            _durable=True,
+-                            **{key: closure[key] for key in ("engine_id", "close_id", "generation", "closure_receipt")},
++                    for engine_closure in closure.get("engines", [closure]):
++                        receipt = audit(
++                            lambda: emit(
++                                "request_consistency_close_acknowledged",
++                                _durable=True,
++                                **{
++                                    key: engine_closure[key]
++                                    for key in ("engine_id", "close_id", "generation", "closure_receipt")
++                                },
++                            )
+                         )
+-                    )
+-                    if not isinstance(receipt, str):
+-                        raise RuntimeError("Request-consistent closure lacks its durable orchestrator acknowledgement")
++                        if not isinstance(receipt, str):
++                            raise RuntimeError(
++                                "Request-consistent closure lacks its durable orchestrator acknowledgement"
++                            )
+                     self.terminal_closed = True
+                     get_logger().info(f"Request-consistent policy admission closed: {closure}")
+             else:
+diff --git a/src/prime_rl/utils/client.py b/src/prime_rl/utils/client.py
+index 061a47d9..9f33a50f 100644
+--- a/src/prime_rl/utils/client.py
++++ b/src/prime_rl/utils/client.py
+@@ -148,12 +148,11 @@ class StaticInferencePool:
+                 client_config.is_elastic
+                 or client_config.router_url
+                 or client_config.dp_rank_count != 1
+-                or len(client_config.base_url) != 1
+-                or len(self._admin_clients) != 1
++                or len(client_config.base_url) != len(self._admin_clients)
+                 or train_client_type != "renderer"
+             ):
+-                raise ValueError("request_drain requires one static token-generation client and one admin endpoint")
+-            self._consistency = RequestConsistencyClient(self._admin_clients[0])
++                raise ValueError("request_drain requires static token-generation clients with matching admin endpoints")
++            self._consistency = [RequestConsistencyClient(client) for client in self._admin_clients]
+         self._skip_model_check = client_config.skip_model_check
+         self._wait_for_ready_timeout = client_config.wait_for_ready_timeout
+         self._eval_cycle = cycle(self._eval_clients)
+@@ -191,13 +190,16 @@ class StaticInferencePool:
+         )
+         await maybe_check_has_model(self._admin_clients, model_name, skip_model_check=self._skip_model_check)
+         if self._consistency is not None:
+-            await self._consistency.initialize()
++            await self._settle_consistency("initialize")
+ 
+     async def update_weights(self, weight_dir: Path | None, lora_name: str | None = None, step: int = 0) -> None:
+         if self._consistency is not None:
+             if weight_dir is None or lora_name is not None:
+                 raise ValueError("request_drain requires a complete filesystem checkpoint without LoRA")
+-            await self._consistency.reload(weight_dir, step)
++            from prime_rl.utils.rl_observation import checkpoint_manifest
++
++            source = await asyncio.to_thread(checkpoint_manifest, weight_dir)
++            await self._settle_consistency("reload", weight_dir, step, source=source)
+             return
+         await update_weights(self._admin_clients, weight_dir, lora_name=lora_name, step=step)
+ 
+@@ -211,10 +213,29 @@ class StaticInferencePool:
+     async def stop(self) -> None:
+         await self._scorer.aclose()
+ 
++    async def _settle_consistency(self, method, *args, **kwargs):
++        results = await asyncio.gather(
++            *(getattr(client, method)(*args, **kwargs) for client in self._consistency), return_exceptions=True
++        )
++        errors = [result for result in results if isinstance(result, BaseException)]
++        if errors:
++            if len(self._consistency) == 1:
++                raise errors[0]
++            failures = [
++                f"{self._admin_clients[index].base_url}: {type(result).__name__}: {result}"
++                for index, result in enumerate(results)
++                if isinstance(result, BaseException)
++            ]
++            raise BaseExceptionGroup(
++                f"Policy replicas failed to {method}; every operation settled: " + "; ".join(failures), errors
++            )
++        return results
++
+     async def close_policy_requests(self, timeout_s: float) -> dict:
+         if self._consistency is None:
+             raise ValueError("Terminal policy closure requires request_drain")
+-        return await self._consistency.close(timeout_s)
++        closures = await self._settle_consistency("close", timeout_s)
++        return closures[0] if len(closures) == 1 else {"engines": closures}
+ 
+ 
+ async def setup_inference_pool(
+diff --git a/src/prime_rl/utils/native_bf16_completion.py b/src/prime_rl/utils/native_bf16_completion.py
+index 0873402d..791dd16f 100644
+--- a/src/prime_rl/utils/native_bf16_completion.py
++++ b/src/prime_rl/utils/native_bf16_completion.py
+@@ -53,6 +53,18 @@ def join_native_completion(rows, configured):
+     if options is None:
+         require(not any(row["event"].startswith("native_bf16_") for row in rows), "Unauthored native BF16 receipts")
+         return None
++    if configured.get("policy_replicas", 1) > 1:
++        from prime_rl.utils.rl_observation import consistency_partitions
++
++        groups = consistency_partitions(rows)
++        require(len(groups) == configured["policy_replicas"], "Native BF16 policy replica roster differs")
++        common = [row for row in rows if row["event"].startswith(("native_bf16_trainer_", "prepared_trainer_"))]
++        first_engine, first_group = next(iter(groups.items()))
++        first = join_native_completion(common + first_group, {**configured, "policy_replicas": 1})
++        replicas = {first_engine: first}
++        for engine, group in list(groups.items())[1:]:
++            replicas[engine] = join_sampler_completion(group, configured, first["trainer_receipts"])
++        return {"qualification": "unassessed", "replicas": replicas}
+     steps, ranks = configured["max_steps"], configured["trainer_ranks"]
+     trainer = [row for row in rows if row["event"].startswith("native_bf16_trainer_")]
+     require({row["payload"]["rank"] for row in trainer} == set(ranks), "Native BF16 trainer ranks are incomplete")
+@@ -143,6 +155,12 @@ def join_native_completion(rows, configured):
+         )
+         trainer_receipts.extend(row["receipt"] for row in events)
+ 
++    return join_sampler_completion(rows, configured, trainer_receipts)
++
++
++def join_sampler_completion(rows, configured, trainer_receipts):
++    """Join one physical sampler lifetime without repeating the shared trainer audit."""
++    options = configured["native_bf16"]
+     sampler = sorted(
+         (row for row in rows if row["event"].startswith("native_bf16_sampler_")), key=lambda row: row["sequence"]
+     )
+diff --git a/src/prime_rl/utils/request_consistency_client.py b/src/prime_rl/utils/request_consistency_client.py
+index 501208af..3f229c29 100644
+--- a/src/prime_rl/utils/request_consistency_client.py
++++ b/src/prime_rl/utils/request_consistency_client.py
+@@ -38,10 +38,12 @@ class RequestConsistencyClient:
+         self.engine_id = state["engine_id"]
+         self.generation = 0
+ 
+-    async def reload(self, weight_dir, step):
++    async def reload(self, weight_dir, step, *, source=None):
+         if self.engine_id is None:
+             raise RuntimeError("Request-consistent server readiness was not checked")
+-        source = await asyncio.to_thread(checkpoint_manifest, weight_dir)
++        source = source if source is not None else await asyncio.to_thread(checkpoint_manifest, weight_dir)
++        if Path(source["directory"]) != Path(weight_dir).resolve():
++            raise ValueError("Shared checkpoint manifest addresses a different directory")
+         request = ReloadRequest(
+             uuid.uuid4().hex, str(Path(weight_dir).resolve()), source["content_sha256"], step, self.generation
+         )
+diff --git a/src/prime_rl/utils/rl_observation.py b/src/prime_rl/utils/rl_observation.py
+index ad8b248d..86a49705 100644
+--- a/src/prime_rl/utils/rl_observation.py
++++ b/src/prime_rl/utils/rl_observation.py
+@@ -430,26 +430,43 @@ async def request_completed(engine, context, output):
+         audit(lambda error=error: _raise(error))
+ 
+ 
+-def read_journals(directory):
++def read_journals(directory, *, process_owners=None, allow_incomplete=False):
+     rows = []
+     seen = set()
+     for path in sorted(Path(directory).glob("*.jsonl")):
++        if process_owners is not None:
++            identity = path.name.removesuffix(".jsonl").rsplit("-", 2)
++            if len(identity) != 3 or (identity[0], identity[1]) not in {
++                (host, str(pid)) for host, pid in process_owners
++            }:
++                continue
+         previous, sequence, clock = None, 0, -1
+-        for line in path.read_text().splitlines():
+-            row = json.loads(line)
+-            expected = digest({k: v for k, v in row.items() if k != "receipt"})
+-            if (
+-                row["receipt"] in seen
+-                or row["receipt"] != expected
+-                or row["previous"] != previous
+-                or row["sequence"] != sequence
+-                or row["monotonic_ns"] < clock
+-            ):
+-                raise ValueError(f"invalid observation journal: {path.name}")
++        for line in path.read_text().splitlines(keepends=True):
++            if allow_incomplete and not line.endswith("\n"):
++                break
++            try:
++                row = json.loads(line)
++                expected = digest({k: v for k, v in row.items() if k != "receipt"})
++                if (
++                    row["receipt"] in seen
++                    or row["receipt"] != expected
++                    or row["previous"] != previous
++                    or row["sequence"] != sequence
++                    or row["monotonic_ns"] < clock
++                ):
++                    raise ValueError(f"invalid observation journal: {path.name}")
++                if process_owners is not None and (row["host"], row["pid"]) not in process_owners:
++                    raise ValueError("Journal row differs from its owned filename")
++            except (ValueError, KeyError, TypeError):
++                if allow_incomplete:
++                    break
++                raise
+             seen.add(row["receipt"])
+             previous, clock = row["receipt"], row["monotonic_ns"]
+             sequence += 1
+             rows.append(row)
++    if not rows and allow_incomplete:
++        return []
+     if not rows:
+         raise ValueError("no observation journals")
+     if len({r["observation_id"] for r in rows}) != 1:
+@@ -666,6 +683,91 @@ def verify_terminal_consistency(rows, consistency=None):
+     }
+ 
+ 
++def consistency_partitions(rows):
++    """Partition replicas by retained frontend and physical-worker receipt ownership."""
++    initial = [row for row in rows if row["event"] == "request_consistency_initialized"]
++    by_receipt = {row["receipt"]: row for row in rows}
++    partitions, frontends, workers = {}, {}, {}
++    for row in initial:
++        engine = row["payload"]["engine_id"]
++        frontend = row["host"], row["pid"]
++        if engine in partitions or frontend in frontends:
++            raise ValueError("Duplicate policy engine or frontend ownership")
++        partitions[engine] = []
++        frontends[frontend] = engine
++        for state in row["payload"]["observed_workers"]:
++            physical = by_receipt.get(state["receipt"])
++            if physical is None or physical["host"] != row["host"]:
++                raise ValueError("Policy worker lacks a retained local load receipt")
++            identity = physical["host"], physical["pid"]
++            if identity in workers:
++                raise ValueError("Policy replicas share a physical worker")
++            workers[identity] = engine
++    if any(identity in frontends and frontends[identity] != engine for identity, engine in workers.items()):
++        raise ValueError("Policy replicas share frontend and worker processes")
++    for row in rows:
++        event, payload = row["event"], row["payload"]
++        identity = row["host"], row["pid"]
++        engine = None
++        if event == "request_consistency_close_acknowledged":
++            engine = payload.get("engine_id")
++        elif event.startswith(("request_", "native_bf16_request_")):
++            engine = frontends.get(identity)
++        elif event.startswith(("worker_", "native_bf16_sampler_")):
++            engine = workers.get(identity)
++        else:
++            continue
++        if engine not in partitions:
++            raise ValueError("Orphan policy event outside the retained engine roster")
++        partitions[engine].append(row)
++    return partitions
++
++
++def verify_replica_checkpoints(partitions, rows):
++    """All static replicas must acknowledge the same parent and reload sequence."""
++    schedules = []
++    broadcasts = {
++        (r["payload"]["checkpoint"]["directory"], r["payload"]["checkpoint"]["content_sha256"], r["payload"]["step"])
++        for r in rows
++        if r["event"] == "trainer_broadcast"
++    }
++    for group in partitions.values():
++        initial = next(r for r in group if r["event"] == "request_consistency_initialized")
++        parent = [(w["rank"], w["weight_dir"], w["checkpoint_sha256"]) for w in initial["payload"]["workers"]]
++        reloads = sorted(
++            (r["payload"] for r in group if r["event"] == "request_consistent_reload_completed"),
++            key=lambda item: item["generation"],
++        )
++        schedule = []
++        for payload in reloads:
++            request = payload["request"]
++            source = (str(Path(request["weight_dir"]).resolve()), request["checkpoint_sha256"], request["step"])
++            if source not in broadcasts:
++                raise ValueError("Replica reload does not bind an observed trainer broadcast")
++            schedule.append((payload["generation"], *source))
++        terminal = [r["payload"]["generation"] for r in group if r["event"] == "request_consistency_closed"]
++        schedules.append((parent, schedule, terminal))
++    if not schedules or any(schedule != schedules[0] for schedule in schedules[1:]):
++        raise ValueError("Policy replicas disagree on parent, checkpoint sequence or terminal generation")
++
++
++def consistency_engines(summary):
++    if "engines" in summary:
++        return [entry["engine_id"] for entry in summary["engines"]]
++    return [summary["engine_id"]]
++
++
++def terminal_consistency_complete(summary):
++    return (
++        bool(summary)
++        and all(
++            entry.get("terminal_closure_receipt") and entry.get("terminal_acknowledgement_receipt")
++            for entry in summary.get("engines", [summary])
++        )
++        and bool(summary.get("engines", [summary]))
++    )
++
++
+ def verify(directory, observation_id=None):
+     """Join an observed single-run prefix; this does not establish run completion."""
+     from collections import Counter, defaultdict
+@@ -691,10 +793,19 @@ def verify(directory, observation_id=None):
+         raise ValueError("Observation journals mix request consistency modes")
+     if modes == {"request_drain"} or strict_events:
+         engines = {row["payload"].get("consistency_engine_id") for row in rows if row["event"] == "request_started"}
+-        if len(engines) > 1 or not all(isinstance(value, str) and value for value in engines):
++        if not all(isinstance(value, str) and value for value in engines):
+             raise ValueError("Observation journals mix request consistency engine lifetimes")
+-        consistency_summary = verify_consistency_chain(rows)
+-        consistency_summary = verify_terminal_consistency(rows, consistency_summary)
++        initial = [row for row in rows if row["event"] == "request_consistency_initialized"]
++        if len(initial) <= 1 and len(engines) > 1:
++            raise ValueError("Observation journals mix request consistency engine lifetimes without replica bindings")
++        if len(initial) <= 1:
++            consistency_summary = verify_terminal_consistency(rows)
++        else:
++            partitions = consistency_partitions(rows)
++            if not engines <= partitions.keys():
++                raise ValueError("Request refers to an unbound policy engine")
++            consistency_summary = {"engines": [verify_terminal_consistency(group) for group in partitions.values()]}
++            verify_replica_checkpoints(partitions, rows)
+     for row in rows:
+         event, payload = row["event"], row["payload"]
+         if event == "request_started":
+@@ -781,9 +892,26 @@ def verify(directory, observation_id=None):
+             if not candidates or used[identity] >= len(candidates):
+                 raise ValueError("shipped sample lacks completed sampler evidence")
+             versions = {digest(c["workers"]) for c in candidates}
++            if consistency_summary is not None and "engines" in consistency_summary:
++                versions = {
++                    digest(
++                        [
++                            {
++                                "rank": w["rank"],
++                                "generation": w["generation"],
++                                "checkpoint": {
++                                    "directory": w["checkpoint"]["directory"],
++                                    "content_sha256": w["checkpoint"]["content_sha256"],
++                                },
++                            }
++                            for w in c["workers"]
++                        ]
++                    )
++                    for c in candidates
++                }
+             if len(versions) != 1:
+                 raise ValueError("ambiguous physical weight generation for shipped sample")
+-            workers = candidates[0]["workers"]
++            workers = list({w["receipt"]: w for c in candidates for w in c["workers"]}.values())
+             changed = all(
+                 w["generation"] > 0 and by_receipt[w["receipt"]]["payload"].get("sampled_change") == "observed"
+                 for w in workers
+diff --git a/src/prime_rl/utils/run_prepared.py b/src/prime_rl/utils/run_prepared.py
+index 24508b53..cc42d362 100644
+--- a/src/prime_rl/utils/run_prepared.py
++++ b/src/prime_rl/utils/run_prepared.py
+@@ -184,6 +184,10 @@ def prepare_run(directory):
+         and config.inference.weight_update_consistency == "request_drain",
+         "Prepared completion requires filesystem request_drain observation",
+     )
++    need(
++        len(config.orchestrator.model.client.base_url) == config.orchestrator.model.client.request_drain_replicas == 1,
++        "Combined prepared runs require one direct policy endpoint",
++    )
+     trainer = config.trainer
+     need(
+         trainer.max_concurrent_runs == 1 and trainer.model.lora is None and trainer.bench is None,
+@@ -441,10 +445,13 @@ def collect_completion(report, lifecycle, *, rank_owners=None, observation=None)
+     need(inventory(report["parent"]["directory"]) == report["parent"], "Parent changed during execution")
+     if observation is None:
+         observation = verify(report["observation_directory"], report["observation_id"])
++    from prime_rl.utils.rl_observation import consistency_engines, terminal_consistency_complete
++
+     need(
+         observation["weight_update_consistency"] == "request_drain"
+-        and observation["request_consistency"].get("terminal_closure_receipt")
+-        and observation["request_consistency"].get("terminal_acknowledgement_receipt"),
++        and terminal_consistency_complete(observation["request_consistency"])
++        and len(consistency_engines(observation["request_consistency"]))
++        == report["configured"].get("policy_replicas", 1),
+         "Native training observation is not closed",
+     )
+     report["observation"] = observation
+diff --git a/src/prime_rl/utils/run_prepared_components.py b/src/prime_rl/utils/run_prepared_components.py
+index dae3890b..dfe9c543 100644
+--- a/src/prime_rl/utils/run_prepared_components.py
++++ b/src/prime_rl/utils/run_prepared_components.py
+@@ -17,6 +17,7 @@ import uuid
+ from pathlib import Path
+ 
+ from prime_rl.utils.component_plan import KINDS, decode_plan, producer_context
++from prime_rl.utils.component_services import is_service, kinds, policy_services, selected_devices, service_component
+ from prime_rl.utils.device_visibility import child_gpu_environment, physical_gpu_ids
+ from prime_rl.utils.diagnostic_supervision import OwnedProcesses
+ from prime_rl.utils.prepare_components import _bytes, _unique_object
+@@ -84,9 +85,11 @@ def prepare_component_run(directory):
+     directory = Path(directory).resolve()
+     handoff = read_record(directory / "handoff.json")
+     # Confine the adapter's reads before invoking the decoder's exact-file-set check.
+-    names = {"bindings.json", "parent.json"} | {
+-        name + suffix for name in KINDS for suffix in (".template.toml", ".toml", ".effective.toml")
++    classes = kinds(handoff["files"], KINDS)
++    names = {"bindings.json", "parent.json", "judge-parent.json"} | {
++        name + suffix for name in classes for suffix in (".template.toml", ".toml", ".effective.toml")
+     }
++    names.update(name for name in handoff["files"] if re.fullmatch(r"inference-[0-9]+(?:\.effective)?\.toml", name))
+     need(set(handoff["files"]) <= names, "Unexpected prepared component file")
+     files = {name: (directory / name).read_bytes() for name in handoff["files"]}
+     plan = decode_plan(handoff, files, directory, expected_producer=producer_context(), require_parent=True)
+@@ -117,13 +120,18 @@ def prepare_component_run(directory):
+         )
+     )
+     need(not forbidden, f"Prepared workers own process/observation controls; remove {forbidden}")
+-    configs = {name: cls.model_validate(tomllib.loads(files[name + ".toml"].decode())) for name, cls in KINDS.items()}
++    configs = {name: cls.model_validate(tomllib.loads(files[name + ".toml"].decode())) for name, cls in classes.items()}
+     parent = inventory(plan["parent_directory"])
+     need(parent == json.loads(files["parent.json"]), "Parent changed after preparation")
+     checkpoint_manifest(plan["parent_directory"])
++    judge_parent = None
++    if "judge" in plan:
++        judge_parent = inventory(plan["judge"]["model"])
++        need(judge_parent == json.loads(files["judge-parent.json"]), "Judge model changed after preparation")
++        checkpoint_manifest(plan["judge"]["model"])
+     source = source_inventory()
+     need(
+-        all(Path(inspect.getfile(cls)).resolve().is_relative_to(source["checkout"]) for cls in KINDS.values()),
++        all(Path(inspect.getfile(cls)).resolve().is_relative_to(source["checkout"]) for cls in classes.values()),
+         "Native configuration modules must come from selected source",
+     )
+     runtime = runtime_identity(Path(source["checkout"]))
+@@ -148,15 +156,17 @@ def prepare_component_run(directory):
+                     "submitted_config": pin(directory / (name + ".toml")),
+                     "effective_config": pin(directory / (name + ".effective.toml")),
+                 }
+-                for name in KINDS
++                for name in [*classes, *(p["name"] for p in plan.get("policies", []))]
+             },
+         },
+         "source": source,
+         "runtime": runtime,
+         "parent": parent,
++        "judge_parent": judge_parent,
+         "plan": plan,
+         "configured": {
+             "max_steps": steps,
++            "policy_replicas": len(policy_services(plan)),
+             "trainer_ranks": list(range(plan["trainer_world_size"])),
+             "checkpoint_path": str(get_step_path(get_ckpt_dir(run_dir), steps) / "trainer"),
+             "export_path": str(get_step_path(get_weights_dir(run_dir), steps)),
+@@ -189,6 +199,7 @@ def input_binding(report):
+         "source_content_sha256": report["source"]["content_sha256"],
+         "parent_content_sha256": report["parent"]["content_sha256"],
+         "plan_sha256": digest(report["plan"]),
++        "judge_parent_sha256": digest(report.get("judge_parent")),
+     }
+ 
+ 
+@@ -212,10 +223,27 @@ def commands(directory, plan, task, python, endpoint, observation_id):
+                 str(directory / "trainer.toml"),
+             ]
+         }
+-    return {
+-        name: [python, "-m", f"prime_rl.entrypoints.{name}", "@", str(directory / (name + ".toml"))]
+-        for name in ("inference", "orchestrator")
+-    }
++    result = {}
++    for policy in policy_services(plan):
++        if policy["task"] == task:
++            result[policy["name"]] = [
++                python,
++                "-m",
++                "prime_rl.entrypoints.inference",
++                "@",
++                str(directory / (policy["name"] + ".toml")),
++            ]
++    if task == plan["trainer_nodes"]:
++        result["orchestrator"] = [
++            python,
++            "-m",
++            "prime_rl.entrypoints.orchestrator",
++            "@",
++            str(directory / "orchestrator.toml"),
++        ]
++    if plan.get("judge", {}).get("task") == task:
++        result["judge"] = [python, "-m", "prime_rl.entrypoints.inference", "@", str(directory / "judge.toml")]
++    return result
+ 
+ 
+ def validate_preflights(records, bootstrap, plan):
+@@ -233,9 +261,7 @@ def validate_preflights(records, bootstrap, plan):
+         need(record["role"] == plan["tasks"][task]["role"], "Worker role differs from plan")
+         assigned = record["assigned_devices"]
+         need(len(assigned) == plan["gpus_per_node"] and len(set(assigned)) == len(assigned), "Wrong assigned GPU count")
+-        expected = (
+-            {"trainer": assigned} if task < plan["trainer_nodes"] else {"inference": assigned[:1], "orchestrator": []}
+-        )
++        expected = selected_devices(plan, task, assigned)
+         need(record["selected_devices"] == expected, "Wrong local component GPU selection")
+         need(
+             record["source"] == bootstrap["source"] and record["parent"] == bootstrap["parent"],
+@@ -285,7 +311,7 @@ class LocalProcesses:
+                     f"{name} did not stop after requested shutdown",
+                 )
+                 continue
+-            need(code is None or (name != "inference" and code == 0), f"{name} exited unexpectedly: {code}")
++            need(code is None or (not is_service(name) and code == 0), f"{name} exited unexpectedly: {code}")
+ 
+     def finished(self, name):
+         entry = self.children[name]
+@@ -328,7 +354,7 @@ class LocalProcesses:
+ def policy_ready(endpoint, report, owner):
+     url = endpoint.removesuffix("/v1") + "/consistent/status"
+     try:
+-        with urllib.request.urlopen(url, timeout=1) as response:
++        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url, timeout=1) as response:
+             status = json.load(response)
+     except (OSError, urllib.error.URLError):
+         return False
+@@ -343,8 +369,12 @@ def policy_ready(endpoint, report, owner):
+         return False
+     initial = [
+         row
+-        for row in read_journals(report["observation_directory"])
+-        if row["event"] == "request_consistency_initialized"
++        for row in read_journals(
++            report["observation_directory"],
++            process_owners={(socket.gethostname(), pid) for pid in owner.refresh()},
++            allow_incomplete=True,
++        )
++        if row["event"] == "request_consistency_initialized" and row["payload"].get("engine_id") == status["engine_id"]
+     ]
+     if not initial:
+         return False
+@@ -356,6 +386,56 @@ def policy_ready(endpoint, report, owner):
+         and initial[0]["pid"] in owner.refresh(),
+         "Policy endpoint is not the owned observed frontend",
+     )
++    return {"engine_id": status["engine_id"], "frontend": {"host": initial[0]["host"], "pid": initial[0]["pid"]}}
++
++
++def validate_service_host(endpoint, scheduler, *, local=False):
++    from urllib.parse import urlsplit
++
++    from prime_rl.utils.component_plan import _loopback
++
++    host = urlsplit(endpoint).hostname
++    if local and _loopback(host):
++        return
++    addresses = lambda name: {item[4][0] for item in socket.getaddrinfo(name, None, type=socket.SOCK_STREAM)}
++    need(
++        bool(addresses(host) & addresses(scheduler["node_name"])),
++        "Service endpoint does not address its observed assigned host",
++    )
++
++
++def owns_listener(owner, port):
++    """Require a listening socket owned by this local process tree on Linux."""
++    inodes = set()
++    for name in ("tcp", "tcp6"):
++        for line in Path("/proc/net", name).read_text().splitlines()[1:]:
++            fields = line.split()
++            if fields[3] == "0A" and int(fields[1].rsplit(":", 1)[1], 16) == port:
++                inodes.add(f"socket:[{fields[9]}]")
++    for pid in owner.refresh():
++        for descriptor in Path(f"/proc/{pid}/fd").glob("*"):
++            try:
++                if os.readlink(descriptor) in inodes:
++                    return True
++            except FileNotFoundError:
++                continue
++    return False
++
++
++def judge_ready(judge, owner):
++    from urllib.parse import urlsplit
++
++    if not owns_listener(owner, urlsplit(judge["endpoint"]).port):
++        return False
++    try:
++        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
++        with opener.open(judge["endpoint"] + "/v1/models", timeout=1) as response:
++            models = json.load(response)
++    except (OSError, urllib.error.URLError):
++        return False
++    need(
++        judge["model"] in {model["id"] for model in models["data"]}, "Owned judge does not serve the pinned judge model"
++    )
+     return True
+ 
+ 
+@@ -372,15 +452,57 @@ def observe_devices(environment, plan):
+     return rocm, assigned
+ 
+ 
++def terminal_service_receipts(report, services, owners, orchestrator_owners):
++    """Authorize process shutdown using durable frontend closure and acknowledgement rows."""
++    rows = read_journals(report["observation_directory"], process_owners=owners, allow_incomplete=True)
++    need(
++        all(row["observation_id"] == report["observation_id"] for row in rows),
++        "Terminal receipts belong to another run",
++    )
++    need(
++        not any(row["event"] == "request_consistency_poisoned" for row in rows), "Policy terminal lifetime is poisoned"
++    )
++    result = {}
++    for name, service in services.items():
++        if name == "judge":
++            continue
++        engine = service["engine_id"]
++        closed = [
++            row
++            for row in rows
++            if row["event"] == "request_consistency_closed" and row["payload"].get("engine_id") == engine
++        ]
++        ack = [
++            row
++            for row in rows
++            if row["event"] == "request_consistency_close_acknowledged" and row["payload"].get("engine_id") == engine
++        ]
++        if not closed or not ack:
++            return None
++        need(len(closed) == len(ack) == 1, "Policy has duplicate terminal receipts")
++        closure, acknowledgement = closed[0], ack[0]
++        expected = {key: closure["payload"][key] for key in ("engine_id", "close_id", "generation")}
++        expected["closure_receipt"] = closure["receipt"]
++        need(
++            acknowledgement["payload"] == expected
++            and (acknowledgement["host"], acknowledgement["pid"]) in orchestrator_owners
++            and {"host": closure["host"], "pid": closure["pid"]} == service["frontend"]
++            and (acknowledgement["host"], acknowledgement["pid"]) != (closure["host"], closure["pid"]),
++            "Policy closure/acknowledgement differs from its owned frontend",
++        )
++        result[engine] = {"closure": closure["receipt"], "acknowledgement": acknowledgement["receipt"]}
++    return result
++
++
+ def bounded_observation(report):
+     previous = signal.getsignal(signal.SIGALRM)
+ 
+     def expired(signum, frame):
+-        raise TimeoutError("Final observation exceeded its 30-second drain budget")
++        raise TimeoutError("Final observation exceeded its authored drain budget")
+ 
+     try:
+         signal.signal(signal.SIGALRM, expired)
+-        signal.setitimer(signal.ITIMER_REAL, 30)
++        signal.setitimer(signal.ITIMER_REAL, report["plan"].get("observation_timeout_seconds", 30))
+         return verify(report["observation_directory"], report["observation_id"])
+     finally:
+         signal.setitimer(signal.ITIMER_REAL, 0)
+@@ -410,8 +532,8 @@ def rank_ownership(preflights, lifecycles, plan, observation_id):
+                 and component["cleanup_error"] is None,
+                 "Component command or cleanup differs",
+             )
+-            need(component["intentional_shutdown"] is (name == "inference"), "Unexpected requested component shutdown")
+-            if name == "inference":
++            need(component["intentional_shutdown"] is is_service(name), "Unexpected requested component shutdown")
++            if is_service(name):
+                 need(component["exit_code"] in (0, -signal.SIGTERM, -signal.SIGKILL), "Policy did not stop on request")
+             else:
+                 need(component["exit_code"] == 0, "Component exit was unsuccessful")
+@@ -561,7 +683,7 @@ def run_components(directory, timeout_seconds):
+         task_dir.mkdir(mode=0o700)
+         task_claimed = True
+         rocm, assigned = observe_devices(os.environ, plan)
+-        selected = {"trainer": assigned} if not coordinator else {"inference": assigned[:1], "orchestrator": []}
++        selected = selected_devices(plan, task, assigned)
+         preflight = {
+             "binding": input_binding(report),
+             "observation_id": report["observation_id"],
+@@ -664,6 +786,7 @@ def run_components(directory, timeout_seconds):
+         local = LocalProcesses(task_dir)
+ 
+         def start(name):
++            component = service_component(name)
+             from prime_rl.utils.process import (
+                 DEFAULT_COMMON_ENV_VARS,
+                 DEFAULT_INFERENCE_ENV_VARS,
+@@ -674,12 +797,13 @@ def run_components(directory, timeout_seconds):
+                 "trainer": DEFAULT_TRAINER_ENV_VARS,
+                 "inference": DEFAULT_INFERENCE_ENV_VARS,
+                 "orchestrator": {},
+-            }[name]
++                "judge": DEFAULT_INFERENCE_ENV_VARS,
++            }[component]
+             environment = {
+                 **os.environ,
+                 **DEFAULT_COMMON_ENV_VARS,
+                 **defaults,
+-                **configs[name].env_vars,
++                **configs[component].env_vars,
+                 **child_gpu_environment(selected[name], rocm=rocm),
+                 "PRIME_RL_OBSERVATION_DIR": report["observation_directory"],
+                 "PRIME_RL_OBSERVATION_ID": report["observation_id"],
+@@ -688,13 +812,76 @@ def run_components(directory, timeout_seconds):
+                     {"task": task, "step": bootstrap["step"], "observation_id": report["observation_id"]}
+                 ),
+             }
++            if component in {"inference", "orchestrator", "judge"}:
++                environment.update(NO_PROXY="*", no_proxy="*")
++            if name == "judge":
++                environment = {
++                    key: value
++                    for key, value in environment.items()
++                    if not key.startswith(("PRIME_RL_OBSERVATION_", "PRIME_RL_PREPARED_"))
++                }
+             local.start(name, expected_commands[name], environment)
+ 
+-        if coordinator:
+-            start("inference")
+-            while not policy_ready(plan["policy_endpoint"], report, local.children["inference"]["owner"]):
++        services = {}
++        for policy in policy_services(plan):
++            if policy["task"] == task:
++                validate_service_host(policy["endpoint"], scheduler, local=task == plan["trainer_nodes"])
++                start(policy["name"])
++                while True:
++                    tick()
++                    engine = policy_ready(policy["endpoint"], report, local.children[policy["name"]]["owner"])
++                    if engine:
++                        services[policy["name"]] = {**engine, "endpoint": policy["endpoint"]}
++                        break
++                    time.sleep(0.1)
++        if "judge" in selected:
++            validate_service_host(plan["judge"]["endpoint"], scheduler)
++            start("judge")
++            while not judge_ready(plan["judge"], local.children["judge"]["owner"]):
+                 tick()
+                 time.sleep(0.1)
++            services["judge"] = {"endpoint": plan["judge"]["endpoint"], "model": plan["judge"]["model"]}
++        if task >= plan["trainer_nodes"]:
++            write_report(
++                task_dir / "services-ready.json",
++                {
++                    "binding": input_binding(report),
++                    "observation_id": report["observation_id"],
++                    "launch": report["launch"],
++                    "services": services,
++                },
++            )
++        if coordinator:
++            service_records = {}
++            service_documents = {}
++            for index in range(plan["trainer_nodes"], plan["nodes"]):
++                service_record = bound_record(control / "tasks" / str(index) / "services-ready.json")
++                need(service_record["launch"] == report["launch"], "Services ready for a different launch")
++                expected_services = {name for name in launch["tasks"][index]["commands"] if is_service(name)}
++                need(set(service_record["services"]) == expected_services, "Service readiness roster differs")
++                expected_endpoints = {p["name"]: p["endpoint"] for p in policy_services(plan) if p["task"] == index}
++                if plan.get("judge", {}).get("task") == index:
++                    expected_endpoints["judge"] = plan["judge"]["endpoint"]
++                    need(
++                        service_record["services"]["judge"]["model"] == plan["judge"]["model"],
++                        "Judge readiness model differs",
++                    )
++                need(
++                    {name: row["endpoint"] for name, row in service_record["services"].items()} == expected_endpoints,
++                    "Service readiness endpoints differ",
++                )
++                need(
++                    all(
++                        row["frontend"]["host"] == preflights[index]["scheduler"]["hostname"]
++                        for name, row in service_record["services"].items()
++                        if name != "judge"
++                    ),
++                    "Service frontend differs from its observed task host",
++                )
++                service_documents[index] = service_record
++                service_records.update(service_record["services"])
++            engines = [row["engine_id"] for name, row in service_records.items() if name != "judge"]
++            need(len(engines) == len(set(engines)) == len(policy_services(plan)), "Policy engine roster differs")
+             tick()
+             start("orchestrator")
+             write_report(
+@@ -711,16 +898,37 @@ def run_components(directory, timeout_seconds):
+             for index in range(plan["trainer_nodes"]):
+                 bound_record(control / "tasks" / str(index) / "lifecycle.json")
+             # Durable closure and acknowledgement, not a status response, authorize policy termination.
+-            observation = bounded_observation(report)
+-            need(
+-                observation["request_consistency"].get("terminal_closure_receipt")
+-                and observation["request_consistency"].get("terminal_acknowledgement_receipt"),
+-                "Policy closure not acknowledged",
+-            )
++            owners = {
++                (row["frontend"]["host"], row["frontend"]["pid"])
++                for name, row in service_records.items()
++                if name != "judge"
++            }
++            orchestrator_owners = {(socket.gethostname(), pid) for pid in local.children["orchestrator"]["owner"].known}
++            owners.update(orchestrator_owners)
++            closure_deadline = time.monotonic() + plan.get("observation_timeout_seconds", 30)
++            while True:
++                tick()
++                need(time.monotonic() < closure_deadline, "Terminal receipt visibility exceeded the observation budget")
++                proof = terminal_service_receipts(report, service_records, owners, orchestrator_owners)
++                if proof is not None:
++                    break
++                time.sleep(0.1)
+             tick()
+-            local.stop("inference", intentional=True)
++            write_report(
++                control / "services-closed.json",
++                {
++                    "binding": input_binding(report),
++                    "observation_id": report["observation_id"],
++                    "launch": report["launch"],
++                    "engines": engines,
++                    "terminal_receipts": proof,
++                },
++            )
++            for name in local.children:
++                if is_service(name):
++                    local.stop(name, intentional=True)
+             publish_lifecycle(None)
+-        else:
++        elif task < plan["trainer_nodes"]:
+             ready = bound_record(control / "ready.json")
+             need(ready["launch"] == report["launch"], "Ready barrier has a different launch")
+             start("trainer")
+@@ -728,7 +936,21 @@ def run_components(directory, timeout_seconds):
+                 tick()
+                 time.sleep(0.1)
+             publish_lifecycle(None)
++        else:
++            closed = bound_record(control / "services-closed.json")
++            need(closed["launch"] == report["launch"], "Service shutdown belongs to a different launch")
++            need(
++                all(row["engine_id"] in closed["engines"] for name, row in services.items() if name != "judge"),
++                "Service shutdown omits a locally owned engine",
++            )
++            for name in local.children:
++                local.stop(name, intentional=True)
++            publish_lifecycle(None)
+         if coordinator:
++            if report.get("judge_parent") is not None:
++                need(
++                    inventory(plan["judge"]["model"]) == report["judge_parent"], "Judge model changed during execution"
++                )
+             lifecycles = {
+                 index: bound_record(control / "tasks" / str(index) / "lifecycle.json") for index in range(plan["nodes"])
+             }
+@@ -742,9 +964,18 @@ def run_components(directory, timeout_seconds):
+                     "Worker preflight changed after launch",
+                 )
+                 preflights[index]["commands"] = launch["tasks"][index]["commands"]
+-                task_receipts.append(
+-                    {"task": index, "preflight": preflights[index]["_pin"], "lifecycle": pin(path / "lifecycle.json")}
+-                )
++                receipt = {
++                    "task": index,
++                    "preflight": preflights[index]["_pin"],
++                    "lifecycle": pin(path / "lifecycle.json"),
++                }
++                if index >= plan["trainer_nodes"]:
++                    receipt["services_ready"] = pin(path / "services-ready.json")
++                    need(
++                        read_record(path / "services-ready.json") == service_documents[index],
++                        "Service readiness changed during execution",
++                    )
++                task_receipts.append(receipt)
+             owners = rank_ownership(preflights, lifecycles, plan, report["observation_id"])
+             report["task_receipts"] = task_receipts
+             lifecycle = {
+@@ -767,9 +998,15 @@ def run_components(directory, timeout_seconds):
+                 "Bootstrap or launch changed during execution",
+             )
+             for row in task_receipts:
+-                for key in ("preflight", "lifecycle"):
++                for key in ("preflight", "lifecycle", *(["services_ready"] if "services_ready" in row else [])):
+                     need(pin(row[key]["path"]) == row[key], "Task evidence changed during collection")
+             observation = bounded_observation(report)
++            from prime_rl.utils.rl_observation import consistency_engines
++
++            need(
++                set(consistency_engines(observation["request_consistency"])) == set(engines),
++                "Final policy engine roster differs from startup",
++            )
+             collect_completion(report, lifecycle, rank_owners=owners, observation=observation)
+             need(not interrupted, f"Coordinator received signal {interrupted}")
+             inspector.scan()
+diff --git a/tests/unit/test_component_plan.py b/tests/unit/test_component_plan.py
+index 0f32c88b..e8e3fa84 100644
+--- a/tests/unit/test_component_plan.py
++++ b/tests/unit/test_component_plan.py
+@@ -379,11 +379,15 @@ def test_native_vllm_extra_owns_raw_logprobs_choice(documents):
+ @pytest.mark.parametrize(
+     "key,value,message",
+     [
+-        ("base_url", ["http://127.0.0.1:8000/v1", "http://remote.invalid:8000/v1"], "one direct static"),
+-        ("base_url", [], "one direct static"),
++        (
++            "base_url",
++            ["http://127.0.0.1:8000/v1", "http://remote.invalid:8000/v1"],
++            "distinct direct static",
++        ),
++        ("base_url", [], "distinct direct static"),
+         ("admin_base_url", ["http://remote.invalid:8000/v1"], "same direct endpoint"),
+-        ("router_url", "http://remote.invalid", "one direct static"),
+-        ("elastic", {"hostname": "remote.invalid"}, "one direct static"),
++        ("router_url", "http://remote.invalid", "distinct direct static"),
++        ("elastic", {"hostname": "remote.invalid"}, "distinct direct static"),
+     ],
+ )
+ def test_native_request_drain_rejects_unmanaged_client_routes(documents, key, value, message):
+@@ -681,3 +685,89 @@ def test_cli_schema2_and_complete_string_bindings(documents, tmp_path, monkeypat
+     assert report["schema_version"] == 2 and report["bound_names"] == ["PARENT"]
+     effective = tomllib.loads((tmp_path / "prepared/trainer.effective.toml").read_text())
+     assert effective["model"]["name"] == "/models/a 'quote' $(literal)"
++
++
++def test_managed_judge_and_replicas_pin_exact_layout_and_models(documents, tmp_path):
++    from prime_rl.utils.component_services import selected_devices
++
++    documents["deployment"].update(num_train_nodes=1, gpus_per_node=2, num_infer_replicas=3, policy_replicas_per_node=2)
++    documents["orchestrator"]["num_train_workers"] = 2
++    urls = ["http://policy-a:8000/v1", "http://policy-a:8001/v1", "http://policy-b:8000/v1"]
++    documents["orchestrator"]["model"]["client"].update(base_url=urls, request_drain_replicas=3)
++    for label in ("parent", "judge-model"):
++        model = tmp_path / label
++        model.mkdir()
++        (model / "config.json").write_text("{}")
++        (model / "model.safetensors").write_bytes(label.encode())
++    for name in ("trainer", "orchestrator", "inference"):
++        documents[name]["model"]["name"] = str(tmp_path / "parent")
++    documents["judge"] = {
++        "api_server_count": 1,
++        "model": {"name": str(tmp_path / "judge-model"), "max_model_len": 128, "dtype": "bfloat16"},
++        "parallel": {"tp": 1, "dp": 2},
++        "server": {"port": 8100},
++    }
++    documents["orchestrator"]["train"]["env"].append(
++        {
++            "id": "rubric-judge-env",
++            "name": "judge-think",
++            "args": {
++                "custom_rm": True,
++                "judge_model_path": str(tmp_path / "judge-model"),
++                "rm_server_url": "http://judge-host:8100",
++            },
++        }
++    )
++    output, handoff, files = prepare_documents(documents, tmp_path, pin_parent=True)
++    plan = decode_plan(handoff, files, output, expected_producer=producer_context(), require_parent=True)
++    assert plan["nodes"] == 4 and plan["judge"]["task"] == 3
++    assert [p["task"] for p in plan["policies"]] == [1, 1, 2]
++    assert selected_devices(plan, 1, [4, 7]) == {"inference-0": [4], "inference-1": [7], "orchestrator": []}
++    assert selected_devices(plan, 3, [4, 7]) == {"judge": [4, 7]}
++    report = prepare_run(output)
++    assert report["judge_parent"]["directory"] == str(tmp_path / "judge-model")
++    assert report["configured"]["policy_replicas"] == 3 and not report["qualified"]
++    (tmp_path / "judge-model/model.safetensors").write_bytes(b"changed")
++    with pytest.raises(ValueError, match="Judge model changed"):
++        prepare_run(output)
++
++
++@pytest.mark.parametrize(
++    "fault", [None, "url", "model", "teacher", "judge_parallel", "judge_controls", "port", "gpu", "nccl", "resume"]
++)
++def test_services_refuse_mismatched_or_unsupported_contract(documents, tmp_path, fault):
++    documents["deployment"].update(num_infer_replicas=2, policy_replicas_per_node=2)
++    documents["orchestrator"]["model"]["client"]["request_drain_replicas"] = 2
++    documents["orchestrator"]["model"]["client"]["base_url"] = ["http://policy:8000/v1", "http://policy:8001/v1"]
++    documents["judge"] = {
++        "api_server_count": 1,
++        "model": {"name": "/models/judge", "max_model_len": 128, "dtype": "bfloat16"},
++        "server": {"port": 8100},
++    }
++    args = {"custom_rm": True, "judge_model_path": "/models/judge", "rm_server_url": "http://judge:8100"}
++    documents["orchestrator"]["train"]["env"].append({"id": "rubric-judge-env", "args": args})
++    if fault is None:
++        _, report, _ = prepare_documents(documents, tmp_path)
++        assert len(report["plan"]["policies"]) == 2 and report["plan"]["judge"]
++        return
++    if fault == "url":
++        args["rm_server_url"] = "http://judge:8101"
++    elif fault == "model":
++        args["judge_model_path"] = "/models/other"
++    elif fault == "teacher":
++        documents["orchestrator"]["train"]["env"].append({"id": "other", "args": dict(args)})
++    elif fault == "judge_parallel":
++        documents["judge"]["parallel"] = {"dp": 16}
++    elif fault == "judge_controls":
++        documents["judge"]["vllm_extra"] = {"load_format": "dummy"}
++    elif fault == "port":
++        documents["orchestrator"]["model"]["client"]["base_url"][1] = "http://policy:8000/v1"
++    elif fault == "gpu":
++        documents["deployment"]["policy_replicas_per_node"] = 9
++    elif fault == "nccl":
++        documents["trainer"]["weight_broadcast"]["type"] = "nccl"
++    elif fault == "resume":
++        documents["trainer"]["ckpt"]["resume_step"] = -1
++    with pytest.raises(ValueError):
++        prepare_documents(documents, tmp_path)
++    assert not (tmp_path / "prepared").exists()
+diff --git a/tests/unit/test_native_bf16.py b/tests/unit/test_native_bf16.py
+index ad36a28b..e63b310e 100644
+--- a/tests/unit/test_native_bf16.py
++++ b/tests/unit/test_native_bf16.py
+@@ -673,3 +673,52 @@ def test_native_completion_rejects_incomplete_or_drifting_receipts(completion, m
+             state["load"]["owner" if mutation == "wrong_owner" else "generation"] = "wrong"
+     with pytest.raises((ValueError, KeyError)):
+         join_native_completion(rows, configured)
++
++
++@pytest.mark.parametrize("fault", [None, "missing_replica", "bad_provider", "orphan_worker"])
++def test_native_bf16_completion_checks_each_policy_replica(recipe, fault):
++    rows, configured = completion_rows(recipe)
++    common = [row for row in rows if row["event"].startswith(("native_bf16_trainer_", "prepared_trainer_"))]
++    sampler = [row for row in rows if row not in common]
++
++    def replica(index):
++        def rewrite(value):
++            if isinstance(value, dict):
++                return {key: rewrite(item) for key, item in value.items()}
++            if isinstance(value, list):
++                return [rewrite(item) for item in value]
++            if isinstance(value, str):
++                if value == "engine":
++                    return f"engine-{index}"
++                if value == "cpu-fixture":
++                    return f"replica-{index}"
++                if value in {row["receipt"] for row in sampler} or value.startswith("weights"):
++                    return f"r{index}-{value}"
++            return value
++
++        selected = rewrite(sampler)
++        selected.append(
++            {
++                "host": f"replica-{index}",
++                "pid": 22,
++                "receipt": f"r{index}-weights0",
++                "event": "worker_initial_state",
++                "payload": {},
++            }
++        )
++        return selected
++
++    replicas = [replica(0), replica(1)]
++    if fault == "missing_replica":
++        replicas.pop()
++    if fault == "bad_provider":
++        replicas[1][0]["payload"]["state"]["attention"]["provider"]["compiled_provider"]["sha256"] = "f" * 64
++    if fault == "orphan_worker":
++        replicas[1][-1]["pid"] = 999
++    if fault:
++        with pytest.raises((ValueError, KeyError)):
++            join_native_completion(common + sum(replicas, []), {**configured, "policy_replicas": 2})
++    else:
++        result = join_native_completion(common + sum(replicas, []), {**configured, "policy_replicas": 2})
++        assert set(result["replicas"]) == {"engine-0", "engine-1"}
++        assert all(item["requested_generations"] == [0, 1] for item in result["replicas"].values())
+diff --git a/tests/unit/test_rl_observation.py b/tests/unit/test_rl_observation.py
+index 44641d00..23437104 100644
+--- a/tests/unit/test_rl_observation.py
++++ b/tests/unit/test_rl_observation.py
+@@ -691,3 +691,61 @@ def test_strict_observer_requires_closed_acknowledged_engine_chain(observed, tmp
+     else:
+         with pytest.raises(ValueError):
+             obs.verify(observed)
++
++
++def test_live_journal_reads_ignore_only_incomplete_owned_tails(observed):
++    import os
++    import socket
++
++    receipt = obs.emit("live-fixture", value=1)
++    path = next(observed.glob("*.jsonl"))
++    owners = {(socket.gethostname(), os.getpid())}
++    with path.open("ab") as stream:
++        stream.write(b'{"unfinished":')
++    assert obs.read_journals(observed, process_owners=owners, allow_incomplete=True)[0]["receipt"] == receipt
++    assert obs.read_journals(observed, process_owners={("unowned", 123)}, allow_incomplete=True) == []
++    with path.open("ab") as stream:
++        stream.write(b"broken}\n")
++    assert obs.read_journals(observed, process_owners=owners, allow_incomplete=True)[0]["receipt"] == receipt
++    with pytest.raises(ValueError):
++        obs.read_journals(observed)
++
++
++@pytest.mark.parametrize("fault", [None, "parent", "checkpoint", "terminal", "foreign"])
++def test_static_replicas_require_common_observed_checkpoint_schedule(fault):
++    def group():
++        return [
++            {
++                "event": "request_consistency_initialized",
++                "payload": {"workers": [{"rank": 0, "weight_dir": "/parent", "checkpoint_sha256": "parent"}]},
++            },
++            {
++                "event": "request_consistent_reload_completed",
++                "payload": {
++                    "generation": 1,
++                    "request": {"weight_dir": "/run/broadcasts/step_1", "checkpoint_sha256": "updated", "step": 1},
++                },
++            },
++            {"event": "request_consistency_closed", "payload": {"generation": 1}},
++        ]
++
++    groups = {"a": group(), "b": group()}
++    broadcasts = [
++        {
++            "event": "trainer_broadcast",
++            "payload": {"step": 1, "checkpoint": {"directory": "/run/broadcasts/step_1", "content_sha256": "updated"}},
++        }
++    ]
++    if fault == "parent":
++        groups["b"][0]["payload"]["workers"][0]["checkpoint_sha256"] = "foreign"
++    elif fault == "checkpoint":
++        groups["b"][1]["payload"]["request"]["checkpoint_sha256"] = "foreign"
++    elif fault == "terminal":
++        groups["b"][2]["payload"]["generation"] = 0
++    elif fault == "foreign":
++        broadcasts = []
++    if fault:
++        with pytest.raises(ValueError, match="replicas disagree|observed trainer broadcast"):
++            obs.verify_replica_checkpoints(groups, broadcasts)
++    else:
++        obs.verify_replica_checkpoints(groups, broadcasts)
+diff --git a/tests/unit/test_run_prepared_components.py b/tests/unit/test_run_prepared_components.py
+index 7cd44d7f..c2221357 100644
+--- a/tests/unit/test_run_prepared_components.py
++++ b/tests/unit/test_run_prepared_components.py
+@@ -66,6 +66,7 @@ if role == "inference":
+                                               "generation":0, "closure_receipt":receipt}))
+     while True: time.sleep(.1)
+ elif role == "orchestrator":
++    if fault == "slow_orchestrator": time.sleep(1.25)
+     (root / "go").touch()
+     while not (root / "ack.json").exists(): time.sleep(.01)
+     obs.emit("request_consistency_close_acknowledged", **json.loads((root / "ack.json").read_text()))
+@@ -321,3 +322,212 @@ def test_scheduler_and_static_command_contract():
+     ]:
+         with pytest.raises(ValueError):
+             components.scheduler_identity({**environment, name: value}, plan, "node-b.cluster")
++
++
++def managed_services_worker(output, script, task, nodes, fault):
++    hostname = f"127.0.0.{task + 1}"
++    os.environ.update(
++        SLURM_PROCID=str(task),
++        SLURM_NODEID=str(task),
++        SLURM_LOCALID="0",
++        SLURM_NTASKS=str(nodes),
++        SLURM_STEP_NUM_NODES=str(nodes),
++        SLURM_JOB_ID="123",
++        SLURM_STEP_ID="4",
++        SLURMD_NODENAME=hostname,
++        PRIME_RL_TRAINER_RDZV_PORT="29531",
++    )
++    os.environ["PYTHONPATH"] = os.pathsep.join(
++        (str(Path(__file__).parent.resolve()), str(Path(__file__).resolve().parents[2]), os.environ["PYTHONPATH"])
++    )
++    socket.gethostname = lambda: hostname
++    resolve = socket.getaddrinfo
++    socket.getaddrinfo = lambda host, *args, **kwargs: resolve(
++        f"127.0.0.{nodes}" if host == "judge-fixture" else "127.0.0.3" if host == "policy-fixture" else host,
++        *args,
++        **kwargs,
++    )
++    components.observe_devices = lambda environment, plan: (False, list(range(plan["gpus_per_node"])))
++
++    def cpu_commands(directory, plan, index, python, endpoint, observation_id):
++        names = components.selected_devices(plan, index, [0, 1])
++        return {name: [python, str(script), str(directory), name, fault] for name in names}
++
++    components.commands = cpu_commands
++    result = components.run_components(output, 20)
++    (output / f"result-{task}.json").write_text(json.dumps(result))
++
++
++@pytest.mark.parametrize(
++    "fault", ["none", "remote", "judge_exit", "replica_exit", "replica_late_exit", "slow_orchestrator"]
++)
++def test_managed_services_real_process_readiness_and_cleanup(documents, tmp_path, fault):  # noqa: F811
++    documents["deployment"].update(num_train_nodes=1, gpus_per_node=2, num_infer_replicas=2, policy_replicas_per_node=2)
++    if fault == "slow_orchestrator":
++        documents["deployment"]["observation_timeout_seconds"] = 1.0
++    documents["orchestrator"]["num_train_workers"] = 2
++    documents["orchestrator"]["model"]["client"]["request_drain_replicas"] = 2
++    parent = tmp_path / "parent"
++    parent.mkdir()
++    (parent / "config.json").write_text("{}")
++    (parent / "model.safetensors").write_bytes(b"CPU service fixture")
++    for role in ("trainer", "orchestrator", "inference"):
++        documents[role]["model"]["name"] = str(parent)
++    sockets = [socket.socket() for _ in range(3)]
++    try:
++        sockets[0].bind(("127.0.0.1", 0))
++        port = sockets[0].getsockname()[1]
++        sockets[1].bind(("127.0.0.1", port + 1))
++        sockets[2].bind(("127.0.0.1", 0))
++        judge_port = sockets[2].getsockname()[1]
++    finally:
++        for item in sockets:
++            item.close()
++    documents["inference"]["server"] = {"port": port, "host": "0.0.0.0"}
++    documents["orchestrator"]["model"]["client"]["base_url"] = [f"http://127.0.0.1:{port + n}/v1" for n in range(2)]
++    if fault == "remote":
++        documents["deployment"]["policy_replicas_per_node"] = 1
++        documents["orchestrator"]["model"]["client"]["base_url"][1] = f"http://policy-fixture:{port}/v1"
++    nodes = 4 if fault == "remote" else 3
++    documents["judge"] = {
++        "api_server_count": 1,
++        "model": {"name": str(parent), "max_model_len": 128, "dtype": "bfloat16"},
++        "server": {"port": judge_port},
++    }
++    documents["orchestrator"]["train"]["env"].append(
++        {
++            "id": "rubric-judge-env",
++            "args": {
++                "custom_rm": True,
++                "judge_model_path": str(parent),
++                "rm_server_url": f"http://judge-fixture:{judge_port}",
++            },
++        }
++    )
++    output, _, _ = prepare_documents(documents, tmp_path, pin_parent=True)
++    source = SCRIPT.replace(
++        'if role == "inference":',
++        'if role.startswith("inference"):\n    policy = next(p for p in plan["policies"] if p["name"] == role)\n    if fault == "replica_exit" and role == "inference-1": sys.exit(19)',
++    )
++    source = source.replace('urlsplit(plan["policy_endpoint"]).port', 'policy["port"]')
++    source = source.replace(
++        'HTTPServer(("127.0.0.1", policy["port"])',
++        'HTTPServer(("127.0.0.3" if policy["task"] == 2 else "127.0.0.1", policy["port"])',
++    )
++    source = source.replace(
++        'for step in range(1, plan["max_steps"] + 1):',
++        'if fault == "replica_late_exit" and role == "inference-1": sys.exit(21)\n    for step in range(1, plan["max_steps"] + 1):',
++    )
++    source = source.replace('root / "fixture-model"', 'root / ("fixture-model-" + role)')
++    source = source.replace(
++        "state = obs.worker_state(worker)",
++        'worker.model_runner.model_config.model = plan["parent_directory"]\n    state = obs.worker_state(worker)',
++    )
++    source = source.replace('identity=f"request-{step}"', 'identity=f"request-{role}-{step}"')
++    source = source.replace(
++        "record_request(worker, sample(),",
++        's = sample(); s.token_ids[-1] += int(role.rsplit("-", 1)[1])\n        record_request(worker, s,',
++    )
++    source = source.replace("record_batch(step, [sample()])", 'if role == "inference-0": record_batch(step, [s])')
++    source = source.replace('root / "ack.json"', 'root / ("ack-" + role + ".json")')
++    a = source.index('elif role == "orchestrator":')
++    b = source.index("\nelse:\n    task = ", a)
++    source = (
++        source[:a]
++        + """elif role == "orchestrator":
++    if fault == "slow_orchestrator": time.sleep(1.25)
++    (root / "go").touch()
++    for policy in plan["policies"]:
++        ack = root / ("ack-" + policy["name"] + ".json")
++        while not ack.exists(): time.sleep(.01)
++        obs.emit("request_consistency_close_acknowledged", **json.loads(ack.read_text()))
++"""
++        + source[b:]
++    )
++    source = source.replace(
++        'rank = task\n    os.environ.update(LOCAL_RANK="0", LOCAL_WORLD_SIZE="1")',
++        'rank = int(os.environ["SIMULATION_RANK"])\n    os.environ.update(LOCAL_RANK=str(rank), LOCAL_WORLD_SIZE="2")',
++    )
++    a = source.index('if report["configured"].get("native_bf16")')
++    source = (
++        source[:a]
++        + """if role == "judge":
++    if fault == "judge_exit": sys.exit(18)
++    class Judge(BaseHTTPRequestHandler):
++        def do_GET(self):
++            self.send_response(200); self.end_headers()
++            self.wfile.write(json.dumps({"data":[{"id":plan["judge"]["model"]}]}).encode())
++        def log_message(self, *args): pass
++    from urllib.parse import urlsplit
++    HTTPServer(("0.0.0.0", urlsplit(plan["judge"]["endpoint"]).port), Judge).serve_forever()
++    sys.exit(0)
++if role == "trainer" and "SIMULATION_RANK" not in os.environ:
++    import subprocess
++    children = [subprocess.Popen([sys.executable, *sys.argv], env={**os.environ, "SIMULATION_RANK":str(rank)}) for rank in range(2)]
++    sys.exit(max(child.wait() for child in children))
++"""
++        + source[a:]
++    )
++    script = tmp_path / "services.py"
++    script.write_text(source)
++    workers = [
++        multiprocessing.get_context("fork").Process(
++            target=managed_services_worker, args=(output, script, task, nodes, fault)
++        )
++        for task in range(nodes)
++    ]
++    try:
++        for worker in workers:
++            worker.start()
++        deadline = time.monotonic() + 35
++        for worker in workers:
++            worker.join(max(0, deadline - time.monotonic()))
++            assert not worker.is_alive()
++            assert worker.exitcode == 0
++    finally:
++        for worker in workers:
++            if worker.is_alive():
++                worker.kill()
++                worker.join(2)
++    report = json.loads((output / "run-completion.json").read_text())
++    assert report["status"] == ("completed" if fault in {"none", "remote", "slow_orchestrator"} else "failed"), report[
++        "failure"
++    ]
++    assert not report["qualified"]
++    if fault in {"none", "remote", "slow_orchestrator"}:
++        assert len(report["observation"]["request_consistency"]["engines"]) == 2
++        assert report["updates"]["ranks"] == [0, 1]
++    for path in (output / "component-execution/tasks").glob("*/lifecycle.json"):
++        for component in json.loads(path.read_text())["components"].values():
++            assert component["owned_processes_stopped"] and component["cleanup_error"] is None
++
++
++def test_terminal_gate_requires_acknowledgement_from_owned_orchestrator(tmp_path, monkeypatch):
++    import uuid
++
++    from prime_rl.utils import rl_observation as obs
++
++    directory = tmp_path / "journals"
++    identity, engine, close_id = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
++    monkeypatch.setenv(obs.ENV, str(directory))
++    monkeypatch.setenv(obs.ID_ENV, identity)
++    host, frontend_pid = socket.gethostname(), os.getpid()
++    closure = obs.emit("request_consistency_closed", _durable=True, engine_id=engine, close_id=close_id, generation=0)
++    # Synthetic process-identity port; real native journal serialization and gate.
++    monkeypatch.setattr(obs.os, "getpid", lambda: frontend_pid + 1)
++    acknowledgement = obs.emit(
++        "request_consistency_close_acknowledged",
++        _durable=True,
++        engine_id=engine,
++        close_id=close_id,
++        generation=0,
++        closure_receipt=closure,
++    )
++    report = {"observation_directory": str(directory), "observation_id": identity}
++    services = {"inference": {"engine_id": engine, "frontend": {"host": host, "pid": frontend_pid}}}
++    owners = {(host, frontend_pid), (host, frontend_pid + 1)}
++    assert components.terminal_service_receipts(report, services, owners, {(host, frontend_pid + 1)}) == {
++        engine: {"closure": closure, "acknowledgement": acknowledgement}
++    }
++    with pytest.raises(ValueError, match="differs from its owned frontend"):
++        components.terminal_service_receipts(report, services, owners, {(host, frontend_pid + 2)})
+diff --git a/tests/unit/utils/test_client.py b/tests/unit/utils/test_client.py
+index 40de4cfe..a82eb763 100644
+--- a/tests/unit/utils/test_client.py
++++ b/tests/unit/utils/test_client.py
+@@ -108,3 +108,91 @@ def test_setup_clients_preserves_chat_client_defaults():
+             headers={},
+         )
+     ]
++
++
++def test_static_replica_pool_updates_and_closes_every_engine(monkeypatch):
++    import asyncio
++    from types import SimpleNamespace
++
++    from prime_rl.configs.shared import ClientConfig
++    from prime_rl.utils import request_consistency_client
++    from prime_rl.utils.client import StaticInferencePool
++
++    calls = []
++
++    def client(admin):
++        url = str(admin.base_url)
++
++        async def initialize():
++            calls.append(("initialize", url))
++
++        async def reload(directory, step, *, source):
++            calls.append(("reload", url, str(directory), step))
++
++        async def close(timeout):
++            calls.append(("close", url, timeout))
++            return {"engine_id": url, "closure_receipt": url + "closed"}
++
++        return SimpleNamespace(initialize=initialize, reload=reload, close=close)
++
++    monkeypatch.setattr(request_consistency_client, "RequestConsistencyClient", client)
++    config = ClientConfig(
++        base_url=["http://policy-a:8000/v1", "http://policy-b:8000/v1"],
++        weight_update_consistency="request_drain",
++        request_drain_replicas=2,
++    )
++    from prime_rl.utils import rl_observation
++
++    monkeypatch.setattr(
++        rl_observation, "checkpoint_manifest", lambda path: {"directory": str(path), "content_sha256": "a" * 64}
++    )
++    pool = StaticInferencePool(config, "/parent", train_client_type="renderer")
++
++    async def exercise():
++        await asyncio.gather(*(item.initialize() for item in pool._consistency))
++        await pool.update_weights(Path("/weights/step1"), step=1)
++        result = await pool.close_policy_requests(10)
++        assert len(result["engines"]) == 2
++        for admin in pool.admin_clients:
++            await admin.aclose()
++        await pool.stop()
++
++    asyncio.run(exercise())
++    assert [call[0] for call in calls].count("reload") == 2
++    assert [call[0] for call in calls].count("close") == 2
++    settled = []
++
++    async def failed():
++        raise ValueError("first replica failed")
++
++    async def slow():
++        await asyncio.sleep(0.01)
++        settled.append(True)
++
++    pool._consistency = [SimpleNamespace(close=failed), SimpleNamespace(close=slow)]
++    try:
++        asyncio.run(pool._settle_consistency("close"))
++    except ExceptionGroup as error:
++        assert len(error.exceptions) == 1 and settled == [True]
++    else:
++        raise AssertionError("Replica failure must fail the whole operation")
++
++
++def test_single_consistency_failure_preserves_original_exception_type():
++    from types import SimpleNamespace
++
++    from prime_rl.utils.client import StaticInferencePool
++
++    error = TimeoutError("original timeout detail")
++
++    async def fail():
++        raise error
++
++    pool = object.__new__(StaticInferencePool)
++    pool._consistency = [SimpleNamespace(close=fail)]
++    try:
++        asyncio.run(pool._settle_consistency("close"))
++    except TimeoutError as actual:
++        assert actual is error
++    else:
++        raise AssertionError("Single-client exception must not be wrapped")

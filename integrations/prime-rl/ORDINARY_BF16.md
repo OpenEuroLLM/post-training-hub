@@ -29,6 +29,19 @@ git apply --index "$HUB/integrations/prime-rl/ordinary-bf16-gfx942.patch"
 test "$(git write-tree)" = d5cf00ffcb0f5af7572c8876dd9b796f978c6b27
 ```
 
+For the **CPU-tested managed-services candidate**, apply one further patch
+after the gfx942 patch. This adds an optional judge and multiple policy replicas
+to native component preparation and execution:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/managed-services.patch"
+test "$(git write-tree)" = a7ccbd3510ff4a3e6fcd3dae941665fbae811a48
+```
+
+This candidate has [producer/Hub compatibility evidence](../../docs/reviews/prime-rl-services-20261222.json).
+Its new service layouts still need GPU validation; NCCL weight transfer and
+resume remain unsupported in this prepared route.
+
 Initialize the pinned native dependencies, including their version tags:
 
 ```bash
