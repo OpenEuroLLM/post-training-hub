@@ -171,6 +171,27 @@ repeat. Prepare a new run with this source; its config producer identity differs
 Keep existing `0c309` snapshots unchanged and resume them with their original
 source. The patch does not migrate frozen runs or establish GPU qualification.
 
+To **check rollout yield before training**, optionally add the native tool after
+`recovery-validation.patch`:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/cohort-yield.patch"
+test "$(git write-tree)" = 3e33d8f13465cbe076d7bae84b2d29535b28c8d8
+```
+
+This reconstructs `6de9871c`. Follow `docs/cohort-yield.md` in that native checkout
+to screen selected arms or require complete batches through the authored mixer.
+The tool uses native sampling, GRPO and filters, without a trainer or weight
+updates. Keep its receipts with the pinned datasets, serving configuration and
+runtime evidence: the standalone command does not hash external dataset contents
+or installed environment dependencies.
+
+The [review](../../docs/reviews/prime-rl-cohort-yield-20261222.json) covers source
+and CPU checks. The config producer is unchanged from `9d831865`, but runtime
+source identity changes. Prepare a fresh experiment; preserve existing frozen
+runs and recovery source. Actual rollout and batch acceptance is tracked in
+[issue #8](https://github.com/OpenEuroLLM/post-training-hub/issues/8).
+
 Owner and removal plan remain those in `ORDINARY_BF16_PIN.json`: replace the
 reconstruction stack with a published owner-native revision after review and
 matching qualification. Recovery algorithms stay in Prime-RL.

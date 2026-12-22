@@ -73,6 +73,13 @@
       "native_tree": "5efbf739fa91632f3b40345aadb4dc70fc92c179",
       "sha256": "23137e80b0c68153b43e4c587624f8153370ac4f494c6aca561ce9962eb37609",
       "bytes": 94256
+    },
+    "cohort-yield.patch": {
+      "base_commit": "9d8318655e0d26c2b711a56b3adec69a63895c40",
+      "native_commit": "6de9871cb3a90e1f4eaea7c6945bd002ddc104f9",
+      "native_tree": "3e33d8f13465cbe076d7bae84b2d29535b28c8d8",
+      "sha256": "707c7a8036964b5b9bb73117b2d8941119b6a9641cd0f6addbf93631360d7461",
+      "bytes": 48146
     }
   },
   "submodules": {
@@ -164,6 +171,23 @@
         "sha256": "4c48f108f33a65ceca53563535615ebab8b29416f8dfc7baa46e46ea99945c1b"
       },
       "scope": "Private Git index reconstruction only; no runtime or site execution."
+    }
+  },
+  "cohort_yield_scope": {
+    "review": "../../docs/reviews/prime-rl-cohort-yield-20261222.json",
+    "issue": "https://github.com/OpenEuroLLM/post-training-hub/issues/8",
+    "qualification": "Opt-in native fixed-cohort yield tool and scoped CPU checks only. Config producer unchanged from 9d831865; native runtime source changes. Retain dataset/runtime/serving manifests separately. Preserve existing frozen source; prepare fresh experiments. No actual cohort, GPU/site, numerical, optimizer, learning, recovery or release qualification.",
+    "public_reconstruction": {
+      "patches_checked": 11,
+      "every_intermediate_tree_matches_native_commit": true,
+      "frozen_5d9f3a9_ten_patch_bytes_and_records_unchanged": true,
+      "nine_patch_tree": "ef01540f9b21765b12a51568e0b2aaac011aa758",
+      "final_tree": "3e33d8f13465cbe076d7bae84b2d29535b28c8d8",
+      "scope": "Private Git index reconstruction only; no runtime or site execution.",
+      "report": {
+        "bytes": 2819,
+        "sha256": "57899a966e0b65a9178380561cf9e21b68e59c91d13827c707c81fb13946dd25"
+      }
     }
   }
 }

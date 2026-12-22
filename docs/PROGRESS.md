@@ -142,6 +142,13 @@ this snapshot is not a live scheduler observation.
   audit. A fresh, broader subset with explicit longer budgets must demonstrate
   usable native rollout groups before another training attempt.
 
+  The opt-in [native rollout-yield tool](reviews/prime-rl-cohort-yield-20261222.json)
+  now has 79 passing native CPU checks and accepted Opus/Neon reviews. It screens
+  authored task groups through the real sampler, GRPO, filters and mixer without
+  starting a trainer. The Hub retains its source patch and evidence; its readers
+  are unchanged. Actual cohort execution and two complete nine-arm batches remain
+  tracked in [issue #8](https://github.com/OpenEuroLLM/post-training-hub/issues/8).
+
 - **Preferred PP1 producer (22 December):** the [two-node attempt](../qualification/megatron/lumi-pp1-first-reduction-memory-20261222.json)
   (TP1/PP1/CP2/DP8, S512) completed model/optimizer initialization and checkpoint
   loading, then reached gradient finalization on its first forward/backward pass.

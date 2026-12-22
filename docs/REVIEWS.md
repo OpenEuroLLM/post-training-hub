@@ -1,5 +1,13 @@
 # Independent reviews
 
+The [native rollout-yield review](reviews/prime-rl-cohort-yield-20261222.json)
+records Opus 5.5 high acceptance of the tool and final finite-signal checks, plus
+Gemini 4 Neon high authorship and acceptance of its operator guide. Independent
+CPU checks confirm the 27 new cases, four native-to-Hub preparation layouts and
+all eleven reconstruction trees. The first ten patches remain unchanged. Config
+producer compatibility does not permit changed runtime source in old completion
+evidence; actual cohort and GPU acceptance remain separate.
+
 The [default CPU audit at `c15fe73`](reviews/hub-full-cpu-c15fe73-20261222.json)
 records 6,104 passing tests and three skips in the full run, followed by all three
 reconstruction checks passing with native inputs bound. All 6,107 cases therefore
