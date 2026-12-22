@@ -703,10 +703,10 @@ index 0000000..5d51239
 +    return records
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..5fd7aa1
+index 0000000..7846b70
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,454 @@
+@@ -0,0 +1,461 @@
 +"""Standalone native Prelude SFT preparation and per-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
@@ -758,6 +758,7 @@ index 0000000..5fd7aa1
 +PARAM_GRAD_INIT_PATCH_SHA256 = "b283ba5dc4b08ae0ae727cc44f4ae7284a5e915c56ccd54a351443212f44bf85"
 +PACKED_PP_PATCH_SHA256 = "60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532"
 +PACKED_PP_ENTRYPOINT_SHA256 = "a2359fc18c496316db183b3f5e1f3478f85bbbb9de3ac33a12deb7f4d275b855"
++POST_LOAD_MEMORY_PATCH_SHA256 = "14668166e2cf8ff061ec7cac6957150907bcc33a8f4827c9b19a1eb017cc5259"
 +TOKENIZER_FILE = "megatron/core/tokenizers/text/libraries/sft_tokenizer.py"
 +VENDOR = Path(__file__).resolve().parents[2] / "third_party/sft-megatron"
 +
@@ -802,28 +803,33 @@ index 0000000..5fd7aa1
 +    eval_interval_patch = vendor / "unset-eval-interval.patch"
 +    param_grad_init_patch = vendor / "remap-before-grad-buffer.patch"
 +    packed_pp_patch = vendor / "packed-pp-padded-boundaries.patch"
++    post_load_memory_patch = vendor / "post-load-memory-reclaim.patch"
 +    _need(file_pin(archive_path)["sha256"] == ARCHIVE_SHA256, "Megatron base archive differs from the retained immutable archive.")
 +    _need(file_pin(patch)["sha256"] == PATCH_SHA256, "Megatron vendor patch differs.")
 +    _need(file_pin(parsed_scale_patch)["sha256"] == PARSED_SCALE_PATCH_SHA256, "Megatron parsed-scale patch differs.")
 +    _need(file_pin(eval_interval_patch)["sha256"] == EVAL_INTERVAL_PATCH_SHA256, "Megatron eval-interval patch differs.")
 +    _need(file_pin(param_grad_init_patch)["sha256"] == PARAM_GRAD_INIT_PATCH_SHA256, "Megatron parameter-buffer initialization patch differs.")
 +    _need(file_pin(packed_pp_patch)["sha256"] == PACKED_PP_PATCH_SHA256, "Megatron packed PP boundary patch differs.")
++    _need(file_pin(post_load_memory_patch)["sha256"] == POST_LOAD_MEMORY_PATCH_SHA256, "Megatron post-load memory-reclaim patch differs.")
 +    with tarfile.open(archive_path) as archive:
 +        archive.extractall(output, filter="data")
 +    source = output / ("Megatron-LM-" + BASE)
 +    _need(source.is_dir(), "Base archive has an unexpected root directory.")
 +    source.rename(output / "megatron")
 +    source = output / "megatron"
-+    for applied in (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch):
++    for applied in (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch, post_load_memory_patch):
 +        subprocess.run(["git", "apply", str(applied.resolve())], cwd=source,
 +                       env={**os.environ, "GIT_CEILING_DIRECTORIES": str(output)}, check=True, capture_output=True)
 +    entrypoint = file_pin(source / "pretrain_gpt.py")
 +    _need(entrypoint["sha256"] == PACKED_PP_ENTRYPOINT_SHA256, "Reconstructed packed PP entrypoint differs.")
 +    write(output / "native-source.json", {"framework_base": BASE,
 +        "patches": [{"name": path.name, **file_pin(path)} for path in
-+                    (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch)],
++                    (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch, post_load_memory_patch)],
 +        "pretrain_gpt.py": entrypoint,
 +        "param_and_grad_buffer.py": file_pin(source / "megatron/core/distributed/param_and_grad_buffer.py"),
++        "training.py": file_pin(source / "megatron/training/training.py"),
++        "utils.py": file_pin(source / "megatron/core/utils.py"),
++        "finalize_model_grads.py": file_pin(source / "megatron/core/distributed/finalize_model_grads.py"),
 +        "runtime_qualified": False})
 +    shutil.copyfile(vendor / "pack_sft_data.py", output / "pack_sft_data.py")
 +    return source
@@ -1095,7 +1101,8 @@ index 0000000..5fd7aa1
 +    launch = {"preparation_id": preparation["preparation_id"],
 +              "simulation": preparation["simulation"],
 +              "runtime_environment": {"PYTHONPATH": pythonpath, **{key: os.environ.get(key) for key in
-+                  ("PATH", "LD_LIBRARY_PATH", "NVTE_ROCM_BF16_WGRAD", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES")}},
++                  ("PATH", "LD_LIBRARY_PATH", "NVTE_ROCM_BF16_WGRAD", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES",
++                   "PYTORCH_HIP_ALLOC_CONF", "PYTORCH_CUDA_ALLOC_CONF", "PYTORCH_ALLOC_CONF")}},
 +              "slurm_job_id": os.environ["SLURM_JOB_ID"], "slurm_step_id": os.environ["SLURM_STEP_ID"]}
 +    with fresh_import_environment() as environment:
 +        environment.update(PYTHONPATH=pythonpath, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_DATASETS_OFFLINE="1")
@@ -1509,10 +1516,10 @@ index 0000000..c75778c
 +    return [python or sys.executable, *(["-B"] if bytecode else []), "-m", "torch.distributed.run",
 +            *placement, f"--nproc-per-node={processes}", *script]
 diff --git a/workflows/third_party/sft-megatron/PROVENANCE b/workflows/third_party/sft-megatron/PROVENANCE
-index c545a19..204d4cd 100644
+index c545a19..38908c5 100644
 --- a/workflows/third_party/sft-megatron/PROVENANCE
 +++ b/workflows/third_party/sft-megatron/PROVENANCE
-@@ -17,3 +17,51 @@ pack_sft_data.py
+@@ -17,3 +17,69 @@ pack_sft_data.py
    luomajouni/context-extension-scripts (private), branch feature/llama-reasoning-packing at
    1f2bfb954814b5785b7fcb7615b41d0fbb5106cc plus its uncommitted change (19+/5-), verbatim.
    sha256 fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47
@@ -1564,6 +1571,24 @@ index c545a19..204d4cd 100644
 +  CPU exact metadata and reference perturbation tests do not qualify native
 +  GPU attention/RoPE/CP isolation; see workflows/docs/packed-document-isolation.md.
 +  sha256 60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532
++
++post-load-memory-reclaim.patch
++  Narrow semantic backport of NVIDIA/Megatron-LM PR8611:
++  https://github.com/NVIDIA/Megatron-LM/pull/8611
++  upstream head 6ae80d65c9f13f95f75d05be5704660a75799651
++  merged as e14be57fe1855cc61ef8af92e779239d0f5a5637
++  The existing load_checkpoint call releases cache before its local tensors die.
++  Release cache once more immediately after it returns; do not change the loader,
++  tensors, model precision, optimizer, loss, collectives or export semantics.
++  Add all-rank setup and first-gradient-sync observations of Torch allocated,
++  reserved and peak bytes, inactive splits, device free/total bytes and the process
++  allocator environment at observation (not its parsed configuration). Observations
++  issue no explicit synchronization or tensor allocation and do not reset peak
++  counters or attribute non-Torch memory to a library. Peaks cover process lifetime.
++  launch.json retains allocator environment values before Torchrun starts.
++  Each named phase is emitted once per process. No per-update cache release is
++  added. This is a candidate correction, not a proven cause or capacity result.
++  sha256 14668166e2cf8ff061ec7cac6957150907bcc33a8f4827c9b19a1eb017cc5259
 diff --git a/workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch b/workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch
 new file mode 100644
 index 0000000..e19c04b
@@ -1598,6 +1623,136 @@ index 0000000..c3e23f4
 +         "gated_linear_unit",
 +         "bias_activation_fusion",
 +         "activation_func_fp8_input_store",
+diff --git a/workflows/third_party/sft-megatron/post-load-memory-reclaim.patch b/workflows/third_party/sft-megatron/post-load-memory-reclaim.patch
+new file mode 100644
+index 0000000..55f6a17
+--- /dev/null
++++ b/workflows/third_party/sft-megatron/post-load-memory-reclaim.patch
+@@ -0,0 +1,124 @@
++--- a/megatron/core/utils.py
+++++ b/megatron/core/utils.py
++@@ -7,9 +7,11 @@
++ import functools
++ import hashlib
++ import inspect
+++import json
++ import logging
++ import math
++ import operator
+++import os
++ import queue
++ import socket
++ import sys
++@@ -60,6 +62,45 @@
++     HAVE_NVTX = False
++ 
++ logger = logging.getLogger(__name__)
+++
+++
+++@lru_cache(maxsize=16)
+++def report_device_memory_once(phase: str):
+++    """Emit one all-rank memory observation per phase.
+++
+++    Device used memory includes allocations outside Torch and potentially other
+++    processes. Reserved-minus-allocated is not necessarily releasable memory.
+++    No explicit synchronization, tensor allocation or peak-counter reset is issued.
+++    Peaks cover process lifetime; environment values are observed now, not the
+++    allocator's parsed configuration. This is not a capacity or attribution claim.
+++    """
+++    device = torch.cuda.current_device()
+++    free, total = torch.cuda.mem_get_info(device)
+++    stats = torch.cuda.memory_stats(device)
+++    record = {
+++        "kind": "megatron_device_memory",
+++        "phase": phase,
+++        "rank": torch.distributed.get_rank(),
+++        "hostname": socket.gethostname(),
+++        "pid": os.getpid(),
+++        "device": device,
+++        "monotonic_ns": time.monotonic_ns(),
+++        "allocated_bytes": torch.cuda.memory_allocated(device),
+++        "reserved_bytes": torch.cuda.memory_reserved(device),
+++        "max_allocated_bytes": torch.cuda.max_memory_allocated(device),
+++        "max_reserved_bytes": torch.cuda.max_memory_reserved(device),
+++        "inactive_split_bytes": stats.get("inactive_split_bytes.all.current"),
+++        "active_bytes": stats.get("active_bytes.all.current"),
+++        "device_free_bytes": free,
+++        "device_total_bytes": total,
+++        "allocator_backend": torch.cuda.memory.get_allocator_backend(),
+++        "allocator_environment_at_observation": {key: os.environ.get(key) for key in (
+++            "PYTORCH_CUDA_ALLOC_CONF", "PYTORCH_HIP_ALLOC_CONF", "PYTORCH_ALLOC_CONF"
+++        )},
+++    }
+++    sys.stdout.write(json.dumps(record, sort_keys=True) + "\n")
+++    sys.stdout.flush()
+++
++ 
++ try:
++     # Register the TE CUDA kernels
++--- a/megatron/training/training.py
+++++ b/megatron/training/training.py
++@@ -50,6 +50,7 @@
++ 
++ from megatron.core.optimizer.distrib_optimizer import DistributedOptimizer
++ from megatron.core.optimizer_param_scheduler import get_canonical_lr_for_logging
+++from megatron.core.utils import report_device_memory_once
++ from .log_handler import CustomHandler
++ 
++ # Make default logging level INFO, but filter out all log messages not from MCore.
++@@ -1653,6 +1654,7 @@
++         opt_param_scheduler = get_optimizer_param_scheduler(optimizer)
++ 
++     one_logger and one_logger.log_metrics({"app_build_optimzer_finish_time": one_logger_utils.get_timestamp_in_ms()})
+++    report_device_memory_once("after_model_and_optimizer_build")
++ 
++     if args.moe_use_upcycling:
++         torch.distributed.barrier()
++@@ -1718,6 +1720,12 @@
++             and getattr(args, "use_torch_fsdp2", False)
++             and args.ckpt_format == "torch_dist",
++         )
+++        # Backport of NVIDIA/Megatron-LM PR8611: load_checkpoint's internal
+++        # empty_cache runs while its local checkpoint tensors may still be alive.
+++        # Reclaim their cached storage only after the loader has returned.
+++        report_device_memory_once("after_checkpoint_load")
+++        torch.cuda.empty_cache()
+++        report_device_memory_once("after_checkpoint_load_empty_cache")
++         timers('load-checkpoint').stop(barrier=True)
++         timers.log(['load-checkpoint'])
++         one_logger and one_logger.log_metrics(
++@@ -2812,6 +2820,7 @@
++ 
++     timers('interval-time', log_level=0).start(barrier=True)
++     print_datetime('before the start of training step')
+++    report_device_memory_once("before_first_iteration")
++     report_memory_flag = True
++     pre_hook_enabled = False
++     should_exit = False
++--- a/megatron/core/distributed/finalize_model_grads.py
+++++ b/megatron/core/distributed/finalize_model_grads.py
++@@ -28,6 +28,7 @@
++     get_model_config,
++     get_pg_size,
++     get_tensor_model_parallel_group_if_none,
+++    report_device_memory_once,
++ )
++ 
++ 
++@@ -441,12 +442,14 @@
++         dp_cp_group = parallel_state.get_data_parallel_group(with_context_parallel=True)
++ 
++     # All-reduce / reduce-scatter across DP replicas.
+++    report_device_memory_once("before_first_grad_sync")
++     if config.timers is not None:
++         config.timers('all-grads-sync', log_level=1).start(barrier=config.barrier_with_L1_time)
++     for model_chunk in model:
++         model_chunk.finish_grad_sync(force_all_reduce=force_all_reduce)
++     if config.timers is not None:
++         config.timers('all-grads-sync').stop()
+++    report_device_memory_once("after_first_grad_sync")
++ 
++     # All-reduce t_embedder grads (for pp & vpp of DiT).
++     if config.timers is not None:
 diff --git a/workflows/third_party/sft-megatron/remap-before-grad-buffer.patch b/workflows/third_party/sft-megatron/remap-before-grad-buffer.patch
 new file mode 100644
 index 0000000..65ab84d

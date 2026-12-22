@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "kind": "native_source_integration_review",
+  "status": "accepted_for_fresh_controlled_trial",
+  "scope": "CPU source, reconstruction and ordinary Hub integration only; no new site execution.",
+  "native_repository": "LumiOpen/model-factory-projects",
+  "native_owner_base": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60",
+  "native_development_commit": "51eea21b9a5e0cfab0027f0da308652482aaeb56",
+  "previous_native_commit": "34302ac46d900f0583ca672ca70cd4c4b3cdf562",
+  "upstream_fix": {
+    "url": "https://github.com/NVIDIA/Megatron-LM/pull/8611",
+    "merged": true,
+    "merge_commit": "e14be57fe1855cc61ef8af92e779239d0f5a5637",
+    "head": "6ae80d65c9f13f95f75d05be5704660a75799651",
+    "adoption": "Narrow post-return checkpoint-cache reclaim; no wholesale upstream upgrade."
+  },
+  "native_patch_sha256": "14668166e2cf8ff061ec7cac6957150907bcc33a8f4827c9b19a1eb017cc5259",
+  "public_handoff_patch": {
+    "bytes": 106631,
+    "sha256": "60d8b523570ba727f06f9fc32cc0c5d70edf54984b9ba0fb0a4a10dabd0b7098"
+  },
+  "edited_framework_sources": {
+    "megatron/core/utils.py": {
+      "sha256": "f9578bf4f37aad5d72d21f8cfc194de8766fb6eaa2a05dceb4148429408680aa",
+      "previous_sha256": "d607a293ea917824782965b6c281913c7e5c5ae7e22180e77401648c7a08e227"
+    },
+    "megatron/training/training.py": {
+      "sha256": "6011aa9f2ff3f1c108689edf757090e1bccac5f74df8cb8b0c5acb6eb238ba09",
+      "previous_sha256": "fed272afa5915d4f7c53ab6250e48b6bd107936f0df6b36a7d54b39b061879b0"
+    },
+    "megatron/core/distributed/finalize_model_grads.py": {
+      "sha256": "dd5d1d93c9bbc6213b268dd7a7a1916d117df3c6fa1ba53ebe8dec2a51163539",
+      "previous_sha256": "ea1569279231040ba44d08848e6b1384188e07f00f20a46a28d7bdd3a932dee8"
+    }
+  },
+  "preserved_framework_sources": {
+    "param_and_grad_buffer.py": "870e06ca4d72162e9df9adb9b2c6c6b23fd1d848da0fc4f6d529b5053cfb89c8",
+    "pretrain_gpt.py": "a2359fc18c496316db183b3f5e1f3478f85bbbb9de3ac33a12deb7f4d275b855"
+  },
+  "validation": {
+    "native": {
+      "passed": 464,
+      "skipped": 0,
+      "report": {
+        "bytes": 73411,
+        "sha256": "1fd92d9e278104e4a9dbc46151ff501b306b7ae2fe8bdc2150420b409f828d7b"
+      }
+    },
+    "hub": {
+      "passed": 246,
+      "skipped": 0,
+      "report": {
+        "bytes": 35098,
+        "sha256": "ace8920a0be7431dcef0ccbc9eeec41d34c128f5774b2c19a115e9053cc25a37"
+      }
+    }
+  },
+  "reconstruction": {
+    "actual_public_native_files": 16,
+    "all_equal_native_commit": true,
+    "prior_delta": {
+      "unchanged": 13,
+      "modified": 2,
+      "added": 1
+    },
+    "report": {
+      "bytes": 4400,
+      "sha256": "3b48c17a32ca3bd2dc515b534e19df9241cf5209105cfe84e11a29c6ccb43df1"
+    }
+  },
+  "reviews": [
+    {
+      "requested_model": "claude-opus-5-5",
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "verdict": "ACCEPT",
+      "condition": "Focused bound-source tests pass with zero skips; satisfied below.",
+      "receipt": {
+        "bytes": 1076,
+        "sha256": "b93f4b6b6a9586a3732e2e3a64ccbfd234e1958db2606a44764f583ed08bba20"
+      },
+      "review": {
+        "bytes": 3846,
+        "sha256": "e75ab91e7be50b2ccd48fef92765d75d5ff0489e2e130c51aa00a6511d6dd302"
+      }
+    },
+    {
+      "requested_model": "gemini-4-neon",
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "verdict": "ACCEPT",
+      "condition": "Focused bound-source tests pass with zero skips; satisfied below.",
+      "receipt": {
+        "bytes": 1172,
+        "sha256": "9a2b32b0b97dbcb8dd97b7664a9ba1b031b0c6b0c39848ab25bb2f4f795b5e15"
+      },
+      "review": {
+        "bytes": 3825,
+        "sha256": "2fd30b3cd10dc7f66fb6614b243053a5ade23c08d8a47625f4b4fc268e9d1920"
+      }
+    }
+  ],
+  "review_disposition": "Exact new and reverse-patched source hashes, native observer import bindings, loader/phase wiring and prelaunch allocator-environment capture added. Observation-time environment is distinguished from parsed allocator configuration. Both reviewers accepted; no everyday README expansion.",
+  "behavior": [
+    "Release unused allocator cache once immediately after load_checkpoint returns, preserving the loader and all science settings.",
+    "Emit all-rank once-per-process snapshots after build, after load, after reclaim, before iteration, and before/after first gradient synchronization.",
+    "Report allocated, reserved, process-lifetime peaks, active/inactive-split bytes, device free/total and environment at observation; no library attribution or explicit diagnostic synchronization.",
+    "Frozen prior preparations and failed step24638853.242 remain unchanged."
+  ],
+  "limits": [
+    "The post-load-cache explanation remains a hypothesis; no retry, completed update, export or capacity qualification is established by this change.",
+    "Pre-first-gradient-sync is before the first DP reduction only with overlap_grad_reduce=False; CP communication has already occurred.",
+    "Device memory includes non-Torch/driver/possibly-other-process use. Reserved-minus-allocated need not be releasable.",
+    "CPU tests execute native bodies with dependency ports; they do not qualify GPU allocator behavior, kernels, collectives or optimizer steps.",
+    "Root owns site admission; LUMI access closure is respected."
+  ],
+  "next_check": "When access is restored, run one fresh identical TP1/PP1/CP2/DP8 S512 three-update attempt and inspect all16ranks, ordinary collection/export and any actual failure before changing another factor."
+}
