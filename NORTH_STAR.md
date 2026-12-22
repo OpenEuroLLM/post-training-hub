@@ -131,6 +131,18 @@ their native owners and upstream them. Keep necessary deviations minimal, with
 an explicit rationale and their own validation. This direction preserves the
 current TRL SFT decision and does not qualify an untested runtime combination.
 
+**Prefer pipeline parallelism 1 for Prelude training.** Jonathan explicitly
+prefers avoiding pipeline parallelism where practical and benchmarking before
+selecting the final layout. PP4 is a bounded middle-stage correctness regression,
+not the selected training configuration or a useful throughput baseline with one
+microbatch. Prioritize PP1 candidates with explicit tensor/context parallelism,
+optimizer sharding and recomputation as supported. Qualify the actual candidate
+before comparing throughput, memory and capacity at matched model, context,
+effective batch and supervision settings. Keep unsupported layouts visible;
+use measured capacity and performance to justify any later PP choice. This
+preference applies to the current TRL path and the Megatron alternative without
+changing the team decision about framework adoption.
+
 **Validate the pretraining-to-SFT handoff and training conventions across actual
 frameworks** ([`docs/SPEC.md`](docs/SPEC.md) §0). Identify the source
 checkpoint, converter, and configuration; verify converted weights,
