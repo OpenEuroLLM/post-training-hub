@@ -7,14 +7,15 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 
 ## Delivery focus, 22 December
 
-The [complete default CPU suite at `9542547`](reviews/hub-full-cpu-9542547-20261222.json)
-passed all 6,001 tests with 100% statement and branch coverage (16,735 statements
-and 5,590 branches across 95 first-party modules). Independent audit verified
-unchanged source, all 1,514 tracked files and the coverage report. Subsequent
-changes through `cf70024` contain documentation and evidence only. The
-[earlier qualification](reviews/hub-full-cpu-a966adc-20261222.json) remains
-retained. These are CPU results; native/GPU execution and release qualification
-remain separate.
+The [default CPU qualification at `c15fe73`](reviews/hub-full-cpu-c15fe73-20261222.json)
+has passing results for all 6,107 cases across two invocations: 6,104 in the full
+run, then three initially skipped reconstruction checks with native inputs bound.
+Implementation statement and branch coverage is 100% across 95 modules; the report
+discloses coverage.py's default exclusion of five `Protocol` stubs. All 1,531
+tracked files remained unchanged. The later [timing integration at `0e13683`](reviews/native-sft-timing-20261222.json)
+has 334 focused Hub checks plus 100 TRL and 484 native Prelude checks; the full
+suite has not been rerun on that source. Native/GPU execution and release
+qualification remain separate.
 
 Jonathan's current priority is a reusable real Prelude SFT v3 → RL run on both
 sites, with repeatable validation when the environment changes. Optional evaluator

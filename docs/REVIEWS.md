@@ -1,9 +1,18 @@
 # Independent reviews
 
+The [default CPU audit at `c15fe73`](reviews/hub-full-cpu-c15fe73-20261222.json)
+records 6,104 passing tests and three skips in the full run, followed by all three
+reconstruction checks passing with native inputs bound. All 6,107 cases therefore
+passed across two invocations on unchanged source. Implementation statement and
+branch coverage is 100%; the audit discloses five `Protocol` stubs excluded by
+coverage.py defaults, including the literal zero-exclusion result. This full-suite
+evidence predates the timing integration below.
+
 The [native SFT timing review](reviews/native-sft-timing-20261222.json) records
 Opus 5.5 high and Gemini 4 Neon high acceptance of opt-in synchronized windows.
 Native producers own the timers and token counts; the Hub pins their sources.
-CPU protocol and reconstruction checks pass. GPU timing, numerical correctness,
+At `0e13683`, focused validation covers 334 Hub, 100 TRL and 484 native Prelude
+checks; a full-suite run on that source remains separate. GPU timing, numerical correctness,
 capacity and the final Prelude layout remain separate qualification decisions.
 
 The [single-node recovery review](reviews/prime-rl-single-node-recovery-20261222.json)

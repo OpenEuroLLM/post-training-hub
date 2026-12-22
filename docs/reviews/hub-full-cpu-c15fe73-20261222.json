@@ -1,0 +1,200 @@
+{
+  "cluster_actions": false,
+  "collection_seal": {
+    "bytes": 1327,
+    "sha256": "2eb45fe79a4ef49b7f32ea3bccdc4a04d82960509cae1dd0aee31048162a126d"
+  },
+  "comparison_with_prior_full": {
+    "additional_configured_branches": 36,
+    "additional_configured_statements": 120,
+    "additional_default_test_cases": 106
+  },
+  "coverage": {
+    "branch_percent": 100.0,
+    "branches": 5626,
+    "excluded_lines": 11,
+    "measured_modules": 95,
+    "missing_branches": 0,
+    "missing_statements": 0,
+    "statement_percent": 100.0,
+    "statements": 16855
+  },
+  "coverage_disclosure": {
+    "default_excluded_lines": 11,
+    "literal_zero_exclusion_gate_satisfied": false,
+    "missing_implementation_branches": 0,
+    "omitted_implementation_branches": 0,
+    "project_defined_exclusions": 0,
+    "protocol_method_stubs": 5,
+    "protocol_methods": [
+      {
+        "body": "Ellipsis",
+        "line": 242,
+        "method": "descriptor",
+        "missing_arc_without_default_exclusion": [
+          242,
+          -242
+        ],
+        "path": "src/prelude_hub/evaluation.py",
+        "protocol": "EvaluationAdapter"
+      },
+      {
+        "body": "Ellipsis",
+        "line": 243,
+        "method": "run",
+        "missing_arc_without_default_exclusion": [
+          243,
+          -243
+        ],
+        "path": "src/prelude_hub/evaluation.py",
+        "protocol": "EvaluationAdapter"
+      },
+      {
+        "body": "Ellipsis",
+        "line": 197,
+        "method": "run",
+        "missing_arc_without_default_exclusion": [
+          197,
+          -197
+        ],
+        "path": "src/prelude_hub/execution.py",
+        "protocol": "ExecutionBackend"
+      },
+      {
+        "body": "Ellipsis",
+        "line": 20,
+        "method": "descriptor",
+        "missing_arc_without_default_exclusion": [
+          20,
+          -20
+        ],
+        "path": "src/prelude_hub/training.py",
+        "protocol": "TrainingAdapter"
+      },
+      {
+        "body": "Ellipsis",
+        "line": 21,
+        "method": "run",
+        "missing_arc_without_default_exclusion": [
+          21,
+          -21
+        ],
+        "path": "src/prelude_hub/training.py",
+        "protocol": "TrainingAdapter"
+      }
+    ],
+    "raw_data_reanalysis": {
+      "bytes": 1161225,
+      "sha256": "46633dff58c7724f83c0e5038b5598979bec2c6836872144ef8c5f8efe06ca3f"
+    },
+    "retained_audit": {
+      "bytes": 3325,
+      "sha256": "e809cdaaf79cda8715ccecbad926827c84663be6c7014eb9be15a9febae620a3"
+    },
+    "same_exclusions_in_prior_full_qualification": true,
+    "source_pragmas": 0,
+    "zero_exclusion_branches": 5636,
+    "zero_exclusion_covered_branches": 5631,
+    "zero_exclusion_covered_statements": 16860,
+    "zero_exclusion_missing_protocol_stub_return_arcs": 5,
+    "zero_exclusion_statements": 16860
+  },
+  "coverage_report": {
+    "bytes": 1160811,
+    "sha256": "70466f9a7d5a0b8f6b1f9b06dc4fb328192a67fe8a6d750f8828b734a9b93c7b"
+  },
+  "followup": {
+    "framework_archive": {
+      "bytes": 10381786,
+      "sha256": "01d756e37c651874435ab29a7d7c7a2e3b17b94b2af343de214b6cd46cbf0135"
+    },
+    "framework_base": "6c910959b27df154d7adbba80f041bd73ed24260",
+    "junit": {
+      "bytes": 725,
+      "sha256": "03fb118fee0046f1e7a73a3894de923594f6be31062c287910c2be7273c02b93"
+    },
+    "owner_revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60",
+    "retained_result": {
+      "bytes": 1125,
+      "sha256": "0bbc9df273e5e638fa53429d431340a7db1f665ee257535cab9c2218b93638b0"
+    },
+    "scope": "Only the three originally skipped reconstruction tests, with pinned native owner and framework archive explicitly bound; no whole-suite rerun.",
+    "source_unchanged": true,
+    "tested_commit": "c15fe73f1469f75db52f159d3085fc9db9c77e77",
+    "tests": {
+      "errors": 0,
+      "failed": 0,
+      "passed": 3,
+      "skipped": 0
+    }
+  },
+  "independent_audit": {
+    "bytes": 6048,
+    "sha256": "6a02bad2a38d70e1eeecebb873a3e60ce907e0b0a8b9ee9779165660bb947ea7"
+  },
+  "interpretation": "Original complete default run: 6104 passed, 3 skipped, 0 failed/errors, 6 warnings. A separate explicitly bound native reconstruction follow-up passes all three skipped tests at the identical source. Across both invocations, all 6107 default-suite test cases passed. Configured coverage is 100% statement/branch; 11 tool-default excluded lines surround five Protocol ellipsis method stubs. Literal zero-exclusion coverage has five uncovered stub-return arcs and no missing implementation statements or branches.",
+  "junit": {
+    "bytes": 868661,
+    "sha256": "c9ed070db1be3c4765cbcf4efe9e63fa890fb201b7045f2b4e330534b8346c86"
+  },
+  "kind": "hub_full_cpu_qualification",
+  "lint": {
+    "result": "passed",
+    "retained_log": {
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "scope": "Repository src, tests, scripts and named qualification trees"
+  },
+  "nonpassing_test_ids": [
+    {
+      "outcome": "skipped",
+      "test": "tests.test_sft_megatron_source_reconstruction::test_public_reconstruction_keeps_native_corrections[None]"
+    },
+    {
+      "outcome": "skipped",
+      "test": "tests.test_sft_megatron_source_reconstruction::test_public_reconstruction_keeps_native_corrections[buffer]"
+    },
+    {
+      "outcome": "skipped",
+      "test": "tests.test_sft_megatron_source_reconstruction::test_public_reconstruction_keeps_native_corrections[post-load]"
+    }
+  ],
+  "original_strict_audit_status": "needs_attention",
+  "prior_affected_qualification": "a7b5972dae22b2d6f5c5bb03214dce3f0b4e6008 plus test-only f1c79bc926a501f0e55b7b908a96e59dd9b1c144",
+  "prior_full_qualification": "9542547810f957fcdeb3db552a6455a2506f045d",
+  "raw_coverage": {
+    "bytes": 1277952,
+    "sha256": "4b1a5bfd2c08b52722f2c5c802b336d64b2b205471b8cd1e3e78c23086db64c7"
+  },
+  "schema_version": 1,
+  "scope": "Complete default offline CPU suite using repository testpaths=[tests]. Native/GPU runtime, numerical qualification, site execution and release acceptance remain separate.",
+  "source": {
+    "all_first_party_modules_measured": true,
+    "changed_paths_during_run": [],
+    "head_after": "c15fe73f1469f75db52f159d3085fc9db9c77e77",
+    "imports_from_tested_checkout": true,
+    "matches_git_export_before": true,
+    "production_and_test_python_unchanged": true,
+    "tracked_bytes_unchanged": true,
+    "tracked_files_after": 1531,
+    "tracked_files_before": 1531
+  },
+  "source_after": {
+    "bytes": 398778,
+    "sha256": "52d18487798f88f402fc68636e3feb74a26d5c934627d76755a2aa775de1d78f"
+  },
+  "source_before": {
+    "bytes": 398808,
+    "sha256": "2f524e3e0c8f85e620e2c0b2ce8092f07c2259e104ff3d055d43e8b5bb18fe84"
+  },
+  "status": "completed_with_disclosed_tool_default_exclusions",
+  "tested_commit": "c15fe73f1469f75db52f159d3085fc9db9c77e77",
+  "tests": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 6104,
+    "skipped": 3,
+    "warnings": 6
+  }
+}
