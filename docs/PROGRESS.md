@@ -81,6 +81,14 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Instrumented two-node Megatron control (22 December):** training completed
+  three updates on 16 ranks, but both unchanged verification readers failed.
+  The [independent audit](../qualification/megatron/lumi-cp1-observation-failure-20261222.json)
+  identifies incomplete capture of native communication work and a decorator
+  source-identity error. The retained attention and arithmetic observations do
+  not supersede those failures. A corrected diagnostic must pass a fresh run
+  before the context-parallel comparison; export verification is separate.
+
 - **LiveCodeBench across CPU and GPU hosts (22 December):** the
   [native portable-stage implementation](reviews/lcb-native-stages-20261222.json)
   freezes decoded evidence on the isolated CPU host, permits generation on a

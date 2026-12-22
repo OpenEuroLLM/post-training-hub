@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "kind": "native_sft_observation_failure",
+  "date": "2026-12-22",
+  "site": "lumi",
+  "status": "verification_failed_after_completed_training",
+  "actual_gpu_execution": true,
+  "execution_simulation": false,
+  "checkpoint_lineage_simulation": null,
+  "source_manifest_sha256": "66b600abaf9ceac6477efa6163663a6571c633d262a59409c587240ec6d8da9a",
+  "evidence_manifest_sha256": "b19a51d2501c0f92950d440ec3ca7aa7cbd98972b0b059d2252e3acf123577c5",
+  "execution": {
+    "step": "24638853.135",
+    "terminal_state": "COMPLETED",
+    "terminal_exit_code": "0:0",
+    "nodes": 2,
+    "ranks": 16,
+    "updates": 3,
+    "sequence_length": 512,
+    "tensor_parallel": 1,
+    "pipeline_parallel": 4,
+    "context_parallel": 1,
+    "data_parallel": 4,
+    "global_batch_size": 8
+  },
+  "failed_gates": [
+    {
+      "reader": "unchanged sealed audit_control.py",
+      "failure": "native_collective_work is false in every rank/update cell",
+      "observed": "All 1,236 recorded collective Python returns have empty native_work_locals; the observer did not record returned list contents. No native ProcessGroup C calls were captured.",
+      "source_diagnosis": "Observer selects bound C owners by private module name, while this Torch source rewrites public ProcessGroup and Work module names. Work capture inspects direct locals only. These gaps do not prove omitted runtime calls occurred."
+    },
+    {
+      "reader": "unchanged sealed objective_reader.audit",
+      "failure": "Source identity changed for replaced helper",
+      "observed": "All 16 ranks pin contextlib.py rather than comparison_control.py.",
+      "source_diagnosis": "The @contextmanager helper was inspected without unwrapping the decorator."
+    }
+  ],
+  "independent_diagnostics": {
+    "successful_checks": 3373,
+    "authenticated_members": 148,
+    "rank_update_cells": 48,
+    "attention_and_autograd_checks_passed_per_cell": 8,
+    "supervised_labels_per_update": [
+      2280,
+      2280,
+      2280
+    ],
+    "reported_losses": [
+      0.49140068888664246,
+      0.11344854533672333,
+      0.0072685424238443375
+    ],
+    "successful_finite_optimizer_observations": 48,
+    "scope": "Descriptive raw source, lifecycle and arithmetic checks; neither failed acceptance gate is superseded."
+  },
+  "independent_review": {
+    "report": {
+      "sha256": "094cd23fb95493a5a8cb6aca5118291bee69edd2ea5f1833776442923b3bf4e6",
+      "bytes": 5809
+    },
+    "diagnostics": {
+      "sha256": "c28168bef45153dab7d739637a21f11cdf1f074bf48fa51e73fcc78b469a4f36",
+      "bytes": 460205
+    },
+    "manifest": {
+      "sha256": "cc79af20770d4a65d36f83b28bd0cbe225222fe9c430fc6238483f127290322c",
+      "bytes": 1216
+    }
+  },
+  "limits": [
+    "Original packet and failures remain unchanged. A corrected diagnostic needs fresh review and execution.",
+    "Checkpoint export/readback is a separate check.",
+    "No mapped libraries were authenticated; selected libfabric monitor remains unknown.",
+    "Instrumented timings are not performance measurements."
+  ],
+  "qualifies": {
+    "objective_and_dispatch": false,
+    "context_parallel_4": false,
+    "numerical_parity": false,
+    "runtime": false,
+    "performance": false,
+    "release": false
+  }
+}
