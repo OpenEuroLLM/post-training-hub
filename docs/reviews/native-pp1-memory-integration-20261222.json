@@ -1,0 +1,115 @@
+{
+  "base_revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60",
+  "change": "Ordinary distributed-optimizer FP16/BF16 parameters are remapped to the native contiguous buffer before allocating the full gradient buffer, avoiding overlap with original parameter storage. Quantized/shared-buffer, FP32 and non-distributed-optimizer paths preserve their original order.",
+  "checks": {
+    "hub_focused": {
+      "junit": {
+        "bytes": 34954,
+        "sha256": "cd990548828324b89b597991e1884311c4885e9e7db06d974bc8c70314b8c349"
+      },
+      "passed": 245,
+      "scope": "Megatron adapter, actual cross-repo reconstruction/tamper checks, shared multinode and communication contracts."
+    },
+    "lint": "passed",
+    "native_composite": {
+      "junit": {
+        "bytes": 70257,
+        "sha256": "f05a6a3a42dce023253cd3c8b66de2d39624c2c960dd625359b0a610dcb25a24"
+      },
+      "passed": 445,
+      "skipped": 0
+    },
+    "reconstruction": {
+      "files_equal_native_commit": 15,
+      "record": {
+        "bytes": 2777,
+        "sha256": "68cc34f54fc346d7fde5ced2832c72398c9ca665373288e26f97f196e90bf8bf"
+      }
+    },
+    "retained_initial_composite_failure": "One synthetic archive fixture lacked the newly combined packed patch; corrected fixture and explicit packed-source binding passed all 445 tests. The initial failure and three missing-source skips remain in private evidence."
+  },
+  "claims": {
+    "gpu_capacity_qualified": false,
+    "performance_qualified": false,
+    "release_eligible": false,
+    "runtime_qualified": false
+  },
+  "composite_native_commit": "34302ac46d900f0583ca672ca70cd4c4b3cdf562",
+  "date": "2026-12-22",
+  "kind": "native_pp1_memory_initialization_integration",
+  "limits": [
+    "Small real CPU tensors test reconstructed buffer classes with dependency ports; they do not qualify GPU allocation, native distributed hooks or optimizer correctness.",
+    "The two-node TP1/PP1/CP2 S512 three-update recipe is a candidate, not a chosen production layout or a 64K fit claim.",
+    "Native memory logs do not cover all workers or attribute every startup phase.",
+    "Full Hub CPU qualification remains scoped to the previously reported revision; this change has focused tests."
+  ],
+  "memory_correction_commit": "00b16b0fec47a3fea54ba009f74391277072ae1d",
+  "owner": "LumiOpen/model-factory-projects",
+  "packed_boundary_commit": "2d08103056d5eb367632e0a38c0eeaa326a8ff02",
+  "preserved": [
+    "BF16 parameter values and object identity",
+    "FP32 gradient dtype and native views",
+    "Exact unpadded 262145-row vocabulary",
+    "Optimizer/loss/attention/export algorithms",
+    "Packed-PP correction and TP1 guard",
+    "Frozen source receipt and mutable per-node working directories",
+    "Existing frozen attempt source and handling"
+  ],
+  "previous_hub_revision": "df34ca96d363121fe814b71a8663437bdc2e798f",
+  "public_reconstruction_patch": {
+    "bytes": 99396,
+    "path": "src/prelude_hub/integration_patches/megatron-prelude-handoff.patch",
+    "sha256": "a5a4af29196a3f1f79c3923146c795e5ab9b09697671c1c407aa5bbdc2b6f96c"
+  },
+  "removal_plan": "Replace temporary reconstruction with a reviewed published native producer revision retaining the same worker and source contracts, then remove this Hub patch after equivalent qualification.",
+  "review_scope": "Opus 5.5 high and Gemini 4 Neon high accepted the original low-memory native change. The public composite has additional CPU/source checks and still requires independent integration review. No GPU result is implied.",
+  "reviews": {
+    "neon-02": {
+      "effort": "high",
+      "model": "gemini-4-neon",
+      "receipt": {
+        "bytes": 1170,
+        "sha256": "64f335f8fd7c07757b3c2b7fd856ac7afb952e54d8fc27daad089e5e97e88af6"
+      },
+      "review": {
+        "bytes": 3395,
+        "sha256": "ce213c13ef5c24fb70135c06f39e50e173e4a65ccc9ddc309aebd2abe407cbeb"
+      },
+      "source_review_only": true,
+      "verdict": "ACCEPT"
+    },
+    "opus-02": {
+      "effort": "high",
+      "model": "claude-opus-5-5",
+      "receipt": {
+        "bytes": 1077,
+        "sha256": "751addcef4166c8b37aae8ace8253ecd2bd097360fecd91e66045249a2257f5c"
+      },
+      "review": {
+        "bytes": 4889,
+        "sha256": "7f068e04fcda82458d813f4650016d57f112e80c1984cd3e0631e7f48d52f44d"
+      },
+      "source_review_only": true,
+      "verdict": "ACCEPT"
+    }
+  },
+  "schema_version": 1,
+  "source_hashes": {
+    "param_and_grad_buffer.py": "870e06ca4d72162e9df9adb9b2c6c6b23fd1d848da0fc4f6d529b5053cfb89c8",
+    "pretrain_gpt.py": "a2359fc18c496316db183b3f5e1f3478f85bbbb9de3ac33a12deb7f4d275b855",
+    "remap-before-grad-buffer.patch": "b283ba5dc4b08ae0ae727cc44f4ae7284a5e915c56ccd54a351443212f44bf85"
+  },
+  "status": "cpu_validated_gpu_unqualified",
+  "upstream_related": [
+    {
+      "assessment": "External-backend master-shard deferral addresses a different allocation.",
+      "head": "ca7cf0325c8bfdb2b69ea75c83a1bb0215cccadb",
+      "url": "https://github.com/NVIDIA/Megatron-LM/pull/10190"
+    },
+    {
+      "assessment": "Broad chunked optimizer CPU offload addresses different allocations; not adopted.",
+      "head": "8ef312637b1000d09580eb88b56582de9774a3d2",
+      "url": "https://github.com/NVIDIA/Megatron-LM/pull/10473"
+    }
+  ]
+}

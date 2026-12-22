@@ -703,10 +703,10 @@ index 0000000..5d51239
 +    return records
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..a4f2dd9
+index 0000000..5fd7aa1
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,449 @@
+@@ -0,0 +1,454 @@
 +"""Standalone native Prelude SFT preparation and per-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
@@ -755,6 +755,7 @@ index 0000000..a4f2dd9
 +PATCH_SHA256 = "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
 +PARSED_SCALE_PATCH_SHA256 = "522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633"
 +EVAL_INTERVAL_PATCH_SHA256 = "965b5b17de72a08fca4ed494d3616a1c84c0f72f5900cbe5bd3da46466e58ce7"
++PARAM_GRAD_INIT_PATCH_SHA256 = "b283ba5dc4b08ae0ae727cc44f4ae7284a5e915c56ccd54a351443212f44bf85"
 +PACKED_PP_PATCH_SHA256 = "60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532"
 +PACKED_PP_ENTRYPOINT_SHA256 = "a2359fc18c496316db183b3f5e1f3478f85bbbb9de3ac33a12deb7f4d275b855"
 +TOKENIZER_FILE = "megatron/core/tokenizers/text/libraries/sft_tokenizer.py"
@@ -799,11 +800,13 @@ index 0000000..a4f2dd9
 +    patch = vendor / "fork.patch"
 +    parsed_scale_patch = vendor / "parsed-softmax-scale.patch"
 +    eval_interval_patch = vendor / "unset-eval-interval.patch"
++    param_grad_init_patch = vendor / "remap-before-grad-buffer.patch"
 +    packed_pp_patch = vendor / "packed-pp-padded-boundaries.patch"
 +    _need(file_pin(archive_path)["sha256"] == ARCHIVE_SHA256, "Megatron base archive differs from the retained immutable archive.")
 +    _need(file_pin(patch)["sha256"] == PATCH_SHA256, "Megatron vendor patch differs.")
 +    _need(file_pin(parsed_scale_patch)["sha256"] == PARSED_SCALE_PATCH_SHA256, "Megatron parsed-scale patch differs.")
 +    _need(file_pin(eval_interval_patch)["sha256"] == EVAL_INTERVAL_PATCH_SHA256, "Megatron eval-interval patch differs.")
++    _need(file_pin(param_grad_init_patch)["sha256"] == PARAM_GRAD_INIT_PATCH_SHA256, "Megatron parameter-buffer initialization patch differs.")
 +    _need(file_pin(packed_pp_patch)["sha256"] == PACKED_PP_PATCH_SHA256, "Megatron packed PP boundary patch differs.")
 +    with tarfile.open(archive_path) as archive:
 +        archive.extractall(output, filter="data")
@@ -811,15 +814,17 @@ index 0000000..a4f2dd9
 +    _need(source.is_dir(), "Base archive has an unexpected root directory.")
 +    source.rename(output / "megatron")
 +    source = output / "megatron"
-+    for applied in (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch):
++    for applied in (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch):
 +        subprocess.run(["git", "apply", str(applied.resolve())], cwd=source,
 +                       env={**os.environ, "GIT_CEILING_DIRECTORIES": str(output)}, check=True, capture_output=True)
 +    entrypoint = file_pin(source / "pretrain_gpt.py")
 +    _need(entrypoint["sha256"] == PACKED_PP_ENTRYPOINT_SHA256, "Reconstructed packed PP entrypoint differs.")
 +    write(output / "native-source.json", {"framework_base": BASE,
 +        "patches": [{"name": path.name, **file_pin(path)} for path in
-+                    (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch)],
-+        "pretrain_gpt.py": entrypoint, "runtime_qualified": False})
++                    (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch, param_grad_init_patch)],
++        "pretrain_gpt.py": entrypoint,
++        "param_and_grad_buffer.py": file_pin(source / "megatron/core/distributed/param_and_grad_buffer.py"),
++        "runtime_qualified": False})
 +    shutil.copyfile(vendor / "pack_sft_data.py", output / "pack_sft_data.py")
 +    return source
 +
@@ -1504,10 +1509,10 @@ index 0000000..c75778c
 +    return [python or sys.executable, *(["-B"] if bytecode else []), "-m", "torch.distributed.run",
 +            *placement, f"--nproc-per-node={processes}", *script]
 diff --git a/workflows/third_party/sft-megatron/PROVENANCE b/workflows/third_party/sft-megatron/PROVENANCE
-index c545a19..a7447b0 100644
+index c545a19..204d4cd 100644
 --- a/workflows/third_party/sft-megatron/PROVENANCE
 +++ b/workflows/third_party/sft-megatron/PROVENANCE
-@@ -17,3 +17,38 @@ pack_sft_data.py
+@@ -17,3 +17,51 @@ pack_sft_data.py
    luomajouni/context-extension-scripts (private), branch feature/llama-reasoning-packing at
    1f2bfb954814b5785b7fcb7615b41d0fbb5106cc plus its uncommitted change (19+/5-), verbatim.
    sha256 fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47
@@ -1536,6 +1541,19 @@ index c545a19..a7447b0 100644
 +  eval_iters=0 continues to mean zero evaluation samples. No recipe is rewritten.
 +  Applied after fork.patch and parsed-softmax-scale.patch; their bytes are unchanged.
 +  sha256 965b5b17de72a08fca4ed494d3616a1c84c0f72f5900cbe5bd3da46466e58ce7
++
++remap-before-grad-buffer.patch
++  Local ordinary FP16/BF16 distributed-optimizer startup correction. Copy and
++  remap original parameters into their native contiguous buffer before allocating
++  the full gradient buffer. Parameter objects, values, dtypes, offsets, buckets,
++  gradient views and precision remain unchanged. Quantized/shared-buffer and
++  non-distributed-optimizer paths keep their original ordering. No optimizer,
++  attention, loss, vocabulary or export algorithm changes.
++  Applied after the retained native and packed-boundary patches. This removes a duplicate-parameter
++  allocation overlap; it does not establish GPU capacity or training qualification.
++  Related NVIDIA PRs 10190 (external-backend master-shard deferral) and 10473
++  (chunked optimizer CPU offload) address different allocations and are not used.
++  sha256 b283ba5dc4b08ae0ae727cc44f4ae7284a5e915c56ccd54a351443212f44bf85
 +
 +packed-pp-padded-boundaries.patch
 +  Additive two-field native correction after the retained patches: middle PP
@@ -1580,6 +1598,54 @@ index 0000000..c3e23f4
 +         "gated_linear_unit",
 +         "bias_activation_fusion",
 +         "activation_func_fp8_input_store",
+diff --git a/workflows/third_party/sft-megatron/remap-before-grad-buffer.patch b/workflows/third_party/sft-megatron/remap-before-grad-buffer.patch
+new file mode 100644
+index 0000000..65ab84d
+--- /dev/null
++++ b/workflows/third_party/sft-megatron/remap-before-grad-buffer.patch
+@@ -0,0 +1,42 @@
++--- a/megatron/core/distributed/param_and_grad_buffer.py
+++++ b/megatron/core/distributed/param_and_grad_buffer.py
++@@ -1089,3 +1089,7 @@
+++        # Ordinary mixed-precision parameters can release their old storage before
+++        # the full gradient buffer is allocated. Quantized/shared-buffer layouts
+++        # retain their original remapping path below.
+++        params_remapped = False
++         with mem_alloc_context():
++             # For MXFP8 param: Create a shared buffer for param AG and grad RS for memory efficiency
++             # The buffer is mapped to weight gradients whose dtype is either bf16 or FP32.
++@@ -1117,6 +1121,20 @@
++                         device=torch.cuda.current_device(),
++                         requires_grad=False,
++                     )
+++                    if self.param_dtype in (torch.float16, torch.bfloat16) and not any(
+++                        is_float8tensor(param) or is_mxfp8tensor(param) or is_nvfp4tensor(param)
+++                        for param in self.params
+++                    ):
+++                        for param, _ in params_with_names[::-1]:
+++                            start, _, _ = self.param_index_map[param]
+++                            old_param_data = param.data
+++                            param.data = self._get(
+++                                param.data.shape, start, buffer_type=BufferType.PARAM
+++                            )
+++                            assert old_param_data._base is None
+++                            param.data.detach().copy_(old_param_data)
+++                            del old_param_data
+++                        params_remapped = True
++                 self.grad_data = torch.zeros(
++                     self.numel,
++                     dtype=self.grad_dtype,
++@@ -1171,7 +1189,9 @@
++                 nvfp4_packed_param_start_index, _, _ = self.nvfp4_packed_param_index_map[param]
++             # For MXFP8 param:
++             # we only need to map bf16 weights (layernorm, embedding, etc) to the buffer.
++-            if not self.ddp_config.reuse_grad_buf_for_mxfp8_param_ag or not is_mxfp8tensor(param):
+++            if not params_remapped and (
+++                not self.ddp_config.reuse_grad_buf_for_mxfp8_param_ag or not is_mxfp8tensor(param)
+++            ):
++                 if self.param_data is not None:
++                     if is_nvfp4tensor(param):
++                         # Remap the NVFP4 tensor's internal rowwise uint8 storage so it
 diff --git a/workflows/third_party/sft-megatron/unset-eval-interval.patch b/workflows/third_party/sft-megatron/unset-eval-interval.patch
 new file mode 100644
 index 0000000..e5361ec
