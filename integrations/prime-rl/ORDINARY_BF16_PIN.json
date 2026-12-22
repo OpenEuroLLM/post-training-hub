@@ -52,6 +52,13 @@
       "native_tree": "c0c610f7e2cd4ac95fce35a4a98df29d0595e799",
       "sha256": "58d7d444bb0cc310eb168c77bacc1883ce3cf3339da4ad3184d26371d13bc17c",
       "bytes": 185379
+    },
+    "recovery-readiness.patch": {
+      "base_commit": "788a046f9cf7f31d478757fc0c332114876d0485",
+      "native_commit": "5db85f20b3c534d4b7ac28da89d172fd886133cf",
+      "native_tree": "163d062bf6310efab1fcc0990c6fdfa672fc4ef8",
+      "sha256": "23073fb0efce32f9cee98abdaa319afbd8e2de1a8f9ccb3941437986e12b2430",
+      "bytes": 82982
     }
   },
   "submodules": {
@@ -96,5 +103,19 @@
   "recovery_scope": {
     "review": "../../docs/reviews/prime-rl-recovery-20261222.json",
     "qualification": "Native fixed-roster recovery source with four-rank CPU DTensor/AdamW/Progress/RNG restoration and native seal/preparation checks. Hub recovery delegates in an explicit runtime stage. No GPU FSDP, provider, CUDA/ROCm RNG, NCCL, site, model-fit or full successful composed completion qualification. The existing five-update f8f614c recipe remains unchanged and is not retroactively recoverable."
+  },
+  "recovery_readiness_scope": {
+    "review": "../../qualification/prime_rl/lumi/nccl-services-failure-and-recovery-readiness-20261222.json",
+    "qualification": "Reviewed native follow-ups: optional judge concurrency/TP2 recipes and worker identity, bounded failed-task cleanup coordination, and early exclusion-input validation. Existing source/native CPU and LUMI CPU-gate evidence retains its exact scope; GPU recovery, one-node component placement, and the launched LUMI source outcome remain unqualified.",
+    "public_reconstruction": {
+      "patches_checked": 8,
+      "every_intermediate_tree_matches_native_commit": true,
+      "final_tree": "163d062bf6310efab1fcc0990c6fdfa672fc4ef8",
+      "report": {
+        "bytes": 2877,
+        "sha256": "7b3a31f5e8b7cf77dae5ec0314b8ce98b2be67d31258b66a91381593e82c0619"
+      },
+      "scope": "Fresh private Git index; apply every public patch from the recorded public base, verify patch bytes and each expected native tree. No runtime execution."
+    }
   }
 }

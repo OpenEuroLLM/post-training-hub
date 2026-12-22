@@ -1,0 +1,1697 @@
+diff --git a/configs/prelude/run3-services/README.md b/configs/prelude/run3-services/README.md
+index 93e407e53813cbfd671877ed836188a55b4419c8..ab215bf3e1b20ef35e43e9100db803845e8e197c 100644
+--- a/configs/prelude/run3-services/README.md
++++ b/configs/prelude/run3-services/README.md
+@@ -71,6 +71,47 @@ uv run --no-project --offline --python "$RUNTIME_PYTHON" \
+   --bindings paths.json --pin-parent --output /absolute/shared/NEW_PREP
+ ```
+ 
++For the explicit TP1 judge serving-concurrency experiment, replace
++`--judge judge.toml` with `--judge judge-max16.toml` while preparing
++`nccl-services-test`. The alternate standalone profile sets `max_num_seqs = 16`,
++which bounds sequences scheduled per vLLM engine iteration. It retains the same
++judge model binding, BF16 dtype, 4096-token context, TP1/DP1, memory utilization,
++and reward consumers. The trainer and policy configs are unchanged. This is a
++serving deployment experiment; it may change batching, timing and generated
++outputs, and does not establish numerical equivalence. It does not limit dataset
++rows, total requests or generated tokens. Extra requests remain subject to the
++server's queue and normal request limits.
++
++Inspect `judge.effective.toml` and the actual engine arguments, then validate
++startup, a real judge response and owned-process cleanup in the selected runtime
++before training. The setting may reduce graph-profiling and cache demand; it
++does not guarantee memory fit or throughput. Choose a fresh preparation and
++attempt, retaining earlier failed attempts. Omitting `max_num_seqs` leaves the
++runtime's vLLM default in effect.
++
++Select `--judge judge-tp2-max16.toml` for the separate TP2/DP1 experiment.
++Compared with `judge-max16.toml`, only `parallel.tp` changes to two. The native
++deployment reserves four devices per host and assigns the judge the first two;
++the trainer, policies, judge context, memory fraction and reward inputs retain
++their authored settings. BF16 model dtype includes the native enabled FP32
++output-head and router-logit paths; it does not mean uniform BF16 arithmetic.
++Retain actual worker rank/device observations, engine arguments, a response and
++complete cleanup for the new attempt. TP2 may change numerical results and
++timing; neither configuration nor startup establishes parity or workload capacity.
++
++The native read-only `/worker_identity?nonce=HEX` endpoint executes an identity
++RPC in each initialized serving worker. Use a fresh 32-character lowercase hex
++nonce and retain the response with owned PID/start-time evidence. Native
++`prime_rl.inference.worker_identity.validate_workers` joins a local DP1/PP1 TP
++group to exact process owners and assigned numeric visibility selectors. The
++response records actual distributed ranks, current logical devices, device
++properties and available UUIDs. Physical ordinal mappings derive from selectors;
++missing UUIDs remain unobserved. This endpoint does not verify resident weights,
++numerics or scheduler admission and does not alter serving or reload state.
++The liveness timeout bounds the HTTP response wait; it does not cancel an
++identity RPC already running in a worker. The process owner still handles
++engine shutdown and confirms complete cleanup.
++
+ The native worker command, once per node inside the owned step, is:
+ 
+ ```bash
+diff --git a/configs/prelude/run3-services/nccl-services-test/judge-max16.toml b/configs/prelude/run3-services/nccl-services-test/judge-max16.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b96fbe16566f02fc87b8d1a8338a9894a59a586
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/judge-max16.toml
+@@ -0,0 +1,17 @@
++# Explicit TP1 judge serving-concurrency experiment; see ../README.md.
++api_server_count = 1
++max_num_seqs = 16
++gpu_memory_utilization = 0.85
++
++[model]
++dtype = "bfloat16"
++name = "${JUDGE_MODEL}"
++max_model_len = 4096
++
++[server]
++host = "0.0.0.0"
++port = 8100
++
++[parallel]
++tp = 1
++dp = 1
+diff --git a/configs/prelude/run3-services/nccl-services-test/judge-tp2-max16.toml b/configs/prelude/run3-services/nccl-services-test/judge-tp2-max16.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..741baa64760fcf3fdd29caac5916d06c0b1b3366
+--- /dev/null
++++ b/configs/prelude/run3-services/nccl-services-test/judge-tp2-max16.toml
+@@ -0,0 +1,17 @@
++# Explicit TP2 judge serving experiment; see ../README.md.
++api_server_count = 1
++max_num_seqs = 16
++gpu_memory_utilization = 0.85
++
++[model]
++dtype = "bfloat16"
++name = "${JUDGE_MODEL}"
++max_model_len = 4096
++
++[server]
++host = "0.0.0.0"
++port = 8100
++
++[parallel]
++tp = 2
++dp = 1
+diff --git a/configs/recovery/prelude-services/PROVENANCE.json b/configs/recovery/prelude-services/PROVENANCE.json
+index 11c82672264e5c1066b0d7c4e47d3c19738ebed1..64dc64764ffb22778b536f2c4a879f542709f2f5 100644
+--- a/configs/recovery/prelude-services/PROVENANCE.json
++++ b/configs/recovery/prelude-services/PROVENANCE.json
+@@ -43,5 +43,18 @@
+     "in_flight_work": "discarded",
+     "bitwise_replay": false,
+     "gpu_qualification": false
++  },
++  "optional_judge_profiles": {
++    "judge-tp2-max16.toml": {
++      "judge_tp": 2,
++      "judge_dp": 1,
++      "max_num_seqs": 16,
++      "selection": "Explicit --judge judge-tp2-max16.toml before capture and unchanged on restore",
++      "changes_from_default": [
++        "parallel.tp = 2",
++        "max_num_seqs = 16"
++      ],
++      "gpu_execution_qualified": false
++    }
+   }
+ }
+diff --git a/configs/recovery/prelude-services/judge-tp2-max16.toml b/configs/recovery/prelude-services/judge-tp2-max16.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..14404a94e8e370b22290b95067eec970aba7e394
+--- /dev/null
++++ b/configs/recovery/prelude-services/judge-tp2-max16.toml
+@@ -0,0 +1,17 @@
++# Explicit TP2 judge serving experiment; see docs/checkpoint-recovery.md.
++api_server_count = 1
++max_num_seqs = 16
++gpu_memory_utilization = 0.85
++
++[model]
++dtype = "bfloat16"
++name = "${JUDGE_MODEL}"
++max_model_len = 4096
++
++[server]
++host = "0.0.0.0"
++port = 8100
++
++[parallel]
++tp = 2
++dp = 1
+diff --git a/docs/checkpoint-recovery.md b/docs/checkpoint-recovery.md
+index 2d6408b32b2a303d3e3fed386253cef7a5ef6cb7..794db21d50ee9ef9b1e8e595581b16405cf1d11f 100644
+--- a/docs/checkpoint-recovery.md
++++ b/docs/checkpoint-recovery.md
+@@ -49,6 +49,12 @@ declared byte is verified. Runtime module identity alone does not inventory
+ installed environment packages. Exact server `info()` values and task counts
+ are captured and must match on restore.
+ 
++An exclusion file is one JSON object mapping environment names to lists of task
++indices. An intentional empty set is `{}`, not an empty file or JSON list.
++Separated `--pin-parent` preparation and pre-launch validation use the actual
++orchestrator loader before model inventory or GPU launch. Keep the exclusion file
++in the recovery declaration as well; parsing alone does not pin its identity.
++
+ ```bash
+ uv run python -m prime_rl.utils.prepare_components \
+   --trainer trainer.toml --orchestrator orchestrator.toml \
+@@ -59,6 +65,24 @@ uv run python -m prime_rl.utils.prepare_components \
+ 
+ Preparation writes pinned `recovery.json` and `plan.recovery` into the handoff.
+ For the services example also pass `--judge judge.toml` to both preparations.
++For the separate recovery TP2/max16 experiment, select
++`configs/recovery/prelude-services/judge-tp2-max16.toml` with `--judge` before
++capturing the source attempt, and pass that same judge file on restore. The
++recipe still authors eight updates and interval three; seal step three for five
++remaining updates. Step six leaves only two and is ineligible. This optional
++profile changes judge TP from one to two and sets `max_num_seqs = 16`; DP stays
++one. The judge uses two of its four reserved devices. Model dtype remains BF16
++with the native enabled FP32 head/router paths. Batching and parallelism may
++change timing and outputs; CPU preparation does not qualify GPU fit or parity.
++
++Freeze the combined native source and runtime before the fresh source attempt.
++Capture and restore must use the same source, runtime, judge configuration,
++parents and science. A checkpoint captured with another source or TP1 judge
++cannot be used to introduce TP2 during recovery. Keep the five-update services
++qualification input separate. Retain actual judge worker identity, response and
++cleanup evidence for each GPU attempt using the
++[services workflow](../configs/prelude/run3-services/README.md).
++
+ Normal prepared execution owns the reserved `PRIME_RL_PREPARED_RECOVERY` control;
+ do not author or inherit it. Each interval emits launch-bound trainer and
+ orchestrator checkpoint receipts only after their save succeeds. Trainer capture
+@@ -79,6 +103,31 @@ records, and stopped evidence for the entire source roster. Hard node loss
+ without those records is unsupported. A checkpoint directory or a `STABLE`
+ marker alone is insufficient.
+ 
++For a planned interruption, wait for every trainer rank's durable checkpoint
++receipt and the orchestrator's receipt for the selected interval. Verify the
++live coordinator supervisor's PID, start time and scheduler step before sending
++SIGTERM to that supervisor. Other tasks detect its failure and clean their owned
++trees. Later in-flight work may already have begun; select the explicit retained
++interval after cleanup. Interrupting the scheduler launcher itself bypasses this
++native protocol.
++
++Once the shared launch roster exists, failed workers retain their signal handlers
++while cleanup finishes. The coordinator waits for validated lifecycle receipts
++and atomically publishes the final failed report before any peer returns failure
++to the CLI. An already stopped lifecycle remains immutable when a later peer
++failure arrives. Cleanup errors or missing receipts remain failed, unqualified
++outcomes; release from the wait does not establish seal eligibility. SIGKILL,
++OOM, node loss, blocked storage and allocation expiry are outside this guarantee.
++
++Allow time after the native lifetime for local cleanup and failure finalization.
++For task i with n commands, the local code budget is C_i = 27n seconds. After
++local cleanup the coordinator waits B = max(180, max(C_i) + 60) seconds; each peer
++waits B + C_coordinator + 60. The three-host services recipe has C_coordinator =
++81, B = 180 and peer wait 321 seconds. Including a 30-second failure-detection
++allowance gives a nominal 432-second envelope. Admit scheduler headroom from
++measured cleanup and storage behavior; these code budgets cannot bound blocked
++kernel or filesystem operations. Retain scheduler kill-on-bad-exit as a backstop.
++
+ ```bash
+ uv run python -m prime_rl.utils.checkpoint_recovery \
+   /absolute/shared/new-source-attempt --step 3 \
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/inference.py b/packages/prime-rl-configs/src/prime_rl/configs/inference.py
+index 7a70a10a7120a9d7b24cf43ba02e22da9b9fc61c..f3cda97cc89d2549b75734078da2073bd8382206 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/inference.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/inference.py
+@@ -374,6 +374,9 @@ class InferenceConfig(BaseConfig):
+     gpu_memory_utilization: float = 0.9
+     """GPU memory utilization. Forwarded as ``--gpu-memory-utilization``."""
+ 
++    max_num_seqs: int | None = Field(None, gt=0)
++    """Maximum sequences scheduled per engine iteration. Forwarded as ``--max-num-seqs`` when set; otherwise vLLM chooses its default."""
++
+     quantization: Literal["mxfp8", "fp8_per_block"] | None = None
+     """Online inference quantization method. Forwarded as ``--quantization``."""
+ 
+@@ -736,6 +739,9 @@ class InferenceConfig(BaseConfig):
+             value = rgetattr(self, config_key.replace("-", "_"))
+             rsetattr(namespace, vllm_key, value)
+ 
++        if self.max_num_seqs is not None:
++            namespace.max_num_seqs = self.max_num_seqs
++
+         # Set `logprobs_mode` to `processed_logprobs` by default
+         rsetattr(namespace, "logprobs_mode", "processed_logprobs")
+ 
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py b/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
+index f1d1546161d0380d34a4fc19ce96da3a24b18153..287f6a6ef9b4c3e98ca7301ba9ba303cad26ff3d 100644
+--- a/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
++++ b/packages/prime-rl-configs/src/prime_rl/utils/component_plan.py
+@@ -705,9 +705,13 @@ def prepare_plan(
+         files[name + ".toml"], files[name + ".effective.toml"] = _bytes(submitted[name]), _bytes(effective[name])
+     files.update(replica_configs(submitted, plan))
+     if pin_parent:
++        from prime_rl.orchestrator.train_source import validate_exclude_tasks
+         from prime_rl.utils.rl_observation import checkpoint_manifest
+         from prime_rl.utils.run_prepared import inventory
+ 
++        exclude_tasks = effective["orchestrator"].get("exclude_tasks_path")
++        if exclude_tasks not in (None, "None"):
++            validate_exclude_tasks(Path(exclude_tasks))
+         parent_path = Path(plan["parent_directory"])
+         _need(
+             parent_path == parent_path.resolve(),
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index 2d1e77d7cdec26bdd971184abdc790959c1a47df..d711beb8fa715a6a41a2811301c6ebdaa4c0d81d 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -450,6 +450,24 @@ TP1/DP1 policy count. This extension is confined to component preparation and
+ does not change the combined `RLConfig` deployment contract. Use one explicit
+ orchestrator base URL per replica; colocated replicas use consecutive ports and
+ one assigned GPU each. Judge model/URL bindings must match all judge consumers.
++For a bounded serving-concurrency experiment, author native
++`max_num_seqs = 16` at the top level of the standalone judge TOML and pass it
++with the existing `--judge` option. The field must be a positive integer; omission
++preserves the vLLM default. `run3-services/nccl-services-test/judge-max16.toml`
++provides this explicit TP1 profile with the original BF16, model/context and
++reward settings. This bounds sequences per engine iteration, not dataset rows or
++total requests. Judge `vllm_extra` overrides remain unsupported. Prepare a fresh
++attempt and check effective engine arguments, startup, real responses and cleanup;
++configuration validation does not prove memory fit or numerical equivalence.
++For explicit two-device tensor parallelism, select the separate
++`judge-tp2-max16.toml`. Only native `parallel.tp` changes from the max16 profile;
++DP stays one. Reserve at least two GPUs for the judge and retain actual worker
++rank/device observations. BF16 model dtype retains the enabled native FP32
++output-head/router-logit defaults. This is a fresh parallelism experiment.
++The read-only native `/worker_identity?nonce=HEX` route collects actual worker
++rank/device facts using a fresh 32-hex nonce. Join these to owned process lifetimes
++and the scheduler's assigned selectors; physical ordinal mappings are derived,
++while unavailable GPU UUIDs remain null. No resident-weight proof is implied.
+ Full authoring and remaining supported-scope restrictions are in
+ [`run3-services`](../../configs/prelude/run3-services/README.md).
+ 
+@@ -479,7 +497,11 @@ This route supports fixed trainer ranks/topology, ordinary AdamW without offload
+ native BF16 NCCL, finite owned environments, optional owned frozen judge and no
+ evaluation. Use `configs/recovery/prelude-services` for the four-rank/two-policy/
+ one-judge topology, or the small-model example for a model that fits one trainer
+-device. Pass `--judge` for services. Each trainer rank needs its own RNG and
++device. Pass `--judge` for services. The optional recovery
++`judge-tp2-max16.toml` explicitly selects TP2/DP1 and max16 before capture; keep
++that selection and the combined native source/runtime fixed through restore.
++The eight-update, interval-three recipe resumes step three with five updates
++remaining. Step six is ineligible. Each trainer rank needs its own RNG and
+ checkpoint/restore receipts; judge bytes/config stay pinned across fresh service
+ lifetimes. CPU Gloo/DTensor proof does not qualify GPU FSDP/NCCL recovery. Match checkpoint intervals,
+ disable both retention policies and retain explicit environment source/data byte
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index a50928b610691d926ac1930619633b6de3e823bf..353ffe40f12516206257a8029ec8ffc9ea2da474 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -67,6 +67,14 @@ Use native preparation to bind a recipe, local model and site settings once. Add
+ parent inventory and requires trainer, orchestrator and inference to use that parent.
+ Configuration-only preparation remains available without the flag.
+ 
++For separated components, `--pin-parent` preparation and the pre-launch asset
++check call the orchestrator's native exclusion loader. `exclude_tasks_path` must
++contain one JSON object mapping environment names to task-index lists, such as
++`{"english-math": [0, 2]}`. Use `{}` for an intentional empty exclusion set;
++an empty file or a top-level JSON list is invalid. Validate the bound file in the
++same runtime namespace before reserving GPU roles. Configuration-only preparation
++does not read this local input, and format validation is not an input identity pin.
++
+ ```bash
+ uv run python -m prime_rl.utils.prepare_rl --config recipe.toml --bindings bindings.json --site site.toml --output prepared --pin-parent
+ uv run python -m prime_rl.utils.run_prepared prepared --timeout-seconds 3600
+@@ -109,6 +117,12 @@ generated plan and CPU process simulation do not qualify real distributed traini
+ While schema-2 workers are active, `run-completion.json` has `status="incomplete"`
+ and no failure. A caught worker/coordinator error publishes explicit failure;
+ only all successful terminal joins produce `status="completed"`.
++After a shared launch exists, failure handling cleans every local component and
++publishes its lifecycle before waiting for the coordinator's final failed report.
++The CLI delays its nonzero exit until that release or a bounded failure timeout,
++so scheduler kill-on-bad-exit cannot normally preempt a slower peer's cleanup.
++Missing or unclean receipts remain unqualified. Repeated signals do not abort
++this wait; SIGKILL, node loss, blocked storage and scheduler expiry are unsupported.
+ See the [configs skill](../../configs/SKILL.md) for native deployment constraints.
+ 
+ Schema-2 native BF16 uses the ordinary standalone inference entrypoint, which
+@@ -174,9 +188,14 @@ path and environment prefix are retained without collapsing distinct virtual env
+ 30-second final observation drain follow, then streamed artifact inventories are
+ collected. The enclosing execution stage must allow and enforce time for that work;
+ this flag is not a deadline for the complete preparation and collection operation.
+-Separated workers use local monotonic deadlines, up to 20 seconds of cleanup per
+-local component and a 30-second budget per final observation drain. The outer
+-step timeout must cover those phases and artifact hashing. Use kill-on-bad-exit
++Separated workers use local monotonic deadlines, a 27-second code budget per
++local component (TERM, KILL and wait), and a 30-second final observation drain.
++Failure finalization adds coordinator wait B=max(180, largest local cleanup
++budget+60) and peer wait B+coordinator cleanup budget+60 after local cleanup.
++For the three-host services recipe these waits are 180 and 321 seconds. The outer
++step timeout must cover those phases and artifact hashing. See the
++[recovery guide](../../../docs/checkpoint-recovery.md#seal-a-stopped-interval-and-prepare-a-new-attempt)
++for planned signal ownership and headroom. Use kill-on-bad-exit
+ and step cancellation as additional scheduler backstops. The checkpoint auditors'
+ `--config` accepts either the combined effective config or schema-2
+ `trainer.effective.toml`; tensor and optimizer requirements are identical.
+diff --git a/src/prime_rl/inference/request_consistency.py b/src/prime_rl/inference/request_consistency.py
+index 2c629d9895b434d80c421361b475b73aad6a5ee8..6e3fd0103052ba0eaa8701c3ead829ca3f5e33f9 100644
+--- a/src/prime_rl/inference/request_consistency.py
++++ b/src/prime_rl/inference/request_consistency.py
+@@ -226,6 +226,11 @@ def reload_nccl_worker(worker, request, owner):
+ class RequestConsistencyWorker:
+     weight_transport = "filesystem"
+ 
++    def runtime_identity(self, nonce):
++        from prime_rl.inference.worker_identity import observe_worker
++
++        return observe_worker(self, nonce)
++
+     def request_consistency_state(self):
+         return worker_consistency_state(self)
+ 
+diff --git a/src/prime_rl/inference/vllm/server.py b/src/prime_rl/inference/vllm/server.py
+index 363962663a2473a3e1be1800e4a46d56e9230c14..624c2282c92a4e22ff7af3c27d918101011d7697 100644
+--- a/src/prime_rl/inference/vllm/server.py
++++ b/src/prime_rl/inference/vllm/server.py
+@@ -237,6 +237,25 @@ async def liveness(raw_request: Request):
+     return {"status": "ok"}
+ 
+ 
++@router.get("/worker_identity")
++async def worker_identity(raw_request: Request, nonce: str):
++    """Collect fresh read-only facts from every initialized serving worker."""
++    from prime_rl.inference.worker_identity import validate_nonce
++
++    try:
++        validate_nonce(nonce)
++    except ValueError as error:
++        raise HTTPException(422, str(error)) from error
++    try:
++        rows = await asyncio.wait_for(
++            engine_client(raw_request).collective_rpc("runtime_identity", args=(nonce,)),
++            timeout=raw_request.app.state.liveness_timeout_seconds,
++        )
++    except asyncio.TimeoutError:
++        return JSONResponse({"status": "engine_unresponsive"}, status_code=503)
++    return {"schema_version": 1, "nonce": nonce, "workers": rows}
++
++
+ @router.post("/init_broadcaster")
+ async def init_broadcaster(request: Request):
+     data = await request.json()
+diff --git a/src/prime_rl/inference/worker_identity.py b/src/prime_rl/inference/worker_identity.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..988f9d610a3953e28d27290af496fa55db8b02ff
+--- /dev/null
++++ b/src/prime_rl/inference/worker_identity.py
+@@ -0,0 +1,146 @@
++"""Read-only serving-worker observations; no weight, reload or numerical claims."""
++
++import hashlib
++import os
++import re
++import socket
++from pathlib import Path
++
++from prime_rl.utils.device_visibility import physical_gpu_ids
++
++
++def _need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def validate_nonce(nonce):
++    _need(isinstance(nonce, str) and re.fullmatch(r"[0-9a-f]{32}", nonce), "Use a fresh 32-hex identity nonce")
++
++
++def observe_worker(worker, nonce):
++    """Execute inside the actual initialized vLLM GPU worker."""
++    import torch
++    from vllm.distributed import get_tp_group
++
++    validate_nonce(nonce)
++    current = torch.cuda.current_device()
++    props = torch.cuda.get_device_properties(current)
++    group = get_tp_group()
++    selectors = {
++        name: os.environ[name]
++        for name in ("ROCR_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES", "GPU_DEVICE_ORDINAL")
++        if name in os.environ
++    }
++    uuid = getattr(props, "uuid", None)
++    return {
++        "schema_version": 1,
++        "producer": {
++            "path": str(Path(__file__).resolve()),
++            "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
++        },
++        "nonce": nonce,
++        "hostname": socket.gethostname(),
++        "pid": os.getpid(),
++        "pid_start_ticks": int(Path("/proc/self/stat").read_text().rsplit(") ", 1)[1].split()[19]),
++        "rank": torch.distributed.get_rank(),
++        "world_size": torch.distributed.get_world_size(),
++        "tp_rank": group.rank_in_group,
++        "tp_world_size": group.world_size,
++        "worker_rank": worker.rank,
++        "worker_local_rank": worker.local_rank,
++        "worker_device_index": worker.device.index,
++        "current_device": current,
++        "visible_devices": torch.cuda.device_count(),
++        "rocm": bool(torch.version.hip),
++        "selectors": selectors,
++        "device": {
++            "name": props.name,
++            "uuid": None if uuid is None else str(uuid),
++            "gcn_arch": getattr(props, "gcnArchName", None),
++            "total_memory": props.total_memory,
++        },
++        "model_dtype": str(worker.vllm_config.model_config.dtype),
++        "additional_config": worker.vllm_config.additional_config,
++    }
++
++
++def validate_workers(rows, *, nonce, assigned, owners, hostname):
++    """Join one local DP1/PP1 TP group to owned processes and numeric selectors.
++
++    Selector ordinals are a derived mapping, not independently queried physical
++    identity. Available device UUIDs are observed by torch; absent UUIDs stay null.
++    """
++    validate_nonce(nonce)
++    _need(
++        isinstance(assigned, list)
++        and assigned
++        and all(type(value) is int and value >= 0 for value in assigned)
++        and len(set(assigned)) == len(assigned),
++        "Expected distinct assigned GPU ordinals",
++    )
++    count = len(assigned)
++    _need(isinstance(rows, list) and len(rows) == count, "Worker population differs from assigned TP group")
++    ranks, devices, processes, uuids = set(), set(), set(), []
++    for row in rows:
++        _need(
++            type(row["schema_version"]) is int and row["schema_version"] == 1 and row["nonce"] == nonce,
++            "Worker identity nonce/schema differs",
++        )
++        _need(row["hostname"] == hostname, "Worker hostname differs from owned local host")
++        integers = (
++            "pid",
++            "pid_start_ticks",
++            "rank",
++            "world_size",
++            "tp_rank",
++            "tp_world_size",
++            "worker_rank",
++            "worker_local_rank",
++            "worker_device_index",
++            "current_device",
++            "visible_devices",
++        )
++        _need(all(type(row[key]) is int for key in integers), "Worker identity requires integer runtime facts")
++        pid = row["pid"]
++        _need(
++            pid > 0 and row["pid_start_ticks"] > 0 and owners.get(pid) == row["pid_start_ticks"],
++            "Worker process is not owned or its lifetime changed",
++        )
++        _need(
++            row["world_size"] == row["tp_world_size"] == row["visible_devices"] == count,
++            "Observed world/device counts differ from local TP group",
++        )
++        _need(
++            row["rank"] == row["worker_rank"] == row["tp_rank"] and 0 <= row["rank"] < count,
++            "Observed worker and tensor ranks differ",
++        )
++        device = row["current_device"]
++        _need(
++            device == row["worker_device_index"] == row["worker_local_rank"] and 0 <= device < count,
++            "Observed current/worker/local device indices differ",
++        )
++        _need(
++            type(row["rocm"]) is bool and physical_gpu_ids(row["selectors"], rocm=row["rocm"]) == assigned,
++            "Worker selectors differ from assigned physical ordinal mapping",
++        )
++        ranks.add(row["tp_rank"])
++        devices.add(device)
++        processes.add(pid)
++        uuid = row["device"]["uuid"]
++        _need(uuid is None or isinstance(uuid, str) and bool(uuid), "Invalid observed device UUID")
++        if uuid is not None:
++            uuids.append(uuid)
++    _need(
++        ranks == devices == set(range(count)) and len(processes) == count,
++        "Missing or duplicate worker rank/device/process",
++    )
++    _need(len(uuids) == len(set(uuids)), "Workers reported duplicate observed device UUIDs")
++    return {
++        "worker_count": count,
++        "observed_tp_ranks": sorted(ranks),
++        "observed_current_devices": sorted(devices),
++        "selector_derived_physical_ordinals": assigned,
++        "all_device_uuids_observed": len(uuids) == count,
++        "scope": "Owned initialized worker topology and current logical devices; selector ordinals are not independent physical-device attestation. No resident-weight or numerical qualification.",
++    }
+diff --git a/src/prime_rl/orchestrator/train_source.py b/src/prime_rl/orchestrator/train_source.py
+index 9b12273a87223ce2a3f87d91b077f064ac3ccd5f..9bca11e7ff697aad3849cc139f945278bd03c266 100644
+--- a/src/prime_rl/orchestrator/train_source.py
++++ b/src/prime_rl/orchestrator/train_source.py
+@@ -41,6 +41,17 @@ def load_exclude_tasks(path: Path) -> dict[str, set[int]]:
+     return out
+ 
+ 
++def validate_exclude_tasks(path: Path) -> dict[str, set[int]]:
++    """Validate a bound input with actionable preparation/preflight context."""
++    try:
++        return load_exclude_tasks(path)
++    except (OSError, ValueError, TypeError) as error:
++        raise ValueError(
++            f"Invalid exclude_tasks_path {path}: expected one JSON object mapping environment names "
++            f"to lists of task indices; use {{}} for no exclusions. {type(error).__name__}: {error}"
++        ) from error
++
++
+ def extract_seen_tasks_from_traces(
+     rollout_dirs: list[Path],
+     *,
+diff --git a/src/prime_rl/utils/run_prepared_components.py b/src/prime_rl/utils/run_prepared_components.py
+index 20db2b385588b1ed87ba43d971445d807a802a59..2edb23bbf9729f9fddf1b86588fd31f174205946 100644
+--- a/src/prime_rl/utils/run_prepared_components.py
++++ b/src/prime_rl/utils/run_prepared_components.py
+@@ -40,6 +40,186 @@ def read_record(path):
+     return json.loads(path.read_text(), object_pairs_hook=_unique_object)
+ 
+ 
++FAILED_CLEANUP_WAIT_SECONDS = 180
++FAILED_CLEANUP_MARGIN_SECONDS = 60
++LOCAL_CLEANUP_COMPONENT_SECONDS = 27
++
++
++def failed_launch(directory, report):
++    """Recover shared membership even when a worker failed before local readiness."""
++    control = directory / "component-execution"
++    path = control / "launch.json"
++    if not path.exists():
++        return None
++    launch_pin = pin(path)
++    launch = read_record(path)
++    bootstrap = read_record(control / "bootstrap.json")
++    binding = input_binding(report)
++    need(
++        launch["binding"] == bootstrap["binding"] == binding
++        and launch["observation_id"] == bootstrap["observation_id"] == report["observation_id"]
++        and launch["step"] == bootstrap["step"]
++        and bootstrap["source"] == report["source"]
++        and bootstrap["parent"] == report["parent"]
++        and pin(control / "bootstrap.json") == report["bootstrap"],
++        "Failed cleanup has a foreign launch or bootstrap",
++    )
++    need(
++        [row["task"] for row in launch["tasks"]] == list(range(report["plan"]["nodes"])),
++        "Failed cleanup launch roster differs",
++    )
++    preflights = {
++        index: read_record(control / "tasks" / str(index) / "preflight.json")
++        for index in range(report["plan"]["nodes"])
++    }
++    validate_preflights(preflights, bootstrap, report["plan"])
++    endpoint = f"{preflights[0]['scheduler']['node_name']}:{preflights[0]['scheduler']['rdzv_port']}"
++    need(launch["rdzv_endpoint"] == endpoint, "Failed cleanup rendezvous differs")
++    for row in launch["tasks"]:
++        preflight_path = control / "tasks" / str(row["task"]) / "preflight.json"
++        preflight = preflights[row["task"]]
++        need(
++            row["preflight"] == pin(preflight_path)
++            and preflight["binding"] == binding
++            and preflight["observation_id"] == report["observation_id"]
++            and preflight["scheduler"]["task"] == row["task"]
++            and step_binding(preflight["scheduler"]) == launch["step"]
++            and row["hostname"] == preflight["scheduler"]["hostname"]
++            and row["role"] == preflight["role"]
++            and row["trainer_ranks"] == report["plan"]["tasks"][row["task"]]["trainer_ranks"]
++            and row["commands"]
++            == commands(
++                directory,
++                report["plan"],
++                row["task"],
++                preflight["runtime"]["python_executable"],
++                launch["rdzv_endpoint"],
++                report["observation_id"],
++            ),
++            "Failed cleanup preflight or command differs",
++        )
++    need(pin(path) == launch_pin, "Failed cleanup launch changed while reading")
++    need(report["launch"] is None or report["launch"] == launch_pin, "Failed cleanup launch changed")
++    report["launch"] = launch_pin
++    return launch
++
++
++def failed_cleanup_budgets(launch, coordinator):
++    local = {row["task"]: LOCAL_CLEANUP_COMPONENT_SECONDS * len(row["commands"]) for row in launch["tasks"]}
++    wait = max(FAILED_CLEANUP_WAIT_SECONDS, max(local.values()) + FAILED_CLEANUP_MARGIN_SECONDS)
++    return wait, wait + local[coordinator] + FAILED_CLEANUP_MARGIN_SECONDS
++
++
++def failed_lifecycle(directory, report, placement):
++    path = directory / "component-execution/tasks" / str(placement["task"]) / "lifecycle.json"
++    before = pin(path)
++    value = read_record(path)
++    need(
++        value["task"] == placement["task"]
++        and value["observation_id"] == report["observation_id"]
++        and value["binding"] == input_binding(report)
++        and value["preflight"] == placement["preflight"]
++        and value["status"] in {"failed", "stopped"}
++        and isinstance(value["components"], dict)
++        and set(value["components"]) <= set(placement["commands"]),
++        "Failed cleanup lifecycle identity differs",
++    )
++    for name, component in value["components"].items():
++        need(
++            component["command"] == placement["commands"][name]
++            and type(component["owned_processes_stopped"]) is bool
++            and (component["cleanup_error"] is None or isinstance(component["cleanup_error"], str)),
++            "Failed cleanup component record is invalid",
++        )
++    need(pin(path) == before, "Failed cleanup lifecycle changed while reading")
++    return {"task": placement["task"], "preflight": placement["preflight"], "lifecycle": before}, value
++
++
++def finish_failed_components(directory, report, task, launch):
++    """Delay nonzero CLI exit until all cleanup attempts precede the final report."""
++    coordinator = report["plan"]["trainer_nodes"]
++    coordinator_wait, peer_wait = failed_cleanup_budgets(launch, coordinator)
++    deadline = time.monotonic() + (coordinator_wait if task == coordinator else peer_wait)
++    output = directory / "run-completion.json"
++    issues = {}
++    receipts = {}
++    lifecycles = {}
++    while True:
++        if task == coordinator:
++            for placement in launch["tasks"]:
++                index = placement["task"]
++                try:
++                    receipts[index], lifecycles[index] = failed_lifecycle(directory, report, placement)
++                    issues.pop(index, None)
++                except (OSError, ValueError, KeyError, TypeError) as error:
++                    receipts.pop(index, None)
++                    lifecycles.pop(index, None)
++                    issues[index] = f"{type(error).__name__}: {error}"
++            if len(receipts) == len(launch["tasks"]) or time.monotonic() >= deadline:
++                if issues:
++                    report["failure"] += f"; Failed cleanup barrier incomplete: {issues}"
++                unclean = []
++                for index in sorted(receipts):
++                    value = lifecycles[index]
++                    if set(value["components"]) != set(launch["tasks"][index]["commands"]) or any(
++                        not component["owned_processes_stopped"] or component["cleanup_error"] is not None
++                        for component in value["components"].values()
++                    ):
++                        unclean.append(index)
++                if unclean:
++                    report["failure"] += f"; Failed cleanup incomplete or unclean component attempts: {unclean}"
++                report["task_receipts"] = [receipts[index] for index in sorted(receipts)]
++                report["status"] = "failed"
++                write_report(output, report)
++                return report
++        else:
++            try:
++                result = read_record(output)
++                need(
++                    result["status"] == "failed"
++                    and isinstance(result["failure"], str)
++                    and bool(result["failure"])
++                    and isinstance(result["task_receipts"], list)
++                    and result["observation_id"] == report["observation_id"]
++                    and input_binding(result) == input_binding(report)
++                    and result["source"] == report["source"]
++                    and result["launch"] == report["launch"]
++                    and result["bootstrap"] == report["bootstrap"],
++                    "Failed cleanup awaits the bound terminal coordinator report",
++                )
++                listed = result["task_receipts"]
++                indices = [row["task"] for row in listed]
++                need(
++                    all(type(index) is int and 0 <= index < len(launch["tasks"]) for index in indices)
++                    and indices == sorted(set(indices)),
++                    "Failed cleanup final task receipt roster is invalid",
++                )
++                for receipt in listed:
++                    need(
++                        receipt == failed_lifecycle(directory, report, launch["tasks"][receipt["task"]])[0],
++                        "Failed cleanup final lifecycle pin differs",
++                    )
++                return result
++            except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
++                issues[coordinator] = f"{type(error).__name__}: {error}"
++            if time.monotonic() >= deadline:
++                report["failure"] += f"; Failed cleanup coordinator release timed out: {issues}"
++                report["status"] = "failed"
++                path = directory / "component-execution/tasks" / str(task) / "failure.json"
++                write_report(
++                    path,
++                    {
++                        "task": task,
++                        "observation_id": report["observation_id"],
++                        "binding": input_binding(report),
++                        "failure": report["failure"],
++                    },
++                )
++                return report
++        # Ordinary tick() intentionally aborts on peer failures and signals.
++        time.sleep(0.1)
++
++
+ def scheduler_identity(environment, plan, hostname):
+     """Observe one worker per node, with explicit assignment and rendezvous controls."""
+ 
+@@ -80,6 +260,7 @@ def step_binding(scheduler):
+ 
+ def prepare_component_run(directory):
+     """Read local assets/source explicitly; the config-package decoder stays pure."""
++    from prime_rl.orchestrator.train_source import validate_exclude_tasks
+     from prime_rl.utils.pathing import get_ckpt_dir, get_step_path, get_weights_dir
+ 
+     directory = Path(directory).resolve()
+@@ -121,6 +302,8 @@ def prepare_component_run(directory):
+     )
+     need(not forbidden, f"Prepared workers own process/observation controls; remove {forbidden}")
+     configs = {name: cls.model_validate(tomllib.loads(files[name + ".toml"].decode())) for name, cls in classes.items()}
++    if configs["orchestrator"].exclude_tasks_path is not None:
++        validate_exclude_tasks(configs["orchestrator"].exclude_tasks_path)
+     parent = inventory(plan["parent_directory"])
+     need(parent == json.loads(files["parent.json"]), "Parent changed after preparation")
+     checkpoint_manifest(plan["parent_directory"])
+@@ -1050,28 +1233,53 @@ def run_components(directory, timeout_seconds):
+                 result = read_record(output)
+                 need(result["observation_id"] == report["observation_id"], "Global completion identity differs")
+                 if result["status"] == "completed" or result["failure"] is not None:
++                    need(result["status"] == "completed", f"Coordinator failed: {result['failure']}")
+                     return result
+                 time.sleep(0.1)
+     except Exception as error:
+         report["failure"] = f"{type(error).__name__}: {error}"
++        report["status"] = "failed"
++
++        def cleanup_error(operation, error):
++            report["failure"] += f"; {operation}: {type(error).__name__}: {error}"
++
+         if task_claimed:
+-            write_report(
+-                task_dir / "failure.json",
+-                {
+-                    "task": task,
+-                    "observation_id": report["observation_id"],
+-                    "binding": input_binding(report),
+-                    "failure": report["failure"],
+-                },
+-            )
+-            if local is not None:
++            try:
++                write_report(
++                    task_dir / "failure.json",
++                    {
++                        "task": task,
++                        "observation_id": report["observation_id"],
++                        "binding": input_binding(report),
++                        "failure": report["failure"],
++                    },
++                )
++            except Exception as secondary:
++                cleanup_error("Failure publication failed", secondary)
++            if local is not None and not receipt_written:
+                 for name in local.children:
+-                    local.stop(name)
++                    try:
++                        local.stop(name)
++                    except Exception as secondary:
++                        local.children[name]["cleanup_error"] = f"{type(secondary).__name__}: {secondary}"
++                    if local.children[name]["cleanup_error"] is not None:
++                        report["failure"] += f"; {name} cleanup: {local.children[name]['cleanup_error']}"
+             if not receipt_written:
+-                publish_lifecycle(report["failure"])
++                try:
++                    publish_lifecycle(report["failure"])
++                except Exception as secondary:
++                    cleanup_error("Lifecycle publication failed", secondary)
++            try:
++                shared_launch = failed_launch(directory, report)
++                if shared_launch is not None:
++                    return finish_failed_components(directory, report, task, shared_launch)
++            except Exception as secondary:
++                cleanup_error("Failed cleanup barrier failed", secondary)
+         if coordinator_claimed:
+-            report["status"] = "failed"
+-            write_report(output, report)
++            try:
++                write_report(output, report)
++            except Exception as secondary:
++                cleanup_error("Final failure publication failed", secondary)
+     finally:
+         for sig, handler in previous.items():
+             signal.signal(sig, handler)
+diff --git a/tests/unit/checkpoint_recovery_cpu.py b/tests/unit/checkpoint_recovery_cpu.py
+index 177d4b0ada0c1418d79a9470cf6ecedcd9467850..3390c3fc0d0cea6599ad0a9ad4b1dc7f89369ee7 100644
+--- a/tests/unit/checkpoint_recovery_cpu.py
++++ b/tests/unit/checkpoint_recovery_cpu.py
+@@ -162,19 +162,20 @@ def main():
+     suffix = "" if world_size == 1 else f"-rank-{rank}"
+     try:
+         configured = recovery.context(config, "trainer")
++        checkpoint_step = config.ckpt.interval
+         manager = manager_class()(config.output_dir, CheckpointConfig(resume_step=None))
+         model, optimizer, scheduler, progress = init(14 if stage == "save" else 99, config)
+         if stage == "save":
+-            for step in (1, 2):
++            for step in range(1, checkpoint_step + 1):
+                 update(model, optimizer, scheduler, progress, step)
+-            manager.save(2, model, [optimizer], scheduler, progress, recovery=configured)
++            manager.save(checkpoint_step, model, [optimizer], scheduler, progress, recovery=configured)
+             try:
+-                manager.save(2, model, [optimizer], scheduler, progress, recovery=configured)
++                manager.save(checkpoint_step, model, [optimizer], scheduler, progress, recovery=configured)
+             except FileExistsError:
+                 pass
+             else:
+                 raise AssertionError("Recovery trainer save replaced an existing checkpoint")
+-            for step in range(3, config.max_steps + 1):
++            for step in range(checkpoint_step + 1, config.max_steps + 1):
+                 update(model, optimizer, scheduler, progress, step)
+             torch.save(state(model, optimizer, scheduler, progress), directory / f"control-state{suffix}.pt")
+         else:
+@@ -189,17 +190,17 @@ def main():
+             runs.id_2_idx, runs.idx_2_id, runs.progress, runs.config = {}, {}, {}, {}
+             runs.unused_idxs = {0}
+             runs._create_run_data("run_default", 0, orchestrator)
+-            assert runs.progress[0].step == 3
++            assert runs.progress[0].step == checkpoint_step + 1
+             retained = configured["document"]["restore"]
+             manager.load_from_path(
+                 Path(retained["trainer"]["artifact"]["inventory"]["directory"]), model, [optimizer], scheduler, progress
+             )
+             load = recovery.trainer_loaded(configured, optimizer, scheduler, progress)
+-            assert load["kind"] == "native_trainer_restored_checkpoint" and load["checkpoint_step"] == 2
+-            assert progress.step == scheduler.last_epoch == 2
++            assert load["kind"] == "native_trainer_restored_checkpoint" and load["checkpoint_step"] == checkpoint_step
++            assert progress.step == scheduler.last_epoch == checkpoint_step
+             random.random(), np.random.random(), torch.rand(9)
+             recovery.restore_trainer_rng(configured, "cpu")
+-            for step in range(3, config.max_steps + 1):
++            for step in range(checkpoint_step + 1, config.max_steps + 1):
+                 update(model, optimizer, scheduler, progress, step)
+                 observation.emit("prepared_trainer_optimizer_step", rank=rank, world_size=world_size, step=step)
+             torch.save(state(model, optimizer, scheduler, progress), directory / f"restored-state{suffix}.pt")
+diff --git a/tests/unit/checkpoint_recovery_services_cpu.py b/tests/unit/checkpoint_recovery_services_cpu.py
+index fdaac0ef9fe6f2132fe2e7398a43e2641689c4d7..816dfaa94560328af856bc0fe7543fcdcb445e7d 100644
+--- a/tests/unit/checkpoint_recovery_services_cpu.py
++++ b/tests/unit/checkpoint_recovery_services_cpu.py
+@@ -8,6 +8,7 @@ No native GPU trainer/provider/collective execution is claimed.
+ import asyncio
+ import json
+ import os
++import signal
+ import socket
+ import sys
+ import time
+@@ -70,6 +71,9 @@ def main():
+             if time.monotonic() >= deadline:
+                 raise TimeoutError("CPU orchestrator did not save")
+             time.sleep(0.02)
++        if stage == "save" and os.environ.get("PRIME_CPU_CLEANUP_CASE"):
++            while True:
++                time.sleep(0.1)
+         raise SystemExit(23)
+     if role == "orchestrator":
+         config = OrchestratorConfig.model_validate(tomllib.loads((directory / "orchestrator.toml").read_text()))
+@@ -92,17 +96,26 @@ def main():
+         source = TrainSource(envs, seed=config.seed)
+         manager = CheckpointManager(config.output_dir, config.ckpt)
+         if configured["document"]["restore"] is None:
+-            manager.save(Progress(step=3), 2, source.state_dict(), recovery=configured, env_info=env_info)
++            manager.save(
++                Progress(step=config.ckpt.interval + 1),
++                config.ckpt.interval,
++                source.state_dict(),
++                recovery=configured,
++                env_info=env_info,
++            )
+         else:
+             progress = Progress()
+             path = configured["document"]["restore"]["orchestrator"]["artifact"]["pin"]["path"]
+             state = manager.load_from_path(progress, Path(path))
+             recovery.orchestrator_restored(configured, source, state, progress)
+-            observation.emit("batch_sent", step=3)
++            observation.emit("batch_sent", step=config.ckpt.interval + 1)
+         (directory / "orchestrator-checkpoint-ready").touch()
+         while True:
+             time.sleep(0.1)
+     engine = str(uuid.uuid4())
++    slow_role = "inference-0" if os.environ.get("PRIME_CPU_CLEANUP_CASE") == "peer" else "judge"
++    if os.environ.get("PRIME_CPU_CLEANUP_CASE") and role == slow_role:
++        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+     if role != "judge":
+         observation.emit("request_consistency_initialized", _durable=True, engine_id=engine)
+     (directory / f"cpu-service-{role}.json").write_text(json.dumps({"pid": os.getpid(), "engine": engine}))
+diff --git a/tests/unit/failed_cleanup_cli_cpu.py b/tests/unit/failed_cleanup_cli_cpu.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..89b0d3c6b91d6bf62268db88735703bca054706b
+--- /dev/null
++++ b/tests/unit/failed_cleanup_cli_cpu.py
+@@ -0,0 +1,79 @@
++"""Explicit CPU/site adapters around the actual native CLI and its exit status."""
++
++import json
++import os
++import socket
++import sys
++import time
++from pathlib import Path
++
++from prime_rl.utils import run_prepared
++from prime_rl.utils import run_prepared_components as components
++from tests.unit.checkpoint_recovery_services_cpu import cpu_commands
++
++
++def main():
++    directory, task, case = Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
++    hostname = "cpu-judge" if task == 2 else f"127.0.0.{task + 1}"
++    os.environ.update(
++        SLURM_PROCID=str(task),
++        SLURM_NODEID=str(task),
++        SLURM_LOCALID="0",
++        SLURM_NTASKS="3",
++        SLURM_STEP_NUM_NODES="3",
++        SLURM_JOB_ID="123",
++        SLURM_STEP_ID="4",
++        SLURMD_NODENAME=hostname,
++        PRIME_RL_TRAINER_RDZV_PORT="29531",
++        OMP_NUM_THREADS="1",
++        PRIME_CPU_CLEANUP_CASE=case,
++    )
++    socket.gethostname = lambda: hostname
++    resolve = socket.getaddrinfo
++    socket.getaddrinfo = lambda host, *args, **kwargs: resolve(
++        {"cpu-trainer": "127.0.0.1", "cpu-judge": "127.0.0.3"}.get(host, host), *args, **kwargs
++    )
++    components.observe_devices = lambda environment, plan: (False, list(range(4)))
++    components.commands = cpu_commands
++    write = components.write_report
++    stop = components.LocalProcesses.stop
++    injected = set()
++
++    def record(event):
++        with (directory / f"cli-events-{task}.jsonl").open("a") as stream:
++            stream.write(json.dumps({"event": event, "time": time.monotonic()}) + "\n")
++            stream.flush()
++            os.fsync(stream.fileno())
++
++    def write_with_fault(path, value):
++        if case == "failure_write" and task == 0 and path.name == "failure.json":
++            record("injected_failure_write")
++            raise OSError("injected failure-file publication error")
++        if case == "lifecycle_write" and task == 1 and path.name == "lifecycle.json":
++            record("injected_lifecycle_write")
++            raise OSError("injected lifecycle publication error")
++        if path.name == "run-completion.json" and value.get("failure") is not None:
++            record("final_write_started")
++            time.sleep(2)
++        write(path, value)
++        if path.name == "run-completion.json" and value.get("failure") is not None:
++            record("final_write_finished")
++
++    def stop_with_fault(self, name, **kwargs):
++        record("stop_" + name)
++        if case == "stop" and task == 1 and name == "inference-0" and name not in injected:
++            injected.add(name)
++            raise OSError("injected local-stop error")
++        return stop(self, name, **kwargs)
++
++    components.write_report = write_with_fault
++    components.LocalProcesses.stop = stop_with_fault
++    if case in {"lifecycle_write", "dead_peer", "dead_coordinator"}:
++        components.failed_cleanup_budgets = lambda *args: (3, 7)
++    record("main_entered")
++    sys.argv = ["prime_rl.utils.run_prepared", str(directory), "--timeout-seconds", "25"]
++    run_prepared.main()
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/unit/inference/test_request_consistency_app.py b/tests/unit/inference/test_request_consistency_app.py
+index ea93aa3887d72355a50bb92940b3c895be9582b5..cc836ea0c6701d1a8bd4cf4bd09d776a34169526 100644
+--- a/tests/unit/inference/test_request_consistency_app.py
++++ b/tests/unit/inference/test_request_consistency_app.py
+@@ -1,6 +1,7 @@
+ """Native app composition against real FastAPI with a finalized middleware stack."""
+ 
+ import ast
++import asyncio
+ import importlib
+ import inspect
+ from argparse import Namespace
+@@ -8,13 +9,56 @@ from contextlib import asynccontextmanager
+ from pathlib import Path
+ 
+ import pytest
+-from fastapi import APIRouter, FastAPI, Request
++from fastapi import APIRouter, FastAPI, HTTPException, Request
++from fastapi.responses import JSONResponse
+ from fastapi.testclient import TestClient
+ from starlette.websockets import WebSocketDisconnect
+ 
+ from prime_rl.inference.request_consistency import RequestConsistencyRoutes
+ 
+ 
++@pytest.mark.parametrize("outcome", ["observed", "invalid_nonce", "timeout"])
++def test_worker_identity_endpoint_runs_bounded_native_rpc(outcome):
++    source = Path(__file__).resolve().parents[3] / "src/prime_rl/inference/vllm/server.py"
++    node = next(
++        node
++        for node in ast.parse(source.read_text()).body
++        if isinstance(node, ast.AsyncFunctionDef) and node.name == "worker_identity"
++    )
++    router = APIRouter()
++    calls = []
++
++    class Engine:
++        async def collective_rpc(self, method, args):
++            calls.append((method, args))
++            if outcome == "timeout":
++                await asyncio.sleep(1)
++            return [{"nonce": args[0], "rank": 0}]
++
++    namespace = {
++        "router": router,
++        "Request": Request,
++        "asyncio": asyncio,
++        "HTTPException": HTTPException,
++        "JSONResponse": JSONResponse,
++        "engine_client": lambda request: Engine(),
++    }
++    exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), namespace)
++    app = FastAPI()
++    app.state.liveness_timeout_seconds = 0.01
++    app.include_router(router)
++    nonce = "bad" if outcome == "invalid_nonce" else "a" * 32
++    with TestClient(app) as client:
++        response = client.get("/worker_identity", params={"nonce": nonce})
++    assert response.status_code == {"observed": 200, "invalid_nonce": 422, "timeout": 503}[outcome]
++    if outcome == "invalid_nonce":
++        assert calls == []
++    else:
++        assert calls == [("runtime_identity", (nonce,))]
++    if outcome == "observed":
++        assert response.json() == {"schema_version": 1, "nonce": nonce, "workers": [{"nonce": nonce, "rank": 0}]}
++
++
+ class ExistingMiddleware:
+     def __init__(self, app):
+         self.app = app
+diff --git a/tests/unit/inference/test_worker_identity.py b/tests/unit/inference/test_worker_identity.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..66a3e62ff5d6c2a9a7827ed775521d36495ad56e
+--- /dev/null
++++ b/tests/unit/inference/test_worker_identity.py
+@@ -0,0 +1,92 @@
++"""Pure topology joins distinguish runtime observations from selector mappings."""
++
++import copy
++
++import pytest
++
++from prime_rl.inference.worker_identity import validate_nonce, validate_workers
++
++
++@pytest.fixture
++def observations():
++    return [
++        {
++            "schema_version": 1,
++            "nonce": "a" * 32,
++            "hostname": "judge",
++            "pid": 100 + rank,
++            "pid_start_ticks": 1000 + rank,
++            "rank": rank,
++            "world_size": 2,
++            "tp_rank": rank,
++            "tp_world_size": 2,
++            "worker_rank": rank,
++            "worker_local_rank": rank,
++            "worker_device_index": rank,
++            "current_device": rank,
++            "visible_devices": 2,
++            "rocm": True,
++            "selectors": {"ROCR_VISIBLE_DEVICES": "4,6", "HIP_VISIBLE_DEVICES": "0,1", "CUDA_VISIBLE_DEVICES": "0,1"},
++            "device": {"uuid": f"GPU-{rank}"},
++        }
++        for rank in range(2)
++    ]
++
++
++def check(rows):
++    return validate_workers(rows, nonce="a" * 32, assigned=[4, 6], owners={100: 1000, 101: 1001}, hostname="judge")
++
++
++@pytest.mark.parametrize("uuids", [True, False])
++def test_worker_identity_preserves_physical_mapping_limits(observations, uuids):
++    original = copy.deepcopy(observations)
++    if not uuids:
++        for row in observations:
++            row["device"]["uuid"] = None
++        original = copy.deepcopy(observations)
++    result = check(observations)
++    assert observations == original
++    assert result["observed_tp_ranks"] == result["observed_current_devices"] == [0, 1]
++    assert result["selector_derived_physical_ordinals"] == [4, 6]
++    assert result["all_device_uuids_observed"] is uuids
++
++
++@pytest.mark.parametrize(
++    "field,value",
++    [
++        ("nonce", "b" * 32),
++        ("schema_version", 2),
++        ("hostname", "other"),
++        ("pid", 300),
++        ("pid_start_ticks", 999),
++        ("rank", 1),
++        ("world_size", 1),
++        ("tp_rank", 1),
++        ("tp_world_size", 1),
++        ("worker_rank", 1),
++        ("worker_local_rank", 1),
++        ("worker_device_index", 1),
++        ("current_device", 1),
++        ("visible_devices", 8),
++        ("rocm", "true"),
++        ("pid", True),
++        ("selectors", {"ROCR_VISIBLE_DEVICES": "0,1"}),
++        ("device", {"uuid": "GPU-1"}),
++    ],
++)
++def test_worker_identity_rejects_stale_or_inconsistent_observation(observations, field, value):
++    observations[0][field] = value
++    with pytest.raises(ValueError):
++        check(observations)
++
++
++@pytest.mark.parametrize("population", [[], [0], [0, 0], [0, 1, 1]])
++def test_worker_identity_requires_complete_unique_population(observations, population):
++    with pytest.raises(ValueError):
++        check([observations[index] for index in population])
++
++
++@pytest.mark.parametrize("nonce", [None, "", "a" * 31, "g" * 32, "a" * 32 + "\n"])
++def test_worker_identity_nonce_is_bounded(nonce):
++    with pytest.raises(ValueError):
++        validate_nonce(nonce)
+diff --git a/tests/unit/test_checkpoint_recovery.py b/tests/unit/test_checkpoint_recovery.py
+index 861912d25d23d9021b678050a7ec40eebbce7b90..b162a2f9ac92b84900374580ae1c478c5ca24294 100644
+--- a/tests/unit/test_checkpoint_recovery.py
++++ b/tests/unit/test_checkpoint_recovery.py
+@@ -10,6 +10,7 @@ import subprocess
+ import sys
+ import threading
+ import time
++import tomllib
+ import uuid
+ from dataclasses import replace
+ from pathlib import Path
+@@ -377,9 +378,11 @@ def managed_recovery_worker(directory, task):
+ 
+ @pytest.mark.parametrize("trainer_ranks", [1, 4])
+ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+-    recovery_inputs, tmp_path, monkeypatch, trainer_ranks
++    recovery_inputs, tmp_path, monkeypatch, trainer_ranks, judge_tp=1, checkpoint_interval=2, run_attempt_override=None
+ ):
+     docs, declaration = recovery_inputs
++    for role in ("trainer", "orchestrator"):
++        docs[role]["ckpt"]["interval"] = checkpoint_interval
+     with socket.socket() as listener:
+         listener.bind(("127.0.0.1", 0))
+         port = listener.getsockname()[1]
+@@ -403,7 +406,8 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+         docs["judge"] = {
+             "api_server_count": 1,
+             "model": {"name": str(judge), "max_model_len": 128, "dtype": "bfloat16"},
+-            "parallel": {"tp": 1, "dp": 1},
++            "parallel": {"tp": judge_tp, "dp": 1},
++            **({"max_num_seqs": 16} if judge_tp == 2 else {}),
+             "server": {"port": judge_port},
+         }
+         docs["orchestrator"]["train"]["env"].append(
+@@ -437,6 +441,8 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+     monkeypatch.setattr(components, "commands", cpu_commands)
+ 
+     def run_attempt(path):
++        if run_attempt_override is not None:
++            return run_attempt_override(path)
+         workers = [
+             multiprocessing.get_context("fork").Process(target=managed_recovery_worker, args=(path, task))
+             for task in range(3 if trainer_ranks == 4 else 2)
+@@ -457,7 +463,13 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+     run_attempt(directory)
+     report = json.loads((directory / "run-completion.json").read_text())
+     assert report["status"] == "failed" and report["launch"] and report["bootstrap"]
+-    sealed = recovery.seal(directory, 2, tmp_path / "managed-seal.json")
++    if trainer_ranks == 4:
++        assert report["plan"]["judge"]["gpus"] == judge_tp
++        effective_judge = tomllib.loads((directory / "judge.effective.toml").read_text())
++        assert effective_judge["parallel"]["tp"] == judge_tp
++        if judge_tp == 2:
++            assert effective_judge["max_num_seqs"] == 16
++    sealed = recovery.seal(directory, checkpoint_interval, tmp_path / "managed-seal.json")
+     trainer = sealed["restore"]["trainer"]["receipt"]
+     lifecycle = json.loads((directory / "component-execution/tasks/0/lifecycle.json").read_text())
+     assert str(trainer["pid"]) in lifecycle["components"]["trainer"]["owned_processes"]
+@@ -470,19 +482,30 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+     ranks = recovery.trainer_receipts(retained)
+     assert [row["payload"]["rank"] for row in ranks] == list(range(4))
+     assert len({row["payload"]["rng_state_sha256"] for row in ranks}) == 4
+-    assert [row["payload"]["evidence"]["progress"]["total_tokens"] for row in ranks] == [12, 14, 16, 18]
+-    assert [row["payload"]["evidence"]["progress"]["total_samples"] for row in ranks] == [4, 6, 8, 10]
++    assert [row["payload"]["evidence"]["progress"]["total_tokens"] for row in ranks] == [
++        checkpoint_interval * (6 + rank) for rank in range(4)
++    ]
++    assert [row["payload"]["evidence"]["progress"]["total_samples"] for row in ranks] == [
++        checkpoint_interval * (2 + rank) for rank in range(4)
++    ]
+     assert retained["judge_parent"]["inventory"]["directory"] == str(judge)
+     placed = copy.deepcopy(docs)
+     placed["judge"]["server"]["port"] += 1
+     placed["orchestrator"]["train"]["env"][-1]["args"]["rm_server_url"] = f"http://new-judge:{judge_port + 1}"
+-    assert resolve_plan(placed, tmp_path / "relocated/run", recovery=sealed)[2]["recovery"]["resume_step"] == 2
+-    for fault in ("world", "judge", "reward", "horizon"):
++    assert (
++        resolve_plan(placed, tmp_path / "relocated/run", recovery=sealed)[2]["recovery"]["resume_step"]
++        == checkpoint_interval
++    )
++    for fault in ("world", "judge", "judge_tp", "judge_concurrency", "reward", "horizon"):
+         changed = copy.deepcopy(docs)
+         if fault == "world":
+             changed["deployment"]["gpus_per_node"] = changed["orchestrator"]["num_train_workers"] = 2
+         elif fault == "judge":
+             changed["judge"]["model"]["dtype"] = "float32"
++        elif fault == "judge_tp":
++            changed["judge"]["parallel"]["tp"] = 1 if judge_tp == 2 else 2
++        elif fault == "judge_concurrency":
++            changed["judge"]["max_num_seqs"] = 17
+         elif fault == "reward":
+             changed["orchestrator"]["train"]["env"][-1]["args"]["language_reward_weight"] = 0.9
+         else:
+@@ -515,7 +538,10 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+             **{key: restored_rank_zero[key] for key in ("host", "pid")},
+             "sequence": restored_rank_zero["sequence"] + 0.5,
+             "event": "trainer_transfer",
+-            "payload": {"step": 2, "transfer": {"descriptor": {"step": 2, "optimizer_steps_completed": 0}}},
++            "payload": {
++                "step": checkpoint_interval,
++                "transfer": {"descriptor": {"step": checkpoint_interval, "optimizer_steps_completed": 0}},
++            },
+         }
+     )
+     assert recovery.join_recovery(rows, resumed_report["configured"])["mode"] == "restored"
+@@ -530,7 +556,7 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+     with pytest.raises(ValueError, match="rank roster"):
+         recovery.validate_document(duplicated)
+     for name in ("rng/rank_3.pt", "__3_0.distcp"):
+-        path = directory / "run/checkpoints/step_2/trainer" / name
++        path = directory / f"run/checkpoints/step_{checkpoint_interval}/trainer" / name
+         before = path.read_bytes()
+         path.write_bytes(b"corrupt")
+         with pytest.raises(ValueError):
+@@ -548,6 +574,13 @@ def test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
+         recovery.validate_document(missing)
+ 
+ 
++def test_real_four_rank_recovery_with_pinned_tp2_judge_and_step_three(recovery_inputs, tmp_path, monkeypatch):
++    """Actual CPU trainer state; TP2 judge remains a readiness-only CPU service."""
++    test_real_failed_prepared_supervisors_produce_sealable_lifecycle(
++        recovery_inputs, tmp_path, monkeypatch, trainer_ranks=4, judge_tp=2, checkpoint_interval=3
++    )
++
++
+ def stopped_attempt(docs, declaration, tmp_path, monkeypatch):
+     paths = write_inputs(docs, tmp_path)
+     directory = tmp_path / "prepared"
+diff --git a/tests/unit/test_component_plan.py b/tests/unit/test_component_plan.py
+index 42a03ab08f4dedc3623bfebdd9c2fb5374a116ce..3f4a677472185cf766f3f8764da2e6d43b55be26 100644
+--- a/tests/unit/test_component_plan.py
++++ b/tests/unit/test_component_plan.py
+@@ -195,9 +195,17 @@ def test_prepared_nccl_requires_explicit_matched_transport_and_native_profile(na
+ 
+ 
+ @pytest.mark.parametrize(
+-    "example_name,trainer_ranks", [("nccl-policy-test", 1), ("nccl-services-test", 4), ("recovery/prelude-services", 4)]
++    "example_name,trainer_ranks,judge_file",
++    [
++        ("nccl-policy-test", 1, None),
++        ("nccl-services-test", 4, "judge.toml"),
++        ("nccl-services-test", 4, "judge-max16.toml"),
++        ("recovery/prelude-services", 4, "judge.toml"),
++        ("recovery/prelude-services", 4, "judge-tp2-max16.toml"),
++        ("nccl-services-test", 4, "judge-tp2-max16.toml"),
++    ],
+ )
+-def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trainer_ranks):
++def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trainer_ranks, judge_file):
+     recovery = example_name.startswith("recovery/")
+     example = Path(__file__).parents[2] / ("configs" if recovery else "configs/prelude/run3-services") / example_name
+     bindings = json.loads((example / "bindings.example.json").read_text())
+@@ -214,6 +222,10 @@ def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trai
+         )
+     recovery_args = {}
+     if recovery:
++        if "EXCLUDE_TASKS_PATH" in bindings:
++            exclusions = tmp_path / "exclude-tasks.json"
++            exclusions.write_text("{}\n")
++            bindings["EXCLUDE_TASKS_PATH"] = str(exclusions)
+         for key in ("POLICY_MODEL", "JUDGE_MODEL"):
+             parent = tmp_path / key.lower()
+             parent.mkdir()
+@@ -235,7 +247,7 @@ def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trai
+         **{name: example / (name + ".toml") for name in ("trainer", "orchestrator", "inference", "deployment")},
+         bindings=paths,
+         output=output,
+-        **({"judge": example / "judge.toml"} if trainer_ranks == 4 else {}),
++        **({"judge": example / judge_file} if judge_file else {}),
+         **recovery_args,
+     )
+     plan = report["plan"]
+@@ -251,7 +263,8 @@ def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trai
+         assert [policy["task"] for policy in plan["policies"]] == [1, 1]
+         assert [policy["gpu"] for policy in plan["policies"]] == [0, 1]
+         assert [policy["port"] for policy in plan["policies"]] == [8000, 8001]
+-        assert plan["judge"]["task"] == 2 and plan["judge"]["gpus"] == 1
++        judge_tp = 2 if judge_file == "judge-tp2-max16.toml" else 1
++        assert plan["judge"]["task"] == 2 and plan["judge"]["gpus"] == judge_tp
+         effective = tomllib.loads(files["trainer.effective.toml"].decode())
+         assert effective["model"]["optimization_dtype"] == effective["model"]["reduce_dtype"] == "float32"
+         assert effective["model"]["optim_cpu_offload"] is False
+@@ -262,6 +275,24 @@ def test_actual_nccl_example_prepares_two_receivers(tmp_path, example_name, trai
+             assert plan["recovery"]["resume_step"] is None
+             assert effective["ckpt"]["interval"] == 3
+             assert effective["ckpt"]["keep_last"] == effective["ckpt"]["keep_interval"] == "None"
++        judge = tomllib.loads(files["judge.effective.toml"].decode())
++        original = tomllib.loads((example / "judge.toml").read_text())
++        selected = tomllib.loads((example / judge_file).read_text())
++        if judge_file in {"judge-max16.toml", "judge-tp2-max16.toml"}:
++            assert selected.pop("max_num_seqs") == judge["max_num_seqs"] == 16
++        else:
++            assert "max_num_seqs" not in judge
++        if judge_tp == 2:
++            assert selected["parallel"]["tp"] == 2
++            selected["parallel"]["tp"] = 1
++        assert selected == original
++        from prime_rl.configs.inference import InferenceConfig
++
++        config = InferenceConfig.model_validate(judge)
++        assert getattr(config.to_vllm(), "max_num_seqs", None) == (16 if judge_file != "judge.toml" else None)
++        assert judge["model"]["dtype"] == "bfloat16" and judge["model"]["max_model_len"] == 4096
++        assert judge["parallel"] == {"tp": judge_tp, "dp": 1}
++        assert judge["enable_fp32_lm_head"] is judge["enable_fp32_router_logits"] is True
+     assert json.loads((example / "PROVENANCE.json").read_text())["simulation"] is None
+ 
+ 
+@@ -896,3 +927,42 @@ def test_services_refuse_mismatched_or_unsupported_contract(documents, tmp_path,
+     with pytest.raises(ValueError):
+         prepare_documents(documents, tmp_path)
+     assert not (tmp_path / "prepared").exists()
++
++
++@pytest.mark.parametrize("content", [None, "", "[]", "{", '{"toy": 2}', "{}\n", '{"toy": [0, 2, "3"]}'])
++def test_prepared_exclusions_use_native_loader_before_publication(documents, tmp_path, content):
++    from prime_rl.orchestrator.train_source import load_exclude_tasks
++    from prime_rl.utils.run_prepared_components import prepare_component_run
++
++    parent = tmp_path / "parent"
++    parent.mkdir()
++    (parent / "config.json").write_text("{}")
++    (parent / "model.safetensors").write_bytes(b"CPU parent inventory fixture")
++    for role in ("trainer", "orchestrator", "inference"):
++        documents[role]["model"]["name"] = str(parent)
++    exclusions = tmp_path / "exclude-tasks.json"
++    if content is not None:
++        exclusions.write_text(content)
++    documents["orchestrator"]["exclude_tasks_path"] = str(exclusions)
++    if content not in ("{}\n", '{"toy": [0, 2, "3"]}'):
++        with pytest.raises((OSError, ValueError)):
++            load_exclude_tasks(exclusions)
++        with pytest.raises(ValueError, match="JSON object.*use {} for no exclusions") as failure:
++            prepare_documents(documents, tmp_path, pin_parent=True)
++        assert str(exclusions) in str(failure.value)
++        assert isinstance(failure.value.__cause__, (OSError, ValueError))
++        assert not (tmp_path / "prepared").exists()
++        # Configuration-only preparation remains independent of runtime file access.
++        output, _, _ = prepare_documents(documents, tmp_path, pin_parent=False)
++        assert output.exists()
++        return
++    expected = {} if content == "{}\n" else {"toy": {0, 2, 3}}
++    assert load_exclude_tasks(exclusions) == expected
++    output, _, _ = prepare_documents(documents, tmp_path, pin_parent=True)
++    prepare_component_run(output)
++    exclusions.write_text("")
++    with pytest.raises(ValueError, match="JSON object.*use {} for no exclusions") as failure:
++        prepare_component_run(output)
++    assert str(exclusions) in str(failure.value)
++    assert isinstance(failure.value.__cause__, json.JSONDecodeError)
++    assert not (output / "component-execution").exists()
+diff --git a/tests/unit/test_configs.py b/tests/unit/test_configs.py
+index 9232b9746dae6a14e654eba3811febfb0a1af6bc..4be663e9db2da50124a33aaa9756e0bd2481bb5f 100644
+--- a/tests/unit/test_configs.py
++++ b/tests/unit/test_configs.py
+@@ -24,6 +24,18 @@ CONFIG_CLASSES = [
+ ]
+ 
+ 
++@pytest.mark.parametrize("value", [0, -1, 1.5, "invalid"])
++def test_inference_max_num_seqs_requires_positive_integer(value):
++    with pytest.raises(ValidationError, match="max_num_seqs"):
++        InferenceConfig(max_num_seqs=value)
++
++
++def test_inference_max_num_seqs_cli_and_default():
++    assert not hasattr(InferenceConfig().to_vllm(), "max_num_seqs")
++    config = cli(InferenceConfig, args=["--max-num-seqs", "16"])
++    assert config.max_num_seqs == config.to_vllm().max_num_seqs == 16
++
++
+ def get_config_files() -> list[Path]:
+     """Any TOML file inside `configs/` or `examples/`."""
+     config_files = list(Path("configs").rglob("*.toml"))
+diff --git a/tests/unit/test_failed_component_cleanup.py b/tests/unit/test_failed_component_cleanup.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba59d74c8362fc95451433b80ca58458965303be
+--- /dev/null
++++ b/tests/unit/test_failed_component_cleanup.py
+@@ -0,0 +1,214 @@
++"""Failure finalization contracts; no scheduler or GPU qualification."""
++
++import copy
++import json
++
++import pytest
++
++from prime_rl.utils import run_prepared_components as components
++
++
++@pytest.fixture
++def failed_records(tmp_path):
++    plan = {
++        "nodes": 3,
++        "trainer_nodes": 1,
++        "gpus_per_node": 4,
++        "trainer_world_size": 4,
++        "policy_endpoint": "http://127.0.0.2:8000/v1",
++        "policies": [
++            {
++                "task": 1,
++                "name": f"inference-{i}",
++                "gpu": i,
++                "port": 8000 + i,
++                "endpoint": f"http://127.0.0.2:{8000 + i}/v1",
++            }
++            for i in range(2)
++        ],
++        "judge": {"task": 2, "gpus": 2},
++        "tasks": [
++            {"role": "trainer", "trainer_ranks": list(range(4))},
++            {"role": "coordinator", "trainer_ranks": []},
++            {"role": "judge", "trainer_ranks": []},
++        ],
++    }
++    report = {
++        "plan": plan,
++        "observation_id": "this-observation",
++        "source": {"content_sha256": "source"},
++        "parent": {"content_sha256": "parent"},
++        "prepared": {"handoff": {"sha256": "handoff"}},
++        "launch": None,
++        "failure": "original failure",
++        "task_receipts": None,
++        "status": "failed",
++    }
++    control = tmp_path / "component-execution"
++    control.mkdir()
++    step = dict(nodes=3, job_id=123, step_id=4, restart_count=0, rdzv_port=29531)
++    binding = components.input_binding(report)
++    bootstrap = dict(
++        binding=binding,
++        observation_id=report["observation_id"],
++        step=step,
++        source=report["source"],
++        parent=report["parent"],
++    )
++    components.write_report(control / "bootstrap.json", bootstrap)
++    report["bootstrap"] = components.pin(control / "bootstrap.json")
++    launch = dict(
++        binding=binding, observation_id=report["observation_id"], step=step, rdzv_endpoint="127.0.0.1:29531", tasks=[]
++    )
++    for task in range(3):
++        directory = control / "tasks" / str(task)
++        directory.mkdir(parents=True)
++        host = f"127.0.0.{task + 1}"
++        preflight = dict(
++            binding=binding,
++            observation_id=report["observation_id"],
++            role=plan["tasks"][task]["role"],
++            scheduler={**step, "task": task, "hostname": host, "node_name": host},
++            runtime={"python_executable": "/usr/bin/python"},
++            source=report["source"],
++            parent=report["parent"],
++            assigned_devices=list(range(4)),
++            selected_devices=components.selected_devices(plan, task, list(range(4))),
++        )
++        components.write_report(directory / "preflight.json", preflight)
++        command = components.commands(
++            tmp_path, plan, task, "/usr/bin/python", launch["rdzv_endpoint"], report["observation_id"]
++        )
++        placement = dict(
++            task=task,
++            hostname=host,
++            **plan["tasks"][task],
++            preflight=components.pin(directory / "preflight.json"),
++            commands=command,
++        )
++        launch["tasks"].append(placement)
++        lifecycle = dict(
++            task=task,
++            observation_id=report["observation_id"],
++            binding=binding,
++            preflight=placement["preflight"],
++            status="failed",
++            failure="signal",
++            components={
++                name: dict(command=argv, owned_processes_stopped=True, cleanup_error=None)
++                for name, argv in command.items()
++            },
++        )
++        components.write_report(directory / "lifecycle.json", lifecycle)
++    components.write_report(control / "launch.json", launch)
++    return tmp_path, report, launch
++
++
++def test_failed_cleanup_membership_and_command_budgets(failed_records):
++    directory, report, launch = failed_records
++    assert not (directory / "component-execution/ready.json").exists()
++    assert components.failed_launch(directory, report) == launch
++    assert components.failed_cleanup_budgets(launch, 1) == (180, 321)
++    larger = copy.deepcopy(launch)
++    larger["tasks"][0]["commands"] = {str(i): [] for i in range(10)}
++    assert components.failed_cleanup_budgets(larger, 1) == (330, 471)
++    components.write_report(directory / "component-execution/ready.json", {})
++    assert components.failed_launch(directory, report) == launch
++    for field in ("hostname", "role", "preflight", "commands", "trainer_ranks"):
++        changed = copy.deepcopy(launch)
++        changed["tasks"][0][field] = None
++        components.write_report(directory / "component-execution/launch.json", changed)
++        with pytest.raises((ValueError, TypeError)):
++            components.failed_launch(directory, report)
++
++
++@pytest.mark.parametrize(
++    "fault", ["missing", "partial", "stale", "preflight", "command", "unclean", "empty", "stopped"]
++)
++def test_failed_cleanup_coordinator_records_only_valid_attempts(failed_records, monkeypatch, fault):
++    directory, report, launch = failed_records
++    components.failed_launch(directory, report)
++    monkeypatch.setattr(components, "failed_cleanup_budgets", lambda *args: (0, 0))
++    path = directory / "component-execution/tasks/0/lifecycle.json"
++    value = json.loads(path.read_text())
++    if fault == "missing":
++        path.unlink()
++    elif fault == "partial":
++        path.write_text('{"task":')
++    else:
++        if fault == "stale":
++            value["observation_id"] = "old"
++        elif fault == "preflight":
++            value["preflight"] = {}
++        elif fault == "command":
++            value["components"]["trainer"]["command"] = []
++        elif fault == "unclean":
++            value["components"]["trainer"].update(owned_processes_stopped=False, cleanup_error="injected stop error")
++        elif fault == "empty":
++            value["components"] = {}
++        elif fault == "stopped":
++            value.update(status="stopped", failure=None)
++            components.write_report(path.parent / "failure.json", {"failure": "later peer failure"})
++        components.write_report(path, value)
++    before = path.read_bytes() if path.exists() else None
++    result = components.finish_failed_components(directory, report, 1, launch)
++    valid = fault in {"unclean", "empty", "stopped"}
++    assert len(result["task_receipts"]) == (3 if valid else 2)
++    assert result["failure"].startswith("original failure")
++    if fault in {"unclean", "empty"}:
++        assert "unclean" in result["failure"]
++    elif not valid:
++        assert "barrier incomplete" in result["failure"]
++    assert (path.read_bytes() if path.exists() else None) == before
++    assert components.finish_failed_components(directory, copy.deepcopy(report), 0, launch) == result
++
++
++@pytest.mark.parametrize(
++    "fault", ["initial", "missing", "partial", "foreign", "negative", "out_of_range", "duplicate", "changed_pin"]
++)
++def test_failed_cleanup_peer_rejects_nonterminal_or_unbound_release(failed_records, monkeypatch, fault):
++    directory, report, launch = failed_records
++    components.failed_launch(directory, report)
++    monkeypatch.setattr(components, "failed_cleanup_budgets", lambda *args: (0, 0))
++    terminal = components.finish_failed_components(directory, copy.deepcopy(report), 1, launch)
++    output = directory / "run-completion.json"
++    if fault == "initial":
++        terminal.update(failure=None, task_receipts=None)
++    elif fault == "foreign":
++        terminal["source"] = {"content_sha256": "foreign"}
++    elif fault in {"negative", "out_of_range"}:
++        terminal["task_receipts"][0]["task"] = -1 if fault == "negative" else 3
++    elif fault == "duplicate":
++        terminal["task_receipts"].append(terminal["task_receipts"][0])
++    elif fault == "changed_pin":
++        terminal["task_receipts"][0]["lifecycle"]["sha256"] = "changed"
++    components.write_report(output, terminal)
++    if fault == "missing":
++        output.unlink()
++    elif fault == "partial":
++        output.write_text('{"status":')
++    before = output.read_bytes() if output.exists() else None
++    result = components.finish_failed_components(directory, report, 0, launch)
++    assert "coordinator release timed out" in result["failure"]
++    assert (
++        json.loads((directory / "component-execution/tasks/0/failure.json").read_text())["failure"] == result["failure"]
++    )
++    assert (output.read_bytes() if output.exists() else None) == before
++
++
++def test_failed_cleanup_retries_transient_records(failed_records, monkeypatch):
++    directory, report, launch = failed_records
++    components.failed_launch(directory, report)
++    path = directory / "component-execution/tasks/0/lifecycle.json"
++    original = path.read_bytes()
++    path.write_text('{"task":')
++    sleeps = []
++
++    def visible(_):
++        sleeps.append(True)
++        path.write_bytes(original)
++
++    monkeypatch.setattr(components.time, "sleep", visible)
++    result = components.finish_failed_components(directory, report, 1, launch)
++    assert sleeps == [True] and len(result["task_receipts"]) == 3
++    assert result["failure"] == "original failure"

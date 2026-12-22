@@ -124,6 +124,20 @@ The original `f8f614c` five-update example remains unchanged. This patch does no
 include the separate judge concurrency experiment. Native four-rank CPU checks
 and Hub handoff checks do not establish GPU/site/model-fit qualification.
 
+For the **reviewed recovery follow-ups**, apply `recovery-readiness.patch` next:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/recovery-readiness.patch"
+test "$(git write-tree)" = 163d062bf6310efab1fcc0990c6fdfa672fc4ef8
+```
+
+This reconstructs native `5db85f20`: exclusion files are validated before launch,
+failed workers coordinate cleanup before returning, and optional judge profiles
+and worker identity are available. The [retained review and CPU evidence](../../qualification/prime_rl/lumi/nccl-services-failure-and-recovery-readiness-20261222.json)
+describe the tested scope. The subsequent LUMI training and planned-stop outcomes
+are unknown during the access interruption. These fixes do not establish GPU
+recovery or support for component recovery on a single node.
+
 Owner and removal plan remain those in `ORDINARY_BF16_PIN.json`: replace the
 reconstruction stack with a published owner-native revision after review and
 matching qualification. Recovery algorithms stay in Prime-RL.
