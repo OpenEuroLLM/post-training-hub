@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "kind": "human_guide_refresh",
+  "date": "2026-12-22",
+  "reviewer_model": "gemini-4-neon",
+  "reasoning_effort": "high",
+  "status": "adopted_after_root_evidence_review",
+  "guide": "qualification/prime_rl/tensorwave/README.md",
+  "proposal": {
+    "sha256": "d7b8d99ff5d6a586d2c081613e076249157f83536b5ac585243077980f9b0d22",
+    "bytes": 3011
+  },
+  "response": {
+    "sha256": "d2dbf747ff86b2e2d3d16bf6ba560a2f26fad42dc91057a3856e49462fa86591",
+    "bytes": 7637
+  },
+  "source_ledgers": {
+    "qualification/prime_rl/tensorwave/README.md": {
+      "sha256": "17fae64d770e803dcfce5556fe6bb098ee6477695ebb95e2dddd8b25035e6d09",
+      "bytes": 2257
+    },
+    "docs/reviews/tensorwave-connected-bf16-completion-20261221.json": {
+      "sha256": "33943d07e70b943b8ef94e40dc864a812bcb14f8bc0d5628f9612433b1b6215f",
+      "bytes": 2657
+    },
+    "docs/reviews/tensorwave-connected-bf16-postrun-20261221.json": {
+      "sha256": "b693169a9f67321c508d438462a6b335b204d14b42290aeaebfc5ebf1aade533",
+      "bytes": 5037
+    },
+    "docs/reviews/tensorwave-connected-final7-parity-20261222.json": {
+      "sha256": "9a541aa01bf1daf955ec66b3b16f5890539235d7b33cf81592702ca667a052f1",
+      "bytes": 5511
+    },
+    "qualification/prime_rl/tensorwave/bf16-connected-parent-parity-20261221.json": {
+      "sha256": "e568308c00786001c9852b140a7d25944c4cbf9b370c13ca2ca47fa39736d157",
+      "bytes": 9064
+    }
+  },
+  "scope": "Correct stale TensorWave ordinary-BF16 status using accepted connected training, postrun and final-checkpoint parity ledgers. No new runtime or scientific qualification.",
+  "reviewer_ran_tests": false,
+  "root_disposition": "Adopted full Neon-authored text; checked scope, facts and local links."
+}

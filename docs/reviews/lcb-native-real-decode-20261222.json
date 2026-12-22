@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "native_lcb_decode_discovery",
+  "status": "passed_decode_only",
+  "native_revision": "c6a3fcaccff49277c17e8aceba40043660c1acd2",
+  "runtime_identity": "sha256:fcb4191869f00c9ad8baee221e9fa9b16dba876090813b6a4efa01ae56fba744",
+  "simulation": false,
+  "questions": 4,
+  "expected_tests": [
+    43,
+    43,
+    43,
+    33
+  ],
+  "worker_budget_seconds": 45,
+  "completed_attempts": 4,
+  "positive_container_and_cgroup_cleanup": 4,
+  "typed_resource_events": {
+    "memory_oom": 0,
+    "memory_oom_kill": 0,
+    "pids_max": 0
+  },
+  "generation_performed": false,
+  "grade_claims_created": false,
+  "scientific_test_timeout_seconds": null,
+  "grading_profile_admitted": false,
+  "scientific_score_claimed": false,
+  "evidence": {
+    "admitted_profile": {
+      "sha256": "fbc9e611ebf8718e22d0c8f7c85de5c6aea1201c2af042c45edddb541180898c",
+      "bytes": 5986
+    },
+    "admitted_qualification": {
+      "sha256": "c5cf16ad37179283badfd32683f83d88c8386d16a7eac99c920e18e08636a33a",
+      "bytes": 3909
+    },
+    "discovery_summary": {
+      "sha256": "955d4b327075ca48aa0d98c5598a08df0f1322c807774861a68203e549f5b5ff",
+      "bytes": 702
+    },
+    "decoded_artifact": {
+      "sha256": "cd130ea06be0330ee01be29c553470c41ee9dcd761e1dc9c5bb2d7e86d6d1b81",
+      "bytes": 77736
+    },
+    "independent_review": {
+      "sha256": "02c14e87809690cf1ff877416159dc81f18115955cad574f8eb177dd772766cc",
+      "bytes": 7504
+    }
+  },
+  "scope": "One admitted invocation over four retained development questions; raw frames, decoded counts, exact runtime and cleanup independently joined. No generation, grading, score or release qualification. The discovery allowance does not establish a grading budget; select scientific timeout T and qualify the final runtime profile separately."
+}

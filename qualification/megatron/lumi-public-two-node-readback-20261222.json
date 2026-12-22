@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "kind": "native_serialized_checkpoint_readback",
+  "status": "passed_scoped_readback",
+  "site": "LUMI",
+  "hub_revision": "11acc14d17a6beee0f783393daaeffa9de3f3beb",
+  "checkpoint_iteration": 3,
+  "execution_simulation": false,
+  "input_lineage_simulation": null,
+  "existing_exports_reused": 1,
+  "fresh_exports_completed": 1,
+  "tensors": {
+    "expected_keys": 399,
+    "finite_checks": 1197,
+    "changed_from_parent": 334,
+    "unchanged_from_parent": 65,
+    "repeated_export_exact_tensors": 399,
+    "shapes_and_dtypes_preserved": true,
+    "full_config_equal": true,
+    "sidecars_equal": true,
+    "physical_vocabulary": 262145
+  },
+  "terminal": {
+    "completed_zero": true,
+    "outer_observer_absent_at_collection": true,
+    "selected_step_absent_at_collection": true
+  },
+  "environment": {
+    "torch": "2.9.1+rocm6.4",
+    "hip": "6.4.43484-123eb5128",
+    "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "exact_post_entry_values_checked": 39,
+    "requested_monitor": "userfaultfd",
+    "selected_monitor": null
+  },
+  "prior_failure": {
+    "preserved": true,
+    "phase": "before export",
+    "message": "Bound environment changed: LD_LIBRARY_PATH",
+    "repair": "Establish the same exact intended environment after container entry and record actual values before the unchanged strict gate."
+  },
+  "claims": {
+    "numerical_parity_qualified": false,
+    "optimizer_resume_qualified": false,
+    "runtime_qualified": false,
+    "performance_qualified": false,
+    "release_eligible": false
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "ac0ec6b97a83eab84c9101f204c038a545f99c3761bf2f3cf4560b1028249a61",
+      "bytes": 6959624
+    },
+    "manifest": {
+      "sha256": "a4bed13bd9e317b7052ce2c238f452b6dabfb02de7174b895386f0df9f562f76",
+      "bytes": 19690
+    },
+    "result": {
+      "sha256": "81dfdb0df330d6b9b3070ed5be8f968300c8e8a33b501d3a567090850fbc9dbd",
+      "bytes": 2084
+    },
+    "tensor_report": {
+      "sha256": "0ec29fc07e5b925362ab0bd8bdb687ebbc0cca4b53bdd7a888cbc8bb7e55cd17",
+      "bytes": 740716
+    },
+    "independent_review": {
+      "sha256": "b205ed032e3b0e693c77e1d8a6646e36cb3eede188b8211c9e57075a1a463df0",
+      "bytes": 8793
+    }
+  },
+  "scope": "Serialized finiteness, changes from the parent and one actual repeated export only. Independent metadata/provenance audit; weight bytes remain onsite. Tensor-bit equality is the acceptance criterion, with complete configs and sidecars. No model-computation, training-trajectory, resume, performance or release claim."
+}

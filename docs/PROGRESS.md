@@ -81,6 +81,22 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Two-node Megatron checkpoint readback on LUMI (22 December):** a fresh
+  native export of the accepted iteration-3 checkpoint matches its earlier
+  export on all 399 tensors, configurations and tokenizer sidecars. All 1,197
+  finiteness checks pass; 334 tensors changed from the parent. The
+  [independent readback review](../qualification/megatron/lumi-public-two-node-readback-20261222.json)
+  authenticates the actual exporter, unchanged inputs and completed worker.
+  The first container-environment failure is retained. This verifies serialized
+  weights; model numerics, optimizer restoration and performance remain separate.
+
+- **LiveCodeBench real decoding (22 December):** the
+  [independently audited isolated decoder](reviews/lcb-native-real-decode-20261222.json)
+  parsed all four retained development questions, with 43, 43, 43 and 33 tests.
+  Every worker completed with positive container and cgroup cleanup and no
+  resource-limit events. This is decode-only evidence; model generation,
+  grading and the final grading-runtime profile remain separate gates.
+
 - **Reusable native communication smoke on LUMI (22 December):** the
   [independently audited native probe](../qualification/megatron/lumi-native-communication-smoke-20261222.json)
   passes all 48 exact BF16 payload checks across 16 ranks on two nodes, including
@@ -101,9 +117,9 @@ this snapshot is not a live scheduler observation.
   including normalization epsilon, and tokenizer/template preservation verifies.
   Both node working directories and complete checkpoint/export inventories join
   to the successful execution. Original failures and shutdown warnings remain
-  retained. This establishes the short-context operational workflow; tensor
-  finiteness, numerical parity, CP4 semantics, 64K capacity and performance
-  remain separate checks.
+  retained. This establishes the short-context operational workflow. The readback
+  above verifies serialized tensor finiteness and repeatability; numerical parity,
+  CP4 semantics, 64K capacity and performance remain separate checks.
 
 - **First public two-node Megatron attempt (22 December):** the
   [independent failure review](../qualification/megatron/lumi-public-two-node-failure-20261222.json)

@@ -258,3 +258,10 @@ GPU qualification remains open.
   execution module; 76 independent focused tests also pass. Existing site
   identities are preserved when the field is absent. Actual requested-versus-
   observed placement and paired benchmark results still require site evidence.
+
+- 22 December: actual Gemini 4 Neon high refreshed the
+  [TensorWave BF16 guide](../qualification/prime_rl/tensorwave/README.md)
+  from the accepted connected-training, postrun and final-checkpoint reviews.
+  Root adopted its complete concise text after checking facts and links
+  ([provenance](reviews/neon-tensorwave-connected-guide-20261222.json)).
+  Broader runtime, performance and release qualification remain separate.
