@@ -99,10 +99,11 @@ interruption and guard recovery, and complete large frames. The namespace-packag
 loader correction leaves the pinned official source tree unchanged. Cleanup
 recovery preserves failed first receipts and grants no grading retry.
 
-**Actual runtime admission and the initial real four-question/sixteen-generation run remain
-unqualified.** The authored container evidence covers its named source, image,
-host and profiles; it does not admit real benchmark inputs, another host or model
-serving. Protocol protection does not make official in-process grade vectors,
+A separately admitted [real decode-only trial](../../docs/reviews/lcb-native-real-decode-20261222.json)
+parsed the four retained questions and verified worker cleanup. **Model generation
+and grading remain unqualified.** The authored container evidence covers its
+named source, image, host and profiles; it does not admit another host, grading
+budget or model-serving configuration. Protocol protection does not make official in-process grade vectors,
 candidate integrity diagnostics or pickle semantics tamper-proof. A residual or
 stopped candidate can withhold the cohort's reduction through an infrastructure
 failure. Dataset admission and the Taskboard date window remain open.

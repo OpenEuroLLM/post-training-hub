@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "kind": "native_lcb_hub_packaging_review",
+  "date": "2026-12-22",
+  "status": "accepted",
+  "reviewed_integration_commit": "12f54cf875f2c6f252a7c8ee761a74d778c4c812",
+  "hub_integration_commit": "e4f0b08",
+  "native_commit": "c6a3fcaccff49277c17e8aceba40043660c1acd2",
+  "native_tree": "cbe330fb651f3b0eaf5ef5dd70bc4a7d97b3a8c7",
+  "checks_passed": 447,
+  "reconstruction_patches": 12,
+  "reviewed_files": 10,
+  "independent_review": {
+    "sha256": "4f4721dcd2240249c23153fe140a97da32394a1787080f08d92c2fbe53f25fd2",
+    "bytes": 52236
+  },
+  "scope": "Exact native reconstruction, packaged source pins, retained validation and human-guide provenance. No Hub scoring implementation, GPU execution or grading admission.",
+  "disposition": "Current guide now links the separately accepted real decode-only result; frozen authored qualification stays unchanged."
+}

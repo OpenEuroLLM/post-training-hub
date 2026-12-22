@@ -271,3 +271,8 @@ GPU qualification remains open.
   Root adopted its complete concise text after checking facts and links
   ([provenance](reviews/neon-tensorwave-connected-guide-20261222.json)).
   Broader runtime, performance and release qualification remain separate.
+
+- 22 December: the [independent LCB packaging audit](reviews/lcb-native-runner-hub-packaging-20261222.json)
+  passes all 447 checks and reconstructs the exact native tree from twelve
+  patches. Its guide now distinguishes accepted real decoding from pending
+  generation and grading; native authored qualifications remain unchanged.
