@@ -43,6 +43,19 @@ release is qualified. For **both** implementations, static resolution reports
 qualification evidence. For Megatron, `runtime_qualified` and `release_eligible`
 also remain false in preparations and collections.
 
+The [TRL packed-input diagnostic](../qualification/trl/lumi-packed-isolation-v3-20261222.json)
+passes on the full released Prelude model with BF16, default Flash Attention and
+Liger on one LUMI GCD. Changing document A preserves B-only loss and the retained
+comparison tensors under isolated boundaries; removing the boundary produces a
+detectable change. All 399 trainable parameter tensors have finite gradient
+summaries, but cross-condition parameter comparisons cover only selected Q/V
+rows at layers 0, 18 and 35. The ledger records the exact native source, runtime,
+model and input contract. This is a two-document diagnostic without optimizer
+updates, not general packing, distributed training or performance qualification.
+The separate [Megatron packed fixture](../qualification/megatron/lumi-packed-structural-v7-20261222.json)
+uses TP1/PP4/CP1; these results are not a matched speed comparison. PP1 remains
+the preferred candidate for ordinary-producer qualification and benchmarks.
+
 ## Host controller and installed worker environment
 
 The standard-library `sft run` controller reads JSON bindings/site files and

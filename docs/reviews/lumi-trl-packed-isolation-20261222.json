@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "kind": "trl_packed_isolation_gpu_outcome_review",
+  "date": "2026-12-22",
+  "status": "accepted_selected_fixture_only",
+  "source_audit": "qualification/trl/lumi-packed-isolation-v3-20261222.json",
+  "source_audit_pin": {
+    "bytes": 6903,
+    "sha256": "8d6cedf12e871652124213efd8b987975dcfe20179ec23b05f98b21556dd4edd"
+  },
+  "native_owner": "OpenEuroLLM/post-training",
+  "native_commit": "d08af36a46243c7a295947a11084893fa0ba509f",
+  "site_adapter_commit": "f9191969a025e7249d2f35a12eaea443b27cca81",
+  "source_and_packet_reviews": {
+    "opus-lifecycle-01": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "verdict": "ACCEPT",
+      "reviewer_executed_checks": false,
+      "request": {
+        "bytes": 193660,
+        "sha256": "e634d29c5862b9d668b4a0ec0ae2ca7834ba9f21f9a05d5d91435ce9e0793c35"
+      },
+      "receipt": {
+        "bytes": 1076,
+        "sha256": "3db5eea1d1440f47aa3e877cbadf88d6aa17e5ec3c5f3540acbbc359751ec9fe"
+      },
+      "review": {
+        "bytes": 5827,
+        "sha256": "6b086772ae2dc2b85cf75ab06356327b92b858ea8f7d1834afc9ef2e4bf80048"
+      }
+    },
+    "neon-lifecycle-01": {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "verdict": "ACCEPT",
+      "reviewer_executed_checks": false,
+      "request": {
+        "bytes": 193597,
+        "sha256": "da18e17e5482f3bb7e5cca884ef55b7d057e03aa18b35f12607b9c693f049bb9"
+      },
+      "receipt": {
+        "bytes": 1172,
+        "sha256": "1bddc8bf57b21421ea673aa764220bbc3c90bc08fd2f7dc12c119a406cf8c8da"
+      },
+      "review": {
+        "bytes": 4994,
+        "sha256": "d52de54182e44bbe3f1ed93497118d351d2a5b4a765100b8ef40e6794d391c48"
+      }
+    }
+  },
+  "actual_gpu_outcome_review": {
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "complete": true,
+    "verdict": "ACCEPT",
+    "reviewer_executed_checks": false,
+    "request": {
+      "bytes": 439471,
+      "sha256": "9985ea63b9cb54c9a9c77034fae43a697ccc043ed9e92d228c35264c191d232d"
+    },
+    "receipt": {
+      "bytes": 1177,
+      "sha256": "d80258e7d58555bd7b0317e4cb9e3d09e770f780dcb12921300da893da443437"
+    },
+    "review": {
+      "bytes": 1860,
+      "sha256": "1bb279f5529b49f6b68e1369f0236d75775e5b6dc82887909ca36837ae549e5a"
+    }
+  },
+  "actual_gpu_outcome_review_text": "ACCEPT. Evidence qualifies only this narrow synthetic packed-isolation fixture on LUMI step `24638853.237` (`nid006641`, 1 GCD, `COMPLETED 0:0`, `proctrack/cgroup`, full model, BF16, default `flash_attention_2`, `gradient_checkpointing=False`, no optimizer). Receipts, worker attestations, and `result.json` (`228988f4`) join native `d08af36a`, adapter `f9191969`, packet `287ce7c3`, image `9fbea2fc` (`e34045f7`; TRL `0.29.0`, Transformers `5.3.0`, Liger `0.7.0`, FA `2.8.3.post1`, Torch `2.9.1+rocm7.2.4`/HIP `7.2`), and unchanged `openeurollm/prelude-sft-v0.1` `facb28df` (weights `58b1ea3c`, `config.json` `d77003e1`), with official `apply_liger_kernel` (`cc330998`) exact-bound to `lce_forward` (`d5fbe2a1`, `skip_logits=True`, Liger norm/MLP/RoPE). The unchanged CPU input contract (`6e499dd6`: `tool_roundtrip` 212 + `system_unicode` 40, five A content edits, 16 B assistant targets, preserved RoPE positions) reproduced on GPU. Author/root\u2019s independent CPU audit (`c037c40f`, `RAW-AUDIT` `99f27f64`, manifest `c3706ca6`, 1,759 files)\u2014without this reviewer opening `.pt` binaries\u2014verified 432 causal varlen FA calls and recomputed all 14 comparisons and the passing gate from 12 snapshots: isolated B-only loss (`1.928248`) and 14 saved tensors were bitwise invariant with exact-zero A input gradients, while merged FA boundaries produced nonzero A gradients (`2.328125`/`3.140625`), `\u0394loss=0.0111096`, and B input-gradient relative L2 `0.227317`. All 399 trainable parameters have finite summaries only; cross-condition equality covers solely three Q/V rows at layers 0/18/35 plus retained activations. Prior `.216`/`.224`/`.230`/`.233` records stay intact; ledgers are consistent (keep explicit source/model/config IDs beside the summary), with no peak-memory measurement or production/distributed/checkpoint/rollout/tool-execution inference.",
+  "independent_audit": {
+    "result": {
+      "bytes": 39519,
+      "sha256": "99f27f64e500912af898093c5dd3d0b4311aacaeadcf782f1ef48a7f16b5e9ac"
+    },
+    "source": {
+      "bytes": 15000,
+      "sha256": "c037c40fd9acdca1e338603a6e09e377f0008868c701420c1edec87c3a625d95"
+    },
+    "collection_files": 1759,
+    "snapshots_loaded": 12,
+    "comparisons_recomputed": 14,
+    "observed_flash_calls_checked": 432,
+    "native_assessment_imported": false
+  },
+  "prior_local_validation": {
+    "native_diagnostic_and_mask_tests_passed": 49,
+    "packet_tests_passed": 21,
+    "selected_image_full_model_cpu_lifecycle_step": "24638853.233",
+    "cpu_tests_do_not_qualify_gpu": true
+  },
+  "disposition": [
+    "Official lifecycle helper and exact bound-function validation accepted before launch; actual result confirms the expected helper and forward source identities.",
+    "GPU result independently authenticated and compared from retained tensors; native, worker and controller criteria agree.",
+    "Concise maintained docs preserve source/model/config identities by linking the unchanged accepted ledger.",
+    "All 399 parameter tensors have finite summaries; equality is limited to saved activation tensors and three Q/V rows each at layers 0,18,35.",
+    "The reviewer assessed supplied evidence and audit source; it did not directly open binary snapshots.",
+    "Prior .216/.224/.230 failures and the .233 CPU observation remain preserved. No source/packet hardening, benchmark, optimizer or new GPU execution is part of this documentation integration."
+  ],
+  "scope": "Selected synthetic 252-token two-document BF16 fixture only. No full-parameter gradient equality, general packing, distributed training, optimizer updates, checkpoint continuation, serving/tool execution, performance or measured GPU peak.",
+  "hub_documentation_validation": {
+    "base": "50c44b796f84f05997ecab7fdb2dc848513882ef",
+    "tests": [
+      "tests/test_sft_implementation.py",
+      "tests/test_final_contracts.py"
+    ],
+    "passed": 67,
+    "log": {
+      "bytes": 99,
+      "sha256": "c681d66b55b2998bb9bbc4d6741765a6bef07602e5ce545ec42303bbe368ad7c"
+    },
+    "markdown_links_checked": 251,
+    "ledger_byte_identical_to_accepted_draft": true,
+    "json_review_ledger_join_and_scope_checks_passed": true,
+    "local_private_paths_absent": true,
+    "diff_check_passed": true,
+    "code_changes": false,
+    "whole_hub_cpu_requalification_claimed": false
+  }
+}

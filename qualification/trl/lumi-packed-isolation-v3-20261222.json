@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "status": "selected_fixture_gpu_isolation_qualified",
+  "simulation": false,
+  "step": "24638853.237",
+  "node": "nid006641",
+  "terminal": "COMPLETED 0:0",
+  "gcds": 1,
+  "native_commit": "d08af36a46243c7a295947a11084893fa0ba509f",
+  "site_adapter_commit": "f9191969a025e7249d2f35a12eaea443b27cca81",
+  "source_model": {
+    "repository": "openeurollm/prelude-sft-v0.1",
+    "revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "weights": {
+      "bytes": 18187181568,
+      "sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+    },
+    "config": {
+      "bytes": 1618,
+      "sha256": "d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87"
+    },
+    "unchanged_before_after": true
+  },
+  "runtime": {
+    "image_sha256": "9fbea2fc8e33cad8296fab8c5ef23c4cc285ce1f40f7d11310d97918ebf1db3c",
+    "packages": {
+      "accelerate": "1.14.0",
+      "datasets": "5.0.0",
+      "flash-attn": "2.8.3.post1",
+      "liger-kernel": "0.7.0",
+      "tokenizers": "0.22.2",
+      "torch": "2.9.1+rocm7.2.4.lw.git39497456",
+      "transformers": "5.3.0",
+      "triton": "3.5.1+rocm7.2.4.gita272dfa8",
+      "trl": "0.29.0"
+    },
+    "torch_runtime": {
+      "version": "2.9.1+rocm7.2.4.git39497456",
+      "hip": "7.2.53211-97f5574fe2"
+    },
+    "dtype": "bfloat16",
+    "attention": "flash_attention_2",
+    "default_fa_deterministic": false,
+    "gradient_checkpointing": false,
+    "loss_path": "TRL compute_loss, official Liger Qwen3 fused loss, skip_logits=True",
+    "official_liger_exact_binding_verified": true
+  },
+  "fixture": {
+    "boundaries": [
+      0,
+      212,
+      252
+    ],
+    "source_ids": [
+      "tool_roundtrip",
+      "system_unicode"
+    ],
+    "changed_positions": [
+      148,
+      170,
+      171,
+      188,
+      206
+    ],
+    "B_assistant_targets": 16,
+    "thresholds": {
+      "loss_atol": 1e-06,
+      "gradient_rtol": 0.01,
+      "sensitivity_factor": 10.0
+    }
+  },
+  "measurement": {
+    "cases": 12,
+    "repeats_per_condition": 3,
+    "B_only_loss_isolated_baseline_and_changed": 1.9282476902008057,
+    "B_only_loss_merged_baseline": 2.4348831176757812,
+    "B_only_loss_merged_changed": 2.4459927082061768,
+    "merged_delta_loss": 0.011109590530395508,
+    "merged_B_input_gradient_relative_l2": 0.22731654553082245,
+    "isolated_A_input_gradient_abs_max": 0.0,
+    "merged_A_input_gradient_abs_max_baseline": 2.328125,
+    "merged_A_input_gradient_abs_max_changed": 3.140625,
+    "repeat_all_saved_tensors_bitwise_equal": true,
+    "isolation_all_saved_tensors_bitwise_equal": true,
+    "causal_varlen_flash_calls_checked": 432
+  },
+  "assessment_independently_recomputed": {
+    "repeat_noise_within_prespecified_limits": true,
+    "isolated_A_input_gradient_exact_zero": true,
+    "isolated_B_and_selected_parameter_stability": true,
+    "merged_A_input_gradient_nonzero": true,
+    "merged_perturbation_sensitive": true,
+    "fixture_isolation_test_passed": true,
+    "loss_repeat_floor": 0.0,
+    "B_gradient_repeat_relative_floor": 0.0,
+    "sensitivity_loss_threshold": 1e-06,
+    "sensitivity_B_gradient_relative_threshold": 0.01,
+    "isolation_loss_limit": 1e-06,
+    "isolation_tensor_relative_limit": 0.01
+  },
+  "gradient_scope": {
+    "runtime_all_trainable_parameter_gradients_present_finite": 399,
+    "full_parameter_cross_condition_equality_established": false,
+    "parameter_cross_condition_saved_rows": {
+      "model.layers.0.self_attn.q_proj.weight": [
+        0,
+        2048,
+        4095
+      ],
+      "model.layers.0.self_attn.v_proj.weight": [
+        0,
+        512,
+        1023
+      ],
+      "model.layers.18.self_attn.q_proj.weight": [
+        0,
+        2048,
+        4095
+      ],
+      "model.layers.18.self_attn.v_proj.weight": [
+        0,
+        512,
+        1023
+      ],
+      "model.layers.35.self_attn.q_proj.weight": [
+        0,
+        2048,
+        4095
+      ],
+      "model.layers.35.self_attn.v_proj.weight": [
+        0,
+        512,
+        1023
+      ]
+    },
+    "input_gradients_saved": [
+      "A",
+      "B"
+    ],
+    "B_layer_values_and_gradients_saved": [
+      0,
+      18,
+      35
+    ],
+    "optimizer_updates": 0,
+    "production_training_qualified": false,
+    "distributed_training_qualified": false,
+    "peak_gpu_memory_measured": false,
+    "performance_benchmark": false
+  },
+  "input_contract": "Two synthetic conversations: tool_roundtrip 212 tokens, system_unicode 40 tokens; actual TRL trainer/collator reproduced frozen CPU token/mask/position/label evidence. Only A ordinary content positions 148,170,171,188,206 changed; B has 16 assistant targets. Merged negative control changes FA boundaries only and preserves RoPE positions. This is not a generated-tool-call or serving qualification.",
+  "evidence": {
+    "collection_archive_sha256": "c9931d1a4abec472fb183fbf11498a9d5be41c1c6edefb5ff339df638e119eaa",
+    "collection_archive_bytes": 50863393,
+    "collection_manifest": {
+      "bytes": 353615,
+      "sha256": "c3706ca67fa856c07cc9007eddbe3c544a5e8b6ba94be788014a426f09fdebf2"
+    },
+    "collection_files_verified": 1759,
+    "result": {
+      "bytes": 1985241,
+      "sha256": "228988f4e3bb80d15a9a9e423acd0afcbc612cce8d83a02ac13f867355e35b41"
+    },
+    "raw_audit": {
+      "bytes": 39519,
+      "sha256": "99f27f64e500912af898093c5dd3d0b4311aacaeadcf782f1ef48a7f16b5e9ac"
+    }
+  },
+  "preserved_prior_observations": {
+    "24638853.216": "AF_UNIX long TMPDIR Manager failure; no diagnostic result",
+    "24638853.224": "Serial preparation completed; guard correctly rejected stock Qwen3 before forward/backward",
+    "24638853.230": "Inspection metadata-shape author bug; no source mismatch established",
+    "24638853.233": "Corrected selected-container CPU observation: zero forward calls, official helper established exact Liger binding"
+  },
+  "qualification_limits": [
+    "Raw full parameter gradients are not retained; the audit verifies runtime finite summaries and only six matrices times three rows for parameter comparisons.",
+    "Loss is recomputed as differences of retained native scalars, not rerun from logits; fused loss intentionally materializes no logits.",
+    "This CPU audit does not rerun GPU kernels or rehash remote model/image bytes; worker/controller attestations join independently pinned bytes.",
+    "Exactly this BF16 fixture completed on one GCD with no checkpointing/optimizer. The 57.876 GiB estimate is not a measured peak.",
+    "No optimizer, update equivalence, distributed/FSDP/DP behavior, checkpoint save/reload, arbitrary packs, dataset throughput, production fit or end-to-end rollout/serving qualification.",
+    "Observed zero repeat differences apply to this run; default FA is not generally deterministic.",
+    "Full original model fit this bounded 252-token forward/backward workload on one GCD; GPU peak allocation was not instrumented."
+  ]
+}

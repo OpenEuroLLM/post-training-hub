@@ -107,6 +107,17 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **TRL packed-input isolation (22 December):** the full released Prelude model
+  passes the [selected two-document fixture](../qualification/trl/lumi-packed-isolation-v3-20261222.json)
+  on one LUMI GCD with BF16, default Flash Attention and Liger. Across three
+  repeats, changing A leaves B-only loss, retained activations and selected
+  parameter-gradient rows unchanged; A input gradients are exactly zero.
+  Removing the attention boundary makes the perturbation visible. Independent
+  snapshot recomputation and [Neon outcome review](reviews/lumi-trl-packed-isolation-20261222.json)
+  accept this scope. This diagnostic performs no optimizer update and does not
+  qualify general packing, distributed training, checkpoint continuation or
+  performance; GPU peak memory was not measured.
+
 - **Ordered source files (22 December):** [native materialization](reviews/native-source-materialization-20261222.json)
   now accepts single Parquet files and explicitly ordered, pinned Parquet/JSONL
   members, including intentional repetition. Tiny actual Qwen-template checks

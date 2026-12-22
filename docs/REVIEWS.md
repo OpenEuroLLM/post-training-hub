@@ -1,5 +1,12 @@
 # Independent reviews
 
+The [TRL packed-isolation review](reviews/lumi-trl-packed-isolation-20261222.json)
+retains actual Opus 5.5 high and Gemini 4 Neon high source/packet acceptances,
+followed by Neon's acceptance of the independently audited GPU result. The audit
+recomputes the fixture criteria from all 12 saved snapshots. Equality covers
+retained activation tensors and selected parameter rows; finite summaries for
+all trainable parameter tensors do not establish full-gradient equality.
+
 The [native recovery integration review](reviews/prime-rl-recovery-20261222.json)
 records actual Opus 5.5 high correctness and Gemini 4 Neon high human-guide
 acceptance for explicit `prime-rl resume`. The bounded recovery stage delegates
