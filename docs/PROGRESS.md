@@ -776,6 +776,14 @@ are implied.
     first-attempt and integrity rules. All 153 focused CPU checks pass, including
     20 subset cases; Opus, Neon and independent reviews accept the native change.
     The initial real execution scope remains the same four retained questions.
+    The [owner-native Docker runner](reviews/lcb-native-docker-20261222.json)
+    adds exact image/source binding, independent cleanup with a per-attempt guard,
+    complete frame retention and typed resource/residual facts. Its 256 focused
+    CPU checks cover 1,321 statements and 266 branches at 100%; the retained
+    authored container evidence includes ordinary-image official operations and
+    interruption/guard recovery. It also corrects loading of the unchanged
+    official namespace package. Real-profile admission, actual four-question
+    execution and model-serving/site qualification remain separate.
     [Fresh Terra/Luna trials](reviews/lcb-preparation-actors-20261220.json)
     passed 19 checks each for fixed-window recovery and compound source IDs;
     both initial harness defects and their corrections are retained.

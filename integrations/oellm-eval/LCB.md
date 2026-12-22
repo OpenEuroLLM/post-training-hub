@@ -3,14 +3,19 @@
 The optional `lcb-pipeline.patch` connects retained preparation, native BF16 vLLM
 generation, isolated official grading and per-question reporting in `oellm-eval`.
 Apply it **after `lcb-prepare.patch`**, then apply `lcb-subsets.patch` to support
-explicit nonempty question subsets. [LCB_SUBSETS_PIN.json](LCB_SUBSETS_PIN.json)
-pins the complete eleven-patch order, hashes, native commit and resulting tree.
+explicit nonempty question subsets. The optional `lcb-docker.patch` follows
+`lcb-subsets.patch` and supplies a local Linux Docker/systemd isolated runner.
+[LCB_DOCKER_PIN.json](LCB_DOCKER_PIN.json) pins the complete twelve-patch stack:
+the eight earlier native integration patches followed by these four LCB patches,
+with hashes, native commit and resulting tree.
 The evaluator owns all implementation. The Hub carries this temporary integration
 until the native change is accepted upstream.
 
 Start with the patched checkout's `docs/posttrain-lcb.md`, the reviewed native
-guide for request/case examples, runtime admission and recovery. Installing the
-patch does not provide or qualify an isolated runtime. A site owner must supply
+guide for request/case examples, runtime admission and recovery. For the Docker
+runner, also read `docs/posttrain-lcb-docker.md` for image/observer deployment,
+site budgets and cleanup evidence. Installing these patches does not admit a
+runtime. A site owner must supply
 the exact pinned runner/image/source profile and its accepted qualification
 before decoding tests or grading model-generated code.
 
@@ -83,10 +88,24 @@ reconstructs the exact native tree. Earlier
 [pipeline](../../docs/reviews/lcb-native-pipeline-20261222.json) and
 [preparation](../../docs/reviews/lcb-native-preparation-20261220.json) evidence remains retained.
 
+The [Docker runner ledger](../../docs/reviews/lcb-native-docker-20261222.json)
+records the combined suite of 256 focused native tests across eight modules:
+1,321 statements and 266 branches at 100%, with no exclusions. Actual Opus/Neon
+reviews and independent audit accept the authored scope. It retains 33 original
+and 24 corrective authored container attempts, with no real benchmark inputs or
+model generation,
+including ordinary-image decode/grading/reduction, typed resource events,
+interruption and guard recovery, and complete large frames. The namespace-package
+loader correction leaves the pinned official source tree unchanged. Cleanup
+recovery preserves failed first receipts and grants no grading retry.
+
 **Actual runtime admission and the initial real four-question/sixteen-generation run remain
-unqualified.** Synthetic ports and trusted wrapper stubs do not qualify pickle
-containment, candidate execution, model serving, native runtime score fidelity or
-site cleanup. Dataset admission and the Taskboard date window remain open.
+unqualified.** The authored container evidence covers its named source, image,
+host and profiles; it does not admit real benchmark inputs, another host or model
+serving. Protocol protection does not make official in-process grade vectors,
+candidate integrity diagnostics or pickle semantics tamper-proof. A residual or
+stopped candidate can withhold the cohort's reduction through an infrastructure
+failure. Dataset admission and the Taskboard date window remain open.
 `decision_score` stays null, selection/release qualification stays false, and
 this development route adopts no full-window, Taskboard or release score. The
 native change has not been pushed upstream.

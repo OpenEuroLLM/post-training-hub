@@ -1522,3 +1522,16 @@ integrity and typed infrastructure attribution. No decision, selection or releas
 score is adopted. [The native integration](../integrations/oellm-eval/LCB.md)
 records source pins, reconstruction and scoped CPU validation; actual runtime
 admission and real four-question execution remain unqualified.
+
+EV23: the optional owner-native local Docker/systemd LCB runner binds its image
+archive and extracted source manifest, daemon facts, observer and site budgets.
+An independent service and per-attempt guard own exact container cleanup; cleanup
+is serialized and retains the first scientific receipt. A protected supervisor
+gates baseline observation, retains complete worker frames, and holds the scope
+for frozen final kernel counters. Positive cleanup observes container and cgroup
+absence. Typed resource/residual facts remain separate from raw official results;
+recovery never promotes a failed attempt. Authored ordinary-image qualification
+is distinct from real-profile admission and other-host qualification. Native
+`tests/test_posttrain_lcb_docker.py` and the namespace-package boundary regression
+cover this implementation; [scoped evidence](reviews/lcb-native-docker-20261222.json)
+retains live authored controls and the explicit unqualified failure modes.

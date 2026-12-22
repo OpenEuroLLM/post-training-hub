@@ -1,0 +1,3241 @@
+diff --git a/docs/posttrain-lcb-docker.md b/docs/posttrain-lcb-docker.md
+new file mode 100644
+index 0000000..8d3fbff
+--- /dev/null
++++ b/docs/posttrain-lcb-docker.md
+@@ -0,0 +1,197 @@
++# Deploying the local Docker runtime
++
++The optional `oellm/posttrain_lcb_docker.py` adapter supplies the isolated runner
++behind the [LiveCodeBench runtime profile](posttrain-lcb.md#isolated-runtime-profile).
++Once a site admits its exact profile, use the ordinary `generate`, `grade` and
++`report` commands with that profile. Scientific settings and question selection
++remain in the prepared bundle and generation request.
++
++This adapter targets local Linux Docker with cgroup v2, the systemd cgroup driver,
++AppArmor's enforced `docker-default` profile, seccomp, a running systemd user
++manager with lingering enabled, and a protected root observer. Other hosts need their own qualification.
++The recipe alone does not grant runtime admission.
++
++## Deployment artifacts
++
++Use the Dockerfile in `oellm/resources/lcb_docker/` with an exact locally retained
++dependency image as `BASE_IMAGE`. Build with `--pull=false --network=none`; the
++image must already contain the dependencies required by the pinned official
++LiveCodeBench source. The build context contains:
++
++- The complete clean `lcb_runner/` tree matching
++  `oellm/resources/posttrain-lcb-worker-source.json`.
++- The maintained `posttrain_lcb_worker.py` and its source manifest.
++- `supervisor.py` and `bootstrap.py` from `oellm/resources/lcb_docker/`.
++- An `IMAGE_SOURCES.json` manifest recording the base image and exact source-file
++  hashes and sizes used in the build.
++
++Retain the resulting immutable Docker image ID, image archive, build command,
++inspection result and source manifest. The ordinary (`native`) image has no
++fixture route. Use a separate fixture image for fixture-dispatch probes.
++Export a never-started container from the exact image ID and retain an
++`image_manifest` JSON artifact with `image_id`, `image_kind` (`native` or `fixture`),
++`files` (absolute container paths mapped to SHA-256/size pins), and
++`python_startup_files` (the complete inventory of `.pth`, `sitecustomize` and
++`usercustomize` files). The files map covers `/opt/lcb`, `/opt/oellm` and
++`/opt/official`. Record export and positive cleanup evidence beside the manifest.
++The adapter verifies the single-image OCI archive's descriptor, config and layer
++hashes, checks source pins against this extracted manifest, and checks the loaded
++image ID and `oellm.lcb.image_kind` label.
++It requires an empty Python startup-file inventory and the exact expected source
++file set. Qualification evidence binds the manifest's derivation to the exported
++image; the adapter does not repeat that export. Dependencies outside these source
++directories are bound by archive-layer hashes and require deployment review.
++
++Install `observer.py` (mode `0444`) in a dedicated root-owned directory named by
++its SHA-256, with root-owned ancestry that is not writable by other users.
++Use existing authorized noninteractive `sudo` access to run that exact observer
++under a root-owned GNU `timeout` and isolated Python. This adapter does not alter
++sudoers or Docker daemon settings.
++
++The runtime's file list includes distinct absolute paths for these roles:
++`runner`, `controller`, `worker`, `image`, `image_manifest`, `official_source`, `supervisor`,
++`bootstrap`, `observer`, `observer_python`, `docker_cli`, `systemd_run`, `sudo`,
++`systemctl`, and `timeout`. Every entry retains its existing `sha256` and `bytes` pin. Resolve
++executable symlinks before pinning. If the same Python binary serves both runner
++and observer, retain an exact separate executable copy for the runner role; the
++observer interpreter remains protected by root ownership.
++
++Set `runtime.argv` to the pinned `runner` Python, `-I`, and the pinned absolute
++`controller` (`oellm/posttrain_lcb_docker.py`) path. This adapter requires absolute
++deployment references because the native client retains a copy of the profile
++inside each new attempt.
++
++## Site budgets
++
++Add a `docker` object inside the existing `runtime` object. It contains the
++immutable `image_id`, `socket: "/var/run/docker.sock"`, a nonroot numeric `uid`,
++and a `host` object retaining the qualified Docker `info` fields `ServerVersion`,
++`KernelVersion`, `CgroupDriver`, `CgroupVersion`, `DefaultRuntime`,
++`LiveRestoreEnabled`, `SecurityOptions`, `RuncCommit` and `ContainerdCommit`.
++The adapter compares these with fresh daemon facts before creating a container.
++It requires `systemd`, cgroup v2, `runc`, the built-in seccomp profile and no
++user-namespace remapping. The container UID differs from the controller and
++attempt-directory owner. Supply explicit positive integer settings:
++
++| Setting | Meaning |
++| --- | --- |
++| `memory_bytes` | Container memory limit; swap is disabled. |
++| `pids` | Whole-container task limit, including worker descendants. |
++| `cpu_quota`, `cpu_period` | Cgroup CPU quota and period, in microseconds. |
++| `tmp_bytes` | Size of the writable, non-executable `/tmp` filesystem. |
++| `nofile` | Container descriptor limit, including native worker needs. |
++| `wall_seconds` | Worker protocol allowance after the baseline gate opens. |
++| `command_seconds` | Docker command and attach-client termination allowance. |
++| `observer_seconds` | Privileged observation allowance, at least three seconds. |
++| `cleanup_seconds` | Aggregate allowance for final observation and removal. |
++| `stop_seconds` | Service stop allowance; greater than cleanup plus observer allowances. |
++| `drain_seconds` | Time to receive the supervisor's complete retained result after worker exit. |
++
++Choose these values for the site and workload, then qualify those exact settings.
++The service lifetime adds ten command allowances, two observer allowances and
++the drain allowance to `wall_seconds`. Cleanup reserves inspection, removal and
++absence-check time before attempting an optional final capture; its allowance
++must be at least three command allowances plus four seconds for absence polling.
++The adapter rejects a tighter observed ancestor memory, task or CPU limit. It
++streams the complete worker frame and lifecycle control to retained files; it
++does not impose a prototype file-size or result-size cap.
++
++The rest of the profile and its qualification retain the native runtime contract:
++three operations, explicit `fork`, required typed counters, all isolation fields,
++simulation scope, content-derived identity and coordinating-owner admission
++(`root_admitted: true`). A larger budget,
++different image or changed source produces a different identity and needs its
++own admission.
++
++## Execution and recovery evidence
++
++A unique systemd user service starts the container and owns its `ExecStopPost`
++cleanup. Killing the waiting client does not release that ownership. The trusted
++per-attempt guard timer can repeat cleanup after that service's entire stop
++allowance; it targets only the same retained name, nonce and directory. A
++successful cleanup stops the timer. PID 1 also has a deadline that terminates a
++live, unfrozen namespace if host cleanup does not arrive. A frozen scope still
++requires its host guard. Loss of the host service manager remains outside the
++qualified interruption scope.
++
++Cleanup holds an exclusive attempt-local file lock, released by the kernel when
++its owner exits, so the guard, service and manual recovery cannot mutate evidence
++concurrently. The guard and PID 1 ceiling allow two service-stop intervals because
++systemd can spend one terminating the main process and another on `ExecStopPost`.
++
++The trusted
++supervisor is container PID 1; both it and the worker bootstrap disable process
++dumpability before untrusted work. This prevents descendants from reopening the
++parent's closed protocol descriptor through procfs. The bootstrap also sets the
++actual multiprocessing start method to `fork`, restores worker signal defaults,
++and raises the worker's OOM preference before protecting its procfs files. This
++makes the worker and its descendants preferred OOM victims over PID 1; missing
++final observations still remain unknown.
++
++The supervisor waits for the host's baseline observation before starting the
++worker. After worker exit it drains the complete result, records its length and
++hash, reaps dead adopted children, and stays alive. The host freezes the complete
++container, confirms the kernel freeze around final counter reads, then removes
++the exact owned container. Positive cleanup requires observed absence of both
++the container and its original cgroup, with the cgroup parent's identity intact.
++
++Each attempt retains the input and profile, exact commands, container inspections,
++raw worker frame, supervisor control, privileged observations, worker exit status,
++cleanup intent, cleanup observations and immutable first `receipt.json`.
++Frames are written without buffering and fsynced on normal and exceptional exit.
++Short writes are completed and the retained frame is hashed before it is marked
++verified.
++The attach client is killed directly, without forwarding a signal into the
++container. Resource events remain typed facts
++even after a worker or controller failure. Valid raw worker payloads remain
++available alongside infrastructure failures; candidate output text never drives
++resource classification. `state: completed` describes the observed lifecycle;
++nonzero resource counters still fail the native runtime policy.
++One completion that leaves residual processes or stops its worker can withhold
++the cohort's official reduction by causing an infrastructure failure. It receives
++no attributed correctness and cannot improve the score.
++Residual process IDs and task counts remain explicit facts. The supervisor reaps
++dead adopted descendants after the direct worker exits; those descendants count
++toward the task limit during its execution.
++
++If cleanup is unknown, inspect the retained evidence and the exact owned service
++and container before recovering. After the service has stopped, an operator may
++run the pinned `runner` Python with `-I`, the attempt's retained `controller.py`,
++and `--phase cleanup --output ATTEMPT_DIRECTORY`.
++This only attempts cleanup. It writes an additional cleanup observation and never
++replaces the first cleanup record or scientific receipt, reruns a grade, or
++turns a failed first attempt into a successful result.
++If the native client was interrupted, a later completed receipt is retained
++evidence only. It does not restore a consumed grade claim or trigger an automatic
++retry or join into a previously failed record.
++
++## Qualification and admission
++
++Distinguish three execution modes:
++
++- **Fixture probes** (`image_kind: "fixture"`, `simulation: true`) exercise
++  containment, interruptions and guard recovery. A fixture image is rejected
++  under `simulation: false`.
++- **Ordinary-image authored qualification** (`image_kind: "native"`,
++  `simulation: true`) qualifies the maintained worker, official operations and
++  authored adversarial inputs inside the exact ordinary image. It uses no real
++  benchmark rows or model outputs and does not grant real-run admission.
++- **Real execution** (`image_kind: "native"`, `simulation: false`) requires a
++  separate `simulation: false` profile and root-admitted qualification on the
++  target host. Changing budgets, image or pinned sources changes
++  `runtime_identity` and requires new admission.
++
++Qualification must include attempts to forge worker and PID 1 descriptors, the
++successful unprotected-parent negative control, memory/task exhaustion, residual
++descendants, ignored signals, caller/controller/attach-client death, service
++deadlines, guard-timer cleanup recovery, network and filesystem restrictions,
++complete large output, and positive whole-tree cleanup. Qualify the maintained native worker and official
++operations separately from the fixture image before admitting real inputs.
++Daemon or host outages, uninterruptible kernel I/O, and unobserved privileged
++helper termination remain unknown; this adapter does not infer cleanup from a
++client exit. Data provenance and trust in benchmark pickle semantics remain
++separate from host containment. Protocol protection authenticates the emitting
++worker and supervisor channels. It does not make official in-process grade
++vectors or the candidate-side integrity diagnostic tamper-proof. Host disk
++exhaustion can prevent a receipt from being retained; the native claim remains
++consumed and missing evidence never becomes success.
+diff --git a/docs/posttrain-lcb.md b/docs/posttrain-lcb.md
+index d3706ef..2fd0a5a 100644
+--- a/docs/posttrain-lcb.md
++++ b/docs/posttrain-lcb.md
+@@ -226,6 +226,8 @@ worker `payload`, and trusted `runtime_facts`. Those facts carry `observed`,
+ metadata are not trusted sources for those facts.
+ A nonzero runner process cannot claim `state: "completed"`. Client rejection is
+ retained alongside the raw receipt and cannot become a successful grade on resume.
++The optional [local Docker adapter](posttrain-lcb-docker.md) implements this port
++for an explicitly qualified Linux Docker/systemd deployment.
+ 
+ The worker module `oellm.posttrain_lcb_worker` belongs inside that isolation.
+ The runner supplies its input, pinned official source root, and matching
+diff --git a/oellm/posttrain_lcb_docker.py b/oellm/posttrain_lcb_docker.py
+new file mode 100644
+index 0000000..83a6df9
+--- /dev/null
++++ b/oellm/posttrain_lcb_docker.py
+@@ -0,0 +1,1238 @@
++"""Local Linux Docker/systemd adapter for the explicit isolated LCB runtime port.
++
++Run this standalone pinned file with isolated Python. It imports no benchmark or
++candidate code. An independent systemd user service owns each attempt and its
++cleanup, including when the client disappears. Site profiles supply all budgets.
++"""
++
++import argparse
++import base64
++import contextlib
++import fcntl
++import hashlib
++import json
++import os
++import re
++import selectors
++import signal
++import stat
++import struct
++import subprocess
++import tarfile
++import time
++import uuid
++from pathlib import Path
++
++OWNER = "oellm-lcb-native-v1"
++COUNTERS = {
++    "memory_oom": ("memory.events", "oom"),
++    "memory_oom_kill": ("memory.events", "oom_kill"),
++    "pids_max": ("pids.events", "max"),
++}
++
++
++def need(value, message):
++    if not value:
++        raise ValueError(message)
++
++
++def strict(raw):
++    def pairs(items):
++        result = {}
++        for key, value in items:
++            need(key not in result, "Duplicate JSON key")
++            result[key] = value
++        return result
++
++    def invalid(value):
++        raise ValueError("Nonfinite JSON value: " + value)
++
++    return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)
++
++
++def digest(value):
++    return (
++        "sha256:"
++        + hashlib.sha256(
++            json.dumps(
++                value,
++                sort_keys=True,
++                separators=(",", ":"),
++                ensure_ascii=False,
++                allow_nan=False,
++            ).encode()
++        ).hexdigest()
++    )
++
++
++def pin(path):
++    path = Path(path)
++    need(path.is_file() and not path.is_symlink(), "Expected regular pinned file")
++    before = path.stat()
++    with path.open("rb") as stream:
++        value = {
++            "sha256": hashlib.file_digest(stream, "sha256").hexdigest(),
++            "bytes": before.st_size,
++        }
++    after = path.stat()
++    need(
++        (before.st_ino, before.st_dev, before.st_size, before.st_mtime_ns)
++        == (after.st_ino, after.st_dev, after.st_size, after.st_mtime_ns),
++        "File changed while hashing",
++    )
++    return value
++
++
++def save(path, value):
++    """Publish first evidence atomically; neither cleanup nor recovery rewrites it."""
++    path = Path(path)
++    staged = path.parent / ("." + path.name + "-" + uuid.uuid4().hex)
++    try:
++        with staged.open("xb") as stream:
++            os.chmod(staged, 0o600)
++            stream.write((json.dumps(value, indent=2, allow_nan=False) + "\n").encode())
++            stream.flush()
++            os.fsync(stream.fileno())
++        os.link(staged, path)
++        fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
++        try:
++            os.fsync(fd)
++        finally:
++            os.close(fd)
++    finally:
++        staged.unlink(missing_ok=True)
++
++
++def read(directory, name):
++    path = Path(directory) / name
++    return strict(path.read_bytes()) if path.exists() else {}
++
++
++def command_evidence(result):
++    return {
++        "returncode": result.returncode,
++        "stdout": result.stdout.decode(errors="replace"),
++        "stderr": result.stderr.decode(errors="replace"),
++        "stdout_base64": base64.b64encode(result.stdout).decode(),
++        "stderr_base64": base64.b64encode(result.stderr).decode(),
++    }
++
++
++@contextlib.contextmanager
++def evidence_file(path):
++    with path.open("xb", buffering=0) as stream:
++        try:
++            yield stream
++        finally:
++            os.fsync(stream.fileno())
++
++
++def write_all(stream, chunk):
++    while chunk:
++        written = stream.write(chunk)
++        need(
++            written is not None and 0 < written <= len(chunk),
++            "Incomplete evidence write",
++        )
++        chunk = chunk[written:]
++
++
++def record_first(path, value):
++    """Retain all observations while preserving a stable first reference."""
++    save(path.with_name(path.stem + "-" + uuid.uuid4().hex + path.suffix), value)
++    if not path.exists():
++        save(path, value)
++
++
++def service_seconds(config):
++    # Host/image inspection, create, initial inspect, READY wait, baseline
++    # inspect, final inspect, pause, frozen inspect and reap get one allowance.
++    return (
++        config["wall_seconds"]
++        + 10 * config["command_seconds"]
++        + 2 * config["observer_seconds"]
++        + config["drain_seconds"]
++    )
++
++
++def daemon_facts(info):
++    fields = (
++        "ServerVersion",
++        "KernelVersion",
++        "CgroupDriver",
++        "CgroupVersion",
++        "DefaultRuntime",
++        "LiveRestoreEnabled",
++        "SecurityOptions",
++        "RuncCommit",
++        "ContainerdCommit",
++    )
++    facts = {key: info[key] for key in fields}
++    need(
++        facts["CgroupDriver"] == "systemd"
++        and facts["CgroupVersion"] == "2"
++        and facts["DefaultRuntime"] == "runc"
++        and set(facts["SecurityOptions"])
++        == {
++            "name=apparmor,profile=default",
++            "name=seccomp,profile=builtin",
++            "name=cgroupns",
++        },
++        "Docker daemon isolation profile is outside this adapter's scope",
++    )
++    return facts
++
++
++def image_binding(files, settings, simulation):
++    manifest = strict(Path(files["image_manifest"]).read_bytes())
++    need(
++        manifest["image_id"] == settings["image_id"]
++        and manifest["image_kind"] in ("native", "fixture")
++        and (simulation is True or manifest["image_kind"] == "native"),
++        "Image identity or fixture simulation scope differs",
++    )
++    with tarfile.open(files["image"]) as archive:
++        index = strict(archive.extractfile("index.json").read())
++        need(
++            len(index["manifests"]) == 1
++            and index["manifests"][0]["digest"] == settings["image_id"],
++            "Pin a single-image OCI Docker archive for the declared image",
++        )
++        blob = archive.extractfile("blobs/sha256/" + settings["image_id"][7:]).read()
++        need(
++            "sha256:" + hashlib.sha256(blob).hexdigest() == settings["image_id"],
++            "Pinned archive image descriptor changed",
++        )
++        contents = strict(blob)
++        for item in (contents["config"], *contents["layers"]):
++            algorithm, checksum = item["digest"].split(":")
++            need(algorithm == "sha256", "Use SHA-256 OCI blobs")
++            member = archive.extractfile("blobs/sha256/" + checksum)
++            need(
++                hashlib.file_digest(member, "sha256").hexdigest() == checksum,
++                "Pinned image archive has a corrupt config or layer",
++            )
++    sources = {
++        "worker": "/opt/oellm/posttrain_lcb_worker.py",
++        "official_source": "/opt/oellm/resources/posttrain-lcb-worker-source.json",
++        "supervisor": "/opt/lcb/supervisor.py",
++        "bootstrap": "/opt/lcb/bootstrap.py",
++    }
++    for role, container_path in sources.items():
++        need(
++            manifest["files"][container_path] == pin(files[role]),
++            "Extracted image source differs from runtime pin: " + role,
++        )
++    official = strict(Path(files["official_source"]).read_bytes())["files"]
++    actual = {
++        name.removeprefix("/opt/official/lcb_runner/"): value
++        for name, value in manifest["files"].items()
++        if name.startswith("/opt/official/lcb_runner/")
++    }
++    need(
++        actual == official and manifest["python_startup_files"] == {},
++        "Extracted official tree or Python startup inventory is incomplete",
++    )
++    expected = set(sources.values()) | {"/opt/lcb/IMAGE_SOURCES.json"}
++    expected.update("/opt/official/lcb_runner/" + name for name in official)
++    if manifest["image_kind"] == "fixture":
++        expected.add("/opt/lcb/maintained_worker.py")
++    need(set(manifest["files"]) == expected, "Unexpected extracted image source file")
++    return manifest
++
++
++def protected(path):
++    path = Path(path)
++    need(path.is_absolute() and not path.is_symlink(), "Absolute root observer required")
++    for item in (path, *path.parents):
++        info = item.stat()
++        need(
++            info.st_uid == 0 and not info.st_mode & (stat.S_IWGRP | stat.S_IWOTH),
++            "Privileged observer ancestry must be root-owned and protected",
++        )
++
++
++def profile(directory):
++    value = read(directory, "runtime.json")
++    runtime = value["runtime"]
++    need(digest(runtime) == value["runtime_identity"], "Runtime identity differs")
++    files = {}
++    for ref in runtime["files"]:
++        path = Path(ref["path"])
++        need(path.is_absolute(), "Docker adapter requires absolute deployment pins")
++        need(
++            ref["role"] not in files and str(path) not in files.values(),
++            "Duplicate runtime pin",
++        )
++        need(
++            pin(path) == {k: ref[k] for k in ("sha256", "bytes")}, "Runtime file changed"
++        )
++        files[ref["role"]] = str(path)
++    required = {
++        "runner",
++        "controller",
++        "worker",
++        "image",
++        "image_manifest",
++        "official_source",
++        "supervisor",
++        "bootstrap",
++        "observer",
++        "observer_python",
++        "docker_cli",
++        "systemd_run",
++        "systemctl",
++        "sudo",
++        "timeout",
++    }
++    need(required <= files.keys(), "Pin all Docker adapter executables and sources")
++    need(
++        runtime["argv"] == [files["runner"], "-I", files["controller"]],
++        "Use the exact isolated native controller command",
++    )
++    protected(files["observer"])
++    for role in ("observer_python", "sudo", "timeout"):
++        # Distribution executable symlinks are pinned by their resolved target.
++        protected(Path(files[role]).resolve())
++    settings = runtime["docker"]
++    for name in (
++        "uid",
++        "memory_bytes",
++        "pids",
++        "cpu_quota",
++        "cpu_period",
++        "tmp_bytes",
++        "nofile",
++        "wall_seconds",
++        "command_seconds",
++        "observer_seconds",
++        "cleanup_seconds",
++        "stop_seconds",
++        "drain_seconds",
++    ):
++        need(
++            type(settings[name]) is int and settings[name] > 0,
++            "Positive explicit site budget required: " + name,
++        )
++    need(settings["observer_seconds"] >= 3, "Reserve privileged timeout termination time")
++    need(
++        settings["cleanup_seconds"] >= 3 * settings["command_seconds"] + 4,
++        "Reserve inspection, removal and observed absence before optional capture",
++    )
++    need(
++        settings["uid"] != os.getuid()
++        and settings["uid"] != Path(directory).stat().st_uid,
++        "Container UID must differ from the controller and attempt owner",
++    )
++    need(
++        settings["stop_seconds"]
++        > settings["cleanup_seconds"] + settings["observer_seconds"],
++        "Stop budget must include independent cleanup and observer termination",
++    )
++    need(
++        re.fullmatch(r"sha256:[0-9a-f]{64}", settings["image_id"]),
++        "Use immutable image ID",
++    )
++    need(
++        settings["socket"] == "/var/run/docker.sock",
++        "This adapter qualifies only local Docker",
++    )
++    daemon_facts(settings["host"])
++    image_binding(files, settings, value["simulation"])
++    return value, files, settings
++
++
++def bounded(argv, seconds):
++    process = subprocess.Popen(
++        argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True
++    )
++    try:
++        stdout, stderr = process.communicate(timeout=seconds)
++    except subprocess.TimeoutExpired:
++        os.killpg(process.pid, signal.SIGKILL)
++        process.communicate()
++        raise
++    return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
++
++
++class Attempt:
++    def __init__(self, directory):
++        self.path = Path(directory).resolve(strict=True)
++        self.spec = read(self.path, "adapter.json")
++        self.config = self.spec["docker"]
++        self.files = self.spec["files"]
++
++    def docker(self, *args, seconds=None):
++        return bounded(
++            [
++                self.files["docker_cli"],
++                "--host=unix://" + self.config["socket"],
++                "--config=" + str(self.path / "docker-config"),
++                *args,
++            ],
++            self.config["command_seconds"] if seconds is None else seconds,
++        )
++
++    def inspect(self, target, seconds=None):
++        result = self.docker("inspect", "--type", "container", target, seconds=seconds)
++        if result.returncode:
++            message = result.stderr.decode(errors="replace").strip().lower()
++            need(
++                message
++                in (
++                    "error: no such object: " + target.lower(),
++                    "error: no such container: " + target.lower(),
++                    "error response from daemon: no such container: " + target.lower(),
++                ),
++                "Docker inspection unavailable: " + message,
++            )
++            return None
++        return strict(result.stdout)[0]
++
++    def owned(self, seconds=None):
++        cid = self.path / "cid"
++        target = cid.read_text().strip() if cid.exists() else self.spec["name"]
++        current = self.inspect(target, seconds)
++        if current is not None:
++            labels = current["Config"]["Labels"]
++            need(
++                labels.get("oellm.lcb.owner") == OWNER
++                and labels.get("oellm.lcb.nonce") == self.spec["nonce"]
++                and current["Name"] == "/" + self.spec["name"]
++                and current["Image"] == self.config["image_id"],
++                "Refusing to act on a non-owned Docker object",
++            )
++        return current
++
++    def capture(self, current, phase, seconds=None):
++        allowance = self.config["observer_seconds"] if seconds is None else seconds
++        need(allowance >= 3, "Insufficient privileged observer reserve")
++        protected(self.files["observer"])
++        need(pin(self.files["observer"]) == self.spec["observer_pin"], "Observer changed")
++        pid = current["State"]["Pid"]
++        need(type(pid) is int and pid > 0, "No live container PID")
++        command = [
++            self.files["sudo"],
++            "-n",
++            self.files["timeout"],
++            "--signal=TERM",
++            "--kill-after=1",
++            str(allowance - 2),
++            self.files["observer_python"],
++            "-I",
++            self.files["observer"],
++            str(pid),
++            phase,
++        ]
++        # Root timeout owns root termination. Outer timeout alone proves nothing.
++        try:
++            result = subprocess.run(command, capture_output=True, timeout=allowance)
++        except subprocess.TimeoutExpired:
++            record_first(
++                self.path / ("observer-" + phase + ".json"),
++                {"state": "outer_timeout", "root_termination_proved": False},
++            )
++            raise
++        record_first(
++            self.path / ("observer-" + phase + ".json"),
++            {
++                **command_evidence(result),
++                "timeout_authority": "root GNU timeout",
++            },
++        )
++        need(result.returncode == 0, "Privileged resource observation failed")
++        observation = strict(result.stdout)
++        need(
++            observation["pid"] == pid
++            and observation["observer_uid"] == 0
++            and observation["cgroup"]
++            == "/system.slice/docker-" + current["Id"] + ".scope",
++            "Observer identity differs from owned Docker scope",
++        )
++        observation.update(container_id=current["Id"], nonce=self.spec["nonce"])
++        save(
++            self.path / ("baseline.json" if phase == "baseline" else "final.json"),
++            observation,
++        )
++        validate_observation(observation, self.config)
++        if phase == "baseline":
++            need(
++                not any(counters(observation).values()), "Nonzero pre-execution counters"
++            )
++        return observation
++
++    def freeze(self, current, seconds=None):
++        deadline = time.monotonic() + (
++            2 * self.config["command_seconds"] + self.config["observer_seconds"]
++            if seconds is None
++            else seconds
++        )
++
++        def allowance(observer=False):
++            value = deadline - time.monotonic()
++            need(value >= (3 if observer else 0.1), "Final capture budget exhausted")
++            return min(
++                value,
++                self.config["observer_seconds"]
++                if observer
++                else self.config["command_seconds"],
++            )
++
++        need(current["State"]["Running"] is True, "No live supervisor to freeze")
++        if current["State"]["Paused"] is not True:
++            need(
++                self.docker("pause", current["Id"], seconds=allowance()).returncode == 0,
++                "Docker pause failed",
++            )
++        current = self.owned(allowance())
++        need(
++            current is not None
++            and current["State"]["Paused"] is True
++            and current["State"]["Running"] is True,
++            "Container freeze unconfirmed",
++        )
++        record_first(self.path / "container-final.json", current)
++        self.capture(current, "final_frozen", allowance(observer=True))
++
++
++def counters(observation):
++    values = {}
++    for name, raw in observation["events"].items():
++        parsed = {}
++        for line in raw.splitlines():
++            key, value = line.split()
++            need(key not in parsed and value.isdigit(), "Invalid resource counter")
++            parsed[key] = int(value)
++        values[name] = parsed
++    return {key: values[file][field] for key, (file, field) in COUNTERS.items()}
++
++
++def validate_observation(observation, config):
++    need(
++        observation["kernel"] == config["host"]["KernelVersion"],
++        "Kernel differs from qualified host",
++    )
++    expected = {
++        "memory.max": str(config["memory_bytes"]),
++        "memory.high": "max",
++        "memory.swap.max": "0",
++        "memory.oom.group": "0",
++        "pids.max": str(config["pids"]),
++        "cpu.max": f"{config['cpu_quota']} {config['cpu_period']}",
++    }
++    need(observation["limits"] == expected, "Observed limits differ from site profile")
++    status = dict(line.split(":", 1) for line in observation["status"].splitlines())
++    need(
++        status["NoNewPrivs"].strip() == "1"
++        and status["Seccomp"].strip() == "2"
++        and all(
++            int(status[key].strip(), 16) == 0
++            for key in ("CapEff", "CapPrm", "CapBnd", "CapAmb", "CapInh")
++        )
++        and set(status["Groups"].split()) <= {str(config["uid"])},
++        "Container privilege restrictions differ",
++    )
++    need(observation["apparmor"] == "docker-default (enforce)", "AppArmor unavailable")
++    need(
++        all(set(status[key].split()) == {str(config["uid"])} for key in ("Uid", "Gid")),
++        "Observed supervisor UID/GID differs",
++    )
++    mounts = {}
++    for line in observation["mountinfo"].splitlines():
++        left, right = line.split(" - ", 1)
++        fields = left.split()
++        mounts[fields[4]] = (set(fields[5].split(",")), right.split()[0], fields[3])
++    need(
++        "ro" in mounts["/"][0]
++        and "ro" in mounts["/input"][0]
++        and mounts["/tmp"][1] == "tmpfs"
++        and {"rw", "noexec", "nosuid", "nodev"} <= mounts["/tmp"][0],
++        "Observed filesystem restrictions differ",
++    )
++    for point, (options, filesystem, source) in mounts.items():
++        need(
++            "rw" not in options
++            or point in {"/tmp", "/proc", "/dev", "/dev/pts", "/dev/mqueue"}
++            or (
++                point.startswith("/proc/") and source == "/null" and filesystem == "tmpfs"
++            ),
++            "Unexpected writable container mount",
++        )
++    for limits in observation["ancestors"].values():
++        for name in ("memory.max", "memory.high", "memory.swap.max", "pids.max"):
++            value, leaf = limits.get(name, "max"), expected[name]
++            need(
++                value == "max" or (leaf != "max" and int(value) >= int(leaf)),
++                "A tighter ancestor resource limit is unqualified",
++            )
++        quota, period = limits.get("cpu.max", "max 100000").split()
++        need(
++            int(period) > 0
++            and (
++                quota == "max"
++                or int(quota) * config["cpu_period"] >= config["cpu_quota"] * int(period)
++            ),
++            "A tighter ancestor CPU limit is unqualified",
++        )
++
++
++def resource_delta(first, last):
++    for key in (
++        "pid",
++        "pid_starttime",
++        "cgroup",
++        "cgroup_identity",
++        "parent_identity",
++        "container_id",
++        "nonce",
++        "limits",
++        "ancestors",
++        "kernel",
++        "host_cgroup_mounts",
++    ):
++        need(first[key] == last[key], "Resource lifetime identity differs")
++    need(
++        first["phase"] == "baseline" and last["phase"] == "final_frozen",
++        "Resource lifetime boundaries missing",
++    )
++    need(
++        all(
++            "frozen 1" in last[key].splitlines()
++            for key in ("cgroup_events_before", "cgroup_events_after")
++        ),
++        "Kernel freeze bracket missing",
++    )
++    before, after = counters(first), counters(last)
++    need(not any(before.values()), "Nonzero baseline resource events")
++    delta = {key: after[key] - value for key, value in before.items()}
++    need(all(value >= 0 for value in delta.values()), "Resource counters decreased")
++    return delta
++
++
++def create_args(attempt):
++    c, spec, path = attempt.config, attempt.spec, attempt.path
++    return [
++        "create",
++        "--interactive",
++        "--name",
++        spec["name"],
++        "--label",
++        "oellm.lcb.owner=" + OWNER,
++        "--label",
++        "oellm.lcb.nonce=" + spec["nonce"],
++        "--cidfile",
++        str(path / "cid"),
++        "--pull",
++        "never",
++        "--restart",
++        "no",
++        "--init=false",
++        "--network",
++        "none",
++        "--ipc",
++        "none",
++        "--cgroupns",
++        "private",
++        "--read-only",
++        "--workdir",
++        "/tmp",
++        "--cap-drop",
++        "ALL",
++        "--security-opt",
++        "no-new-privileges",
++        "--security-opt",
++        "apparmor=docker-default",
++        "--user",
++        f"{c['uid']}:{c['uid']}",
++        "--pids-limit",
++        str(c["pids"]),
++        "--memory",
++        str(c["memory_bytes"]),
++        "--memory-swap",
++        str(c["memory_bytes"]),
++        "--cpu-quota",
++        str(c["cpu_quota"]),
++        "--cpu-period",
++        str(c["cpu_period"]),
++        "--ulimit",
++        "core=0:0",
++        "--ulimit",
++        f"nofile={c['nofile']}:{c['nofile']}",
++        "--ulimit",
++        "fsize=-1:-1",
++        "--tmpfs",
++        f"/tmp:rw,noexec,nosuid,nodev,size={c['tmp_bytes']},mode=1777",
++        "--log-driver",
++        "none",
++        "--mount",
++        f"type=bind,src={path / 'input'},dst=/input,readonly",
++        "--env",
++        "OELLM_LCB_ISOLATED_PROFILE=" + spec["runtime_identity"],
++        "--entrypoint",
++        "/usr/bin/env",
++        c["image_id"],
++        "-i",
++        "PATH=/usr/local/bin:/usr/bin:/bin",
++        "LANG=C.UTF-8",
++        "HOME=/tmp",
++        "HF_HUB_OFFLINE=1",
++        "HF_DATASETS_OFFLINE=1",
++        "OMP_NUM_THREADS=1",
++        "OPENBLAS_NUM_THREADS=1",
++        "MKL_NUM_THREADS=1",
++        "OELLM_LCB_ISOLATED_PROFILE=" + spec["runtime_identity"],
++        "/usr/local/bin/python",
++        "-I",
++        "-B",
++        "/opt/lcb/supervisor.py",
++    ]
++
++
++def validate_container(current, attempt):
++    host = {
++        **current["HostConfig"],
++        "Ulimits": sorted(
++            current["HostConfig"]["Ulimits"], key=lambda item: item["Name"]
++        ),
++    }
++    need(
++        all(
++            host.get(key) == value
++            for key, value in {
++                "NetworkMode": "none",
++                "IpcMode": "none",
++                "PidMode": "",
++                "CgroupnsMode": "private",
++                "Privileged": False,
++                "ReadonlyRootfs": True,
++                "Init": False,
++                "CapDrop": ["ALL"],
++                "Memory": attempt.config["memory_bytes"],
++                "MemorySwap": attempt.config["memory_bytes"],
++                "PidsLimit": attempt.config["pids"],
++                "CpuQuota": attempt.config["cpu_quota"],
++                "CpuPeriod": attempt.config["cpu_period"],
++                "SecurityOpt": ["no-new-privileges", "apparmor=docker-default"],
++                "CapAdd": None,
++                "Devices": [],
++                "DeviceRequests": None,
++                "DeviceCgroupRules": None,
++                "GroupAdd": None,
++                "Runtime": "runc",
++                "UsernsMode": "",
++                "UTSMode": "",
++                "OomKillDisable": False,
++                "Sysctls": None,
++                "Tmpfs": {
++                    "/tmp": f"rw,noexec,nosuid,nodev,size={attempt.config['tmp_bytes']},mode=1777"
++                },
++                "Ulimits": [
++                    {"Name": "core", "Hard": 0, "Soft": 0},
++                    {"Name": "fsize", "Hard": -1, "Soft": -1},
++                    {
++                        "Name": "nofile",
++                        "Hard": attempt.config["nofile"],
++                        "Soft": attempt.config["nofile"],
++                    },
++                ],
++            }.items()
++        ),
++        "Docker isolation or resource configuration differs",
++    )
++    need(
++        {"/proc/kcore", "/proc/keys", "/sys/firmware"} <= set(host["MaskedPaths"])
++        and {"/proc/sys", "/proc/irq", "/proc/sysrq-trigger"}
++        <= set(host["ReadonlyPaths"]),
++        "Docker proc/sys restrictions are missing",
++    )
++    expected_command = create_args(attempt)
++    need(
++        current["Config"]["Entrypoint"] == ["/usr/bin/env"]
++        and current["Config"]["Cmd"]
++        == expected_command[expected_command.index(attempt.config["image_id"]) + 1 :],
++        "Container entry command differs",
++    )
++    need(
++        current["Config"]["User"] == f"{attempt.config['uid']}:{attempt.config['uid']}"
++        and current["Config"]["Volumes"] in (None, {}),
++        "Unexpected container user or image-declared writable volume",
++    )
++    mounts = current["Mounts"]
++    need(
++        len(mounts) == 1
++        and mounts[0]["Type"] == "bind"
++        and mounts[0]["Source"] == str(attempt.path / "input")
++        and mounts[0]["Destination"] == "/input"
++        and mounts[0]["RW"] is False,
++        "Unexpected writable or host filesystem mount",
++    )
++
++
++def worker_status(value):
++    need(
++        set(value) == {"worker_exit_code", "frame_bytes", "frame_sha256"},
++        "Invalid supervisor status fields",
++    )
++    need(
++        type(value["worker_exit_code"]) is int and -64 < value["worker_exit_code"] < 256,
++        "Invalid worker wait status",
++    )
++    need(
++        type(value["frame_bytes"]) is int
++        and value["frame_bytes"] >= 0
++        and isinstance(value["frame_sha256"], str)
++        and re.fullmatch(r"[0-9a-f]{64}", value["frame_sha256"]),
++        "Invalid frame binding",
++    )
++    return value
++
++
++def start(attempt):
++    path = attempt.path
++    info = attempt.docker("info", "--format", "{{json .}}")
++    need(info.returncode == 0, "Docker host facts unavailable")
++    observed_host = daemon_facts(strict(info.stdout))
++    save(path / "host-profile.json", observed_host)
++    need(
++        observed_host == attempt.config["host"],
++        "Docker daemon differs from qualified host",
++    )
++    inspected = attempt.docker("image", "inspect", attempt.config["image_id"])
++    need(inspected.returncode == 0, "Qualified image unavailable")
++    image_info = strict(inspected.stdout)[0]
++    manifest = strict(Path(attempt.files["image_manifest"]).read_bytes())
++    need(
++        image_info["Id"] == manifest["image_id"]
++        and image_info["Config"]["Labels"]["oellm.lcb.image_kind"]
++        == manifest["image_kind"],
++        "Loaded image does not match extracted source/simulation binding",
++    )
++    save(path / "image-inspect.json", image_info)
++    argv = create_args(attempt)
++    save(path / "create-argv.json", argv)
++    result = attempt.docker(*argv)
++    save(path / "create-result.json", command_evidence(result))
++    need(result.returncode == 0, "Docker create failed")
++    current = attempt.owned()
++    save(path / "container-created.json", current)
++    validate_container(current, attempt)
++    attached = subprocess.Popen(
++        [
++            attempt.files["docker_cli"],
++            "--host=unix://" + attempt.config["socket"],
++            "--config=" + str(path / "docker-config"),
++            "start",
++            "--attach",
++            "--interactive",
++            current["Id"],
++        ],
++        stdin=subprocess.PIPE,
++        stdout=subprocess.PIPE,
++        stderr=subprocess.PIPE,
++    )
++    save(path / "client.json", {"pid": attached.pid})
++    selector = selectors.DefaultSelector()
++    selector.register(attached.stdout, selectors.EVENT_READ, "stdout")
++    selector.register(attached.stderr, selectors.EVENT_READ, "stderr")
++    ready, status, control = False, None, b""
++    checksum, total = hashlib.sha256(), 0
++    deadline = time.monotonic() + attempt.config["command_seconds"]
++    try:
++        with (
++            evidence_file(path / "frame.bin") as output,
++            evidence_file(path / "control.bin") as err,
++        ):
++            while selector.get_map():
++                need(time.monotonic() < deadline, "Container protocol deadline exceeded")
++                if status is not None and total == status["frame_bytes"]:
++                    break
++                for key, _ in selector.select(0.05):
++                    chunk = os.read(key.fileobj.fileno(), 65536)
++                    if not chunk:
++                        selector.unregister(key.fileobj)
++                        continue
++                    if key.data == "stdout":
++                        write_all(output, chunk)
++                        checksum.update(chunk)
++                        total += len(chunk)
++                    else:
++                        write_all(err, chunk)
++                        err.flush()
++                        control += chunk
++                    while b"\n" in control:
++                        line, control = control.split(b"\n", 1)
++                        if line == b"READY" and not ready:
++                            attempt.capture(attempt.owned(), "baseline")
++                            ready = True
++                            attached.stdin.write(
++                                ("GO " + attempt.spec["nonce"] + "\n").encode()
++                            )
++                            attached.stdin.flush()
++                            deadline = time.monotonic() + attempt.config["wall_seconds"]
++                        elif line.startswith(b"DONE ") and ready and status is None:
++                            status = worker_status(strict(line[5:]))
++                            save(path / "worker-exit.json", status)
++                            attempt.freeze(attempt.owned())
++                            deadline = time.monotonic() + attempt.config["drain_seconds"]
++                        else:
++                            raise ValueError("Invalid supervisor lifecycle control")
++            output.flush()
++            os.fsync(output.fileno())
++            need(
++                status is not None and not control, "Incomplete worker lifecycle protocol"
++            )
++            need(
++                total == status["frame_bytes"]
++                and checksum.hexdigest() == status["frame_sha256"],
++                "Supervisor frame binding differs",
++            )
++            need(
++                pin(path / "frame.bin")
++                == {"sha256": status["frame_sha256"], "bytes": total},
++                "Retained frame differs from received bytes",
++            )
++            save(path / "frame-binding.json", {"verified": True, **status})
++    finally:
++        # The independent service cleanup removes the container; attach-client
++        # termination by itself is never accepted as process-tree cleanup.
++        attached.kill()
++        attached.wait(timeout=attempt.config["command_seconds"])
++        selector.close()
++        for stream in (attached.stdin, attached.stdout, attached.stderr):
++            stream.close()
++
++
++def identity(path):
++    value = path.stat()
++    return {"dev": value.st_dev, "ino": value.st_ino}
++
++
++def cleanup(attempt):
++    # Independent guard, ExecStopPost and manual recovery may arrive together.
++    # The kernel releases this lock when a killed owner exits. The service
++    # budgets still bound waiters; an uninterruptible owner remains unqualified.
++    with (attempt.path / "cleanup.lock").open("ab") as lock:
++        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
++        return cleanup_locked(attempt)
++
++
++def cleanup_locked(attempt):
++    path = attempt.path
++    deadline = time.monotonic() + attempt.config["cleanup_seconds"]
++    result = {
++        "positive": False,
++        "container_absent": False,
++        "cgroup_absent": None,
++        "service_result": os.environ.get("SERVICE_RESULT"),
++    }
++    record_first(
++        path / "cleanup-intent.json",
++        {
++            "started_at": time.time(),
++            "name": attempt.spec["name"],
++            "nonce": attempt.spec["nonce"],
++            "budget_seconds": attempt.config["cleanup_seconds"],
++        },
++    )
++
++    def remaining():
++        seconds = deadline - time.monotonic()
++        need(seconds >= 3, "Aggregate cleanup budget exhausted")
++        return min(attempt.config["command_seconds"], seconds)
++
++    try:
++        current = attempt.owned(attempt.config["command_seconds"])
++        first = read(path, "baseline.json")
++        cgroup = None
++        if first:
++            cgroup = Path("/sys/fs/cgroup") / first["cgroup"].lstrip("/")
++            need(
++                identity(cgroup.parent) == first["parent_identity"],
++                "Cgroup parent changed",
++            )
++            if cgroup.exists():
++                need(identity(cgroup) == first["cgroup_identity"], "Cgroup path reused")
++        if current is not None:
++            if not (path / "final.json").exists() and current["State"]["Running"] is True:
++                capture_budget = (
++                    deadline
++                    - time.monotonic()
++                    - 2 * attempt.config["command_seconds"]
++                    - 4
++                )
++                try:
++                    need(
++                        capture_budget >= 3,
++                        "Removal reserve leaves no final capture allowance",
++                    )
++                    attempt.freeze(current, capture_budget)
++                except Exception as error:
++                    result["final_capture_error"] = repr(error)
++            # Once ownership is observed, removal is attempted even if an
++            # earlier operation overran. Never spend its reserve on observation.
++            removal = attempt.docker(
++                "rm", "--force", current["Id"], seconds=attempt.config["command_seconds"]
++            )
++            result["remove_exit"] = removal.returncode
++            result["container_absent"] = (
++                attempt.inspect(current["Id"], attempt.config["command_seconds"]) is None
++            )
++        else:
++            result["container_absent"] = True
++        if cgroup is not None:
++            while True:
++                need(
++                    identity(cgroup.parent) == first["parent_identity"],
++                    "Cgroup parent changed",
++                )
++                if cgroup.exists():
++                    need(
++                        identity(cgroup) == first["cgroup_identity"], "Cgroup path reused"
++                    )
++                    result["cgroup_absent"] = False
++                else:
++                    result["cgroup_absent"] = True
++                if result["container_absent"] and result["cgroup_absent"]:
++                    result["positive"] = True
++                    break
++                remaining()
++                time.sleep(0.05)
++                result["container_absent"] = attempt.owned(remaining()) is None
++    except Exception as error:
++        result["error"] = repr(error)
++    result["elapsed_seconds"] = attempt.config["cleanup_seconds"] - (
++        deadline - time.monotonic()
++    )
++    save(path / ("cleanup-" + uuid.uuid4().hex + ".json"), result)
++    if not (path / "cleanup.json").exists():
++        save(path / "cleanup.json", result)
++    if not (path / "receipt.json").exists():
++        save(path / "receipt.json", receipt(attempt, result))
++    if result["positive"] and "systemctl" in attempt.files:
++        try:
++            stopped = bounded(
++                [
++                    attempt.files["systemctl"],
++                    "--user",
++                    "stop",
++                    attempt.spec["name"] + "-guard.timer",
++                ],
++                attempt.config["command_seconds"],
++            )
++            record_first(path / "guard-stop.json", command_evidence(stopped))
++        except Exception as error:
++            record_first(
++                path / "guard-stop.json",
++                {"error": repr(error), "guard_may_still_run": True},
++            )
++    return result
++
++
++def receipt(attempt, cleaned):
++    path, spec = attempt.path, attempt.spec
++    first, last = read(path, "baseline.json"), read(path, "final.json")
++    status = read(path, "worker-exit.json")
++    envelope = read(path / "input", "input.json")
++    facts = {
++        "observed": False,
++        "runtime_identity": spec["runtime_identity"],
++        "binding_sha256": digest(envelope["binding"]),
++        "cleanup_positive": cleaned["positive"],
++        "state": "infrastructure_failure",
++        "worker_exit_code": status.get("worker_exit_code"),
++        "resource_events": None,
++        "residual_processes": None,
++    }
++    payload, errors = None, []
++    try:
++        validate_observation(first, attempt.config)
++        validate_observation(last, attempt.config)
++        facts["resource_events"] = resource_delta(first, last)
++        facts["observed"] = True
++        facts["residual_processes"] = {
++            "baseline_pids": first["process_ids"],
++            "final_pids": last["process_ids"],
++            "baseline_tasks": first["pids_current"],
++            "final_tasks": last["pids_current"],
++        }
++        need(
++            first["process_ids"] == last["process_ids"]
++            and first["pids_current"] == last["pids_current"],
++            "Residual descendant processes remain",
++        )
++    except Exception as error:
++        errors.append(repr(error))
++    try:
++        need(
++            read(path, "frame-binding.json").get("verified") is True,
++            "No verified worker frame",
++        )
++        need(
++            pin(path / "frame.bin")
++            == {"sha256": status["frame_sha256"], "bytes": status["frame_bytes"]},
++            "Retained worker frame changed",
++        )
++        with (path / "frame.bin").open("rb") as stream:
++            length = struct.unpack(">I", stream.read(4))[0]
++            need(
++                length + 4 == status["frame_bytes"],
++                "Invalid maintained worker frame length",
++            )
++            payload = strict(stream.read())
++        need(isinstance(payload, dict), "Worker payload must be an object")
++        need(
++            status["worker_exit_code"] == 0 and "worker_error" not in payload,
++            "Maintained worker failed",
++        )
++        need(
++            cleaned["positive"] is True,
++            "Positive process-tree cleanup is missing",
++        )
++        need(not read(path, "controller-error.json"), "Controller failed")
++        need(
++            cleaned["service_result"] == "success", "Independent lifecycle service failed"
++        )
++    except Exception as error:
++        errors.append(repr(error))
++    if errors:
++        facts["failures"] = errors
++    else:
++        # Completed describes the observed lifecycle. Nonzero typed counters
++        # remain visible to the native resource-failure policy, never a model zero.
++        facts["state"] = "completed"
++    return {
++        "binding": envelope["binding"],
++        "simulation": spec["simulation"],
++        "payload": payload,
++        "runtime_facts": facts,
++    }
++
++
++def systemd_quote(value):
++    return (
++        '"'
++        + str(value).replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%")
++        + '"'
++    )
++
++
++def launch(input_path, directory):
++    directory = Path(directory).resolve(strict=True)
++    need(
++        Path(input_path).resolve(strict=True) == directory / "input.json",
++        "Use the retained input envelope",
++    )
++    need(not directory.is_symlink(), "Use a real attempt directory")
++    p, files, settings = profile(directory)
++    envelope = read(directory, "input.json")
++    need(
++        envelope["runtime_identity"] == p["runtime_identity"]
++        and envelope["simulation"] is p["simulation"],
++        "Envelope runtime or simulation differs",
++    )
++    nonce = uuid.uuid4().hex
++    inputs = directory / "input"
++    inputs.mkdir(mode=0o755)
++    (directory / "docker-config").mkdir(mode=0o700)
++    save(inputs / "input.json", envelope)
++    ceiling = (
++        service_seconds(settings)
++        + 2 * settings["stop_seconds"]
++        + 2 * settings["command_seconds"]
++    )
++    save(inputs / "control.json", {"nonce": nonce, "lifetime_seconds": ceiling})
++    for path in inputs.iterdir():
++        path.chmod(0o444)
++    controller = directory / "controller.py"
++    with controller.open("xb") as stream:
++        stream.write(Path(files["controller"]).read_bytes())
++    need(pin(controller) == pin(files["controller"]), "Controller snapshot differs")
++    spec = {
++        "name": "oellm-lcb-" + nonce,
++        "nonce": nonce,
++        "files": files,
++        "docker": settings,
++        "runtime_identity": p["runtime_identity"],
++        "simulation": p["simulation"],
++        "observer_pin": pin(files["observer"]),
++    }
++    save(directory / "adapter.json", spec)
++    command = [files["runner"], "-I", str(controller)]
++    cleanup_command = [*command, "--phase", "cleanup", "--output", str(directory)]
++    argv = [
++        files["systemd_run"],
++        "--user",
++        "--wait",
++        "--collect",
++        "--expand-environment=no",
++        "--unit=" + spec["name"],
++        "--property=Type=exec",
++        "--property=Restart=no",
++        "--property=RuntimeMaxSec=" + str(service_seconds(settings)),
++        "--property=TimeoutStopSec=" + str(settings["stop_seconds"]),
++        "--property=ExecStopPost=:" + " ".join(map(systemd_quote, cleanup_command)),
++        *command,
++        "--phase",
++        "start",
++        "--output",
++        str(directory),
++    ]
++    save(directory / "systemd-command.json", argv)
++    guard = [
++        files["systemd_run"],
++        "--user",
++        "--collect",
++        "--expand-environment=no",
++        "--unit=" + spec["name"] + "-guard",
++        "--on-active=" + str(ceiling),
++        "--timer-property=AccuracySec=1",
++        "--property=Type=exec",
++        "--property=RuntimeMaxSec=" + str(settings["stop_seconds"]),
++        *cleanup_command,
++    ]
++    save(directory / "guard-command.json", guard)
++    guarded = bounded(guard, settings["command_seconds"])
++    save(directory / "guard-launch.json", command_evidence(guarded))
++    need(guarded.returncode == 0, "Could not arm independent exact-attempt cleanup guard")
++    # The caller may die while waiting. The service and ExecStopPost continue.
++    result = subprocess.run(argv)
++    save(directory / "lifecycle-client.json", {"returncode": result.returncode})
++    return (
++        0
++        if result.returncode == 0
++        and read(directory, "receipt.json").get("runtime_facts", {}).get("state")
++        == "completed"
++        else 1
++    )
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--input", type=Path)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument(
++        "--phase", choices=("launch", "start", "cleanup"), default="launch"
++    )
++    args = parser.parse_args(argv)
++    if args.phase == "launch":
++        return launch(args.input, args.output)
++    attempt = Attempt(args.output)
++    if args.phase == "cleanup":
++        return 0 if cleanup(attempt)["positive"] else 1
++
++    def interrupted(*_):
++        raise InterruptedError("Controller received SIGTERM")
++
++    previous = signal.signal(signal.SIGTERM, interrupted)
++    try:
++        start(attempt)
++    except BaseException as error:
++        save(attempt.path / "controller-error.json", {"error": repr(error)})
++        raise
++    finally:
++        signal.signal(signal.SIGTERM, previous)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/oellm/posttrain_lcb_worker.py b/oellm/posttrain_lcb_worker.py
+index af3a6e4..980bb4c 100644
+--- a/oellm/posttrain_lcb_worker.py
++++ b/oellm/posttrain_lcb_worker.py
+@@ -8,6 +8,7 @@ diagnostic and always returns the original callable.
+ import argparse
+ import dis
+ import hashlib
++import importlib.machinery
+ import importlib.util
+ import json
+ import os
+@@ -93,12 +94,13 @@ def native_imports(root):
+         entry for entry in sys.path if entry and Path(entry).resolve() != root.parent
+     ]
+     if "lcb_runner" not in sys.modules:
+-        spec = importlib.util.spec_from_file_location(
+-            "lcb_runner", root / "__init__.py", submodule_search_locations=[str(root)]
+-        )
++        # This pinned upstream tree is a namespace package: it has no
++        # __init__.py. Root its search path explicitly without exposing siblings
++        # of the official tree through ambient sys.path resolution.
++        spec = importlib.machinery.ModuleSpec("lcb_runner", loader=None, is_package=True)
++        spec.submodule_search_locations = [str(root)]
+         package = importlib.util.module_from_spec(spec)
+         sys.modules["lcb_runner"] = package
+-        spec.loader.exec_module(package)
+     import numpy as np
+     from lcb_runner.benchmarks.code_generation import CodeGenerationProblem
+     from lcb_runner.evaluation import compute_code_generation_metrics as metrics
+diff --git a/oellm/resources/lcb_docker/Dockerfile b/oellm/resources/lcb_docker/Dockerfile
+new file mode 100644
+index 0000000..7085d77
+--- /dev/null
++++ b/oellm/resources/lcb_docker/Dockerfile
+@@ -0,0 +1,14 @@
++# Supply an exact, locally retained dependency image; builds never pull packages.
++ARG BASE_IMAGE
++FROM ${BASE_IMAGE}
++LABEL oellm.lcb.image_kind="native"
++USER root
++RUN rm -rf /opt/official /opt/lcb /opt/oellm && \
++    rm -f /opt/worker.py /opt/supervisor.py /opt/protocol.py \
++          /opt/resource_monitor.py /opt/fixture_ops.py /opt/fixture_worker.py
++COPY lcb_runner /opt/official/lcb_runner
++COPY posttrain_lcb_worker.py /opt/oellm/posttrain_lcb_worker.py
++COPY posttrain-lcb-worker-source.json /opt/oellm/resources/posttrain-lcb-worker-source.json
++COPY supervisor.py bootstrap.py /opt/lcb/
++COPY IMAGE_SOURCES.json /opt/lcb/IMAGE_SOURCES.json
++ENTRYPOINT ["/usr/local/bin/python", "-I", "-B", "/opt/lcb/supervisor.py"]
+diff --git a/oellm/resources/lcb_docker/bootstrap.py b/oellm/resources/lcb_docker/bootstrap.py
+new file mode 100644
+index 0000000..976d98d
+--- /dev/null
++++ b/oellm/resources/lcb_docker/bootstrap.py
+@@ -0,0 +1,41 @@
++"""Enter the maintained worker with protected descriptors and explicit fork."""
++
++import ctypes
++import json
++import multiprocessing
++import runpy
++import signal
++import struct
++import sys
++from pathlib import Path
++
++
++def protect(prctl=None):
++    """A closed fork-inherited descriptor must not be reopenable via procfs."""
++    prctl = prctl or ctypes.CDLL(None, use_errno=True).prctl
++    if prctl(4, 0, 0, 0, 0) != 0 or prctl(3, 0, 0, 0, 0) != 0:
++        raise RuntimeError("Could not disable process dumpability")
++
++
++def main():
++    try:
++        # Clearing dumpability changes procfs ownership. Configure this before
++        # protect(), while only trusted bootstrap code has executed.
++        Path("/proc/self/oom_score_adj").write_text("1000")
++        protect()
++        signal.signal(signal.SIGINT, signal.SIG_DFL)
++        signal.signal(signal.SIGTERM, signal.SIG_DFL)
++        multiprocessing.set_start_method("fork", force=True)
++    except Exception as error:
++        raw = json.dumps(
++            {"worker_error": {"type": type(error).__name__, "message": str(error)}}
++        ).encode()
++        sys.stdout.buffer.write(struct.pack(">I", len(raw)) + raw)
++        sys.stdout.buffer.flush()
++        return 2
++    runpy.run_path("/opt/oellm/posttrain_lcb_worker.py", run_name="__main__")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/oellm/resources/lcb_docker/observer.py b/oellm/resources/lcb_docker/observer.py
+new file mode 100644
+index 0000000..d114854
+--- /dev/null
++++ b/oellm/resources/lcb_docker/observer.py
+@@ -0,0 +1,100 @@
++"""Read-only privileged observer for one Docker systemd cgroup on cgroup v2."""
++
++import json
++import os
++import sys
++from pathlib import Path
++
++LIMITS = (
++    "memory.max",
++    "memory.high",
++    "memory.swap.max",
++    "memory.oom.group",
++    "pids.max",
++    "cpu.max",
++)
++
++
++def identity(path):
++    value = path.stat()
++    return {"dev": value.st_dev, "ino": value.st_ino}
++
++
++def collect(pid, phase, proc_root=Path("/proc"), cgroup_root=Path("/sys/fs/cgroup")):
++    proc = proc_root / str(pid)
++    cgroup = (proc / "cgroup").read_text().strip().split("0::", 1)[1]
++    if not cgroup.startswith("/system.slice/docker-") or not cgroup.endswith(".scope"):
++        raise ValueError("Expected an observed Docker systemd scope")
++    cg = cgroup_root / cgroup.lstrip("/")
++
++    def starttime():
++        return int((proc / "stat").read_text().rsplit(") ", 1)[1].split()[19])
++
++    first_identity = identity(cg)
++    first_events = (cg / "cgroup.events").read_text()
++    started = starttime()
++    ancestors, parent = {}, cg.parent
++    while True:
++        ancestors[str(parent)] = {
++            name: (parent / name).read_text().strip()
++            for name in LIMITS
++            if (parent / name).exists()
++        }
++        if parent == cgroup_root:
++            break
++        parent = parent.parent
++    processes = sorted(map(int, (cg / "cgroup.procs").read_text().split()))
++    result = {
++        "observer_uid": os.geteuid(),
++        "pid": pid,
++        "pid_starttime": started,
++        "phase": phase,
++        "cgroup": cgroup,
++        "cgroup_identity": first_identity,
++        "parent_identity": identity(cg.parent),
++        "kernel": os.uname().release,
++        "status": (proc / "status").read_text(),
++        "apparmor": (proc / "attr/current").read_text().strip(),
++        "namespaces": {
++            name: os.readlink(proc / "ns" / name)
++            for name in ("pid", "mnt", "net", "ipc", "uts", "user", "cgroup")
++        },
++        "limits": {name: (cg / name).read_text().strip() for name in LIMITS},
++        "ancestors": ancestors,
++        "events": {
++            name: (cg / name).read_text().strip()
++            for name in ("memory.events", "pids.events")
++        },
++        "cgroup_events_before": first_events,
++        "pids_current": int((cg / "pids.current").read_text()),
++        "process_ids": processes,
++        "mountinfo": (proc / "mountinfo").read_text(),
++        "host_cgroup_mounts": [
++            line
++            for line in (proc_root / "self/mountinfo").read_text().splitlines()
++            if " - cgroup2 " in line
++        ],
++        "cgroup_events_after": (cg / "cgroup.events").read_text(),
++    }
++    if identity(cg) != first_identity or starttime() != started:
++        raise ValueError("Resource identity changed during capture")
++    if phase == "final_frozen" and any(
++        "frozen 1" not in result[key].splitlines()
++        for key in ("cgroup_events_before", "cgroup_events_after")
++    ):
++        raise ValueError("Kernel freeze bracket not established")
++    return result
++
++
++def main(argv=None):
++    args = sys.argv[1:] if argv is None else argv
++    if len(args) != 2 or args[1] not in ("baseline", "final_frozen"):
++        raise ValueError("Expected exact PID and capture phase")
++    pid = int(args[0])
++    if pid <= 0:
++        raise ValueError("Expected a positive PID")
++    print(json.dumps(collect(pid, args[1])))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/oellm/resources/lcb_docker/supervisor.py b/oellm/resources/lcb_docker/supervisor.py
+new file mode 100644
+index 0000000..72e902d
+--- /dev/null
++++ b/oellm/resources/lcb_docker/supervisor.py
+@@ -0,0 +1,117 @@
++"""Protected PID 1, pre-execution gate, complete stream relay and lifetime hold."""
++
++import ctypes
++import hashlib
++import json
++import os
++import selectors
++import signal
++import subprocess
++import sys
++from pathlib import Path
++
++
++def protect(prctl=None):
++    prctl = prctl or ctypes.CDLL(None, use_errno=True).prctl
++    if prctl(4, 0, 0, 0, 0) != 0 or prctl(3, 0, 0, 0, 0) != 0:
++        raise RuntimeError("Could not protect supervisor descriptors")
++
++
++def write_all(fd, data, write=os.write):
++    while data:
++        count = write(fd, data)
++        if count <= 0:
++            raise OSError("Protocol write made no progress")
++        data = data[count:]
++
++
++def drain(fd, output, digest, read=os.read, write=os.write):
++    size = 0
++    while True:
++        try:
++            chunk = read(fd, 65536)
++        except BlockingIOError:
++            return size, False
++        if not chunk:
++            return size, True
++        digest.update(chunk)
++        size += len(chunk)
++        write_all(output, chunk, write)
++
++
++def relay(child, output=1, selector_factory=selectors.DefaultSelector):
++    descriptor = child.stdout.fileno()
++    os.set_blocking(descriptor, False)
++    digest, size = hashlib.sha256(), 0
++    with selector_factory() as selector:
++        selector.register(child.stdout, selectors.EVENT_READ)
++        while child.poll() is None:
++            if selector.select(0.05):
++                count, eof = drain(descriptor, output, digest)
++                size += count
++                if eof:
++                    break
++        code = child.wait()
++        # A descendant holding a pipe cannot postpone this post-exit drain.
++        count, _ = drain(descriptor, output, digest)
++        size += count
++    child.stdout.close()
++    return {
++        "worker_exit_code": code,
++        "frame_bytes": size,
++        "frame_sha256": digest.hexdigest(),
++    }
++
++
++def reap(waitpid=os.waitpid):
++    """Reap adopted dead children after the direct worker has been collected."""
++    while True:
++        try:
++            pid, _ = waitpid(-1, os.WNOHANG)
++        except ChildProcessError:
++            return
++        if pid == 0:
++            return
++
++
++def main():
++    protect()
++    if os.getpid() != 1:
++        raise RuntimeError("The trusted supervisor must own container PID 1")
++    signal.signal(signal.SIGTERM, signal.SIG_IGN)
++    signal.signal(signal.SIGINT, signal.SIG_IGN)
++    control = json.loads(Path("/input/control.json").read_text())
++    # A live, unfrozen namespace cannot outlive the host's entire lifecycle
++    # allowance. A frozen scope still requires its independent host guard.
++    signal.signal(signal.SIGALRM, lambda *_: os._exit(124))
++    signal.alarm(control["lifetime_seconds"])
++    write_all(2, b"READY\n")
++    if sys.stdin.buffer.readline() != ("GO " + control["nonce"] + "\n").encode():
++        return 3
++    child = subprocess.Popen(
++        [
++            sys.executable,
++            "-I",
++            "-B",
++            "/opt/lcb/bootstrap.py",
++            "--input",
++            "/input/input.json",
++            "--official-root",
++            "/opt/official/lcb_runner",
++        ],
++        stdin=subprocess.DEVNULL,
++        stdout=subprocess.PIPE,
++        stderr=subprocess.DEVNULL,
++        close_fds=True,
++    )
++    status = relay(child)
++    # SIGCHLD is installed only after Popen has reaped its direct child.
++    signal.signal(signal.SIGCHLD, lambda *_: reap())
++    reap()
++    write_all(2, b"DONE " + json.dumps(status, separators=(",", ":")).encode() + b"\n")
++    while True:
++        signal.pause()
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/test_posttrain_lcb_boundaries.py b/tests/test_posttrain_lcb_boundaries.py
+index 78230fc..e824c77 100644
+--- a/tests/test_posttrain_lcb_boundaries.py
++++ b/tests/test_posttrain_lcb_boundaries.py
+@@ -97,17 +97,18 @@ def test_external_runner_protocol_uses_saved_input_and_checks_process_exit(
+         assert (tmp_path / "attempt/retained-receipt.json").exists()
+ 
+ 
++@pytest.mark.parametrize("with_init", [True, False])
+ def test_native_import_source_gate_with_only_stubbed_python_modules(
+-    tmp_path, monkeypatch
++    tmp_path, monkeypatch, with_init
+ ):
+     monkeypatch.chdir(tmp_path)
+     monkeypatch.setattr(sys, "path", list(sys.path))
+     root = tmp_path / "lcb_runner"
+     root.mkdir()
+-    init = root / "__init__.py"
++    init = root / ("__init__.py" if with_init else "namespace-fixture.py")
+     init.write_text("# Synthetic module tree; all imports are stubs.\n")
+     manifest = tmp_path / "source.json"
+-    manifest.write_text(json.dumps({"files": {"__init__.py": results.file_pin(init)}}))
++    manifest.write_text(json.dumps({"files": {init.name: results.file_pin(init)}}))
+     monkeypatch.setattr(worker, "SOURCE", manifest)
+     names = [
+         "lcb_runner",
+@@ -143,6 +144,7 @@ def test_native_import_source_gate_with_only_stubbed_python_modules(
+     sys.path.extend(["", str(tmp_path)])
+     assert worker.native_imports(root)[0] is object
+     assert "" not in sys.path and str(tmp_path) not in sys.path
++    assert list(sys.modules["lcb_runner"].__path__) == [str(root)]
+     modules["lcb_runner.lm_styles"].__file__ = str(tmp_path / "outside.py")
+     with pytest.raises(ValueError, match="escaped"):
+         worker.native_imports(root)
+diff --git a/tests/test_posttrain_lcb_docker.py b/tests/test_posttrain_lcb_docker.py
+new file mode 100644
+index 0000000..9c67d6b
+--- /dev/null
++++ b/tests/test_posttrain_lcb_docker.py
+@@ -0,0 +1,1415 @@
++"""Synthetic checks for the host adapter; no Docker daemon or benchmark inputs."""
++
++import copy
++import hashlib
++import importlib.util
++import io
++import json
++import multiprocessing
++import os
++import struct
++import subprocess
++import sys
++import tarfile
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++from oellm import posttrain_lcb_docker as adapter
++from oellm.posttrain_model import digest
++
++RESOURCES = Path(adapter.__file__).parent / "resources/lcb_docker"
++
++
++def module(name):
++    spec = importlib.util.spec_from_file_location(
++        "lcb_" + name, RESOURCES / (name + ".py")
++    )
++    value = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(value)
++    return value
++
++
++supervisor = module("supervisor")
++bootstrap = module("bootstrap")
++observer = module("observer")
++
++
++@pytest.fixture
++def config():
++    return {
++        "uid": 12345,
++        "memory_bytes": 1000000000,
++        "pids": 64,
++        "cpu_quota": 100000,
++        "cpu_period": 100000,
++        "tmp_bytes": 2000000,
++        "nofile": 1048576,
++        "host": {
++            "ServerVersion": "fixture",
++            "KernelVersion": "fixture",
++            "CgroupDriver": "systemd",
++            "CgroupVersion": "2",
++            "DefaultRuntime": "runc",
++            "LiveRestoreEnabled": False,
++            "SecurityOptions": [
++                "name=apparmor,profile=default",
++                "name=seccomp,profile=builtin",
++                "name=cgroupns",
++            ],
++            "RuncCommit": {"ID": "fixture"},
++            "ContainerdCommit": {"ID": "fixture"},
++        },
++        "wall_seconds": 30,
++        "command_seconds": 5,
++        "observer_seconds": 5,
++        "cleanup_seconds": 20,
++        "stop_seconds": 30,
++        "drain_seconds": 5,
++        "image_id": "sha256:" + "a" * 64,
++        "socket": "/var/run/docker.sock",
++    }
++
++
++@pytest.fixture
++def observations(config):
++    first = {
++        "pid": 25,
++        "pid_starttime": 10,
++        "phase": "baseline",
++        "cgroup": "/system.slice/docker-" + "a" * 64 + ".scope",
++        "cgroup_identity": {"ino": 101, "dev": 1},
++        "parent_identity": {"ino": 100, "dev": 1},
++        "container_id": "a" * 64,
++        "nonce": "synthetic",
++        "kernel": "fixture",
++        "status": "NoNewPrivs:\t1\nSeccomp:\t2\nCapEff:\t0\nCapPrm:\t0\nCapBnd:\t0\nCapAmb:\t0\nCapInh:\t0\nUid:\t12345 12345 12345 12345\nGid:\t12345 12345 12345 12345\nGroups:\t12345\n",
++        "mountinfo": "1 0 0:1 / / ro - overlay overlay rw\n2 1 0:2 / /input ro - ext4 source rw\n3 1 0:3 / /tmp rw,noexec,nosuid,nodev - tmpfs tmpfs rw\n",
++        "apparmor": "docker-default (enforce)",
++        "limits": {
++            "memory.max": str(config["memory_bytes"]),
++            "memory.high": "max",
++            "memory.swap.max": "0",
++            "memory.oom.group": "0",
++            "pids.max": str(config["pids"]),
++            "cpu.max": "100000 100000",
++        },
++        "ancestors": {"/sys/fs/cgroup": {"memory.max": "max"}},
++        "events": {
++            "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0",
++            "pids.events": "max 0",
++        },
++        "cgroup_events_before": "populated 1\nfrozen 0\n",
++        "cgroup_events_after": "populated 1\nfrozen 0\n",
++        "process_ids": [25],
++        "pids_current": 1,
++        "host_cgroup_mounts": ["synthetic cgroup2"],
++    }
++    last = copy.deepcopy(first)
++    last.update(
++        phase="final_frozen",
++        cgroup_events_before="populated 1\nfrozen 1\n",
++        cgroup_events_after="populated 1\nfrozen 1\n",
++    )
++    return first, last
++
++
++@pytest.fixture
++def attempt(tmp_path, config, observations):
++    envelope = {"binding": {"sample": "synthetic-é"}, "job": {"op": "grade-lcb"}}
++    (tmp_path / "input").mkdir()
++    adapter.save(tmp_path / "input/input.json", envelope)
++    spec = {
++        "name": "oellm-lcb-synthetic",
++        "nonce": "synthetic",
++        "files": {},
++        "docker": config,
++        "simulation": True,
++        "runtime_identity": "sha256:" + "b" * 64,
++    }
++    adapter.save(tmp_path / "adapter.json", spec)
++    for name, value in zip(("baseline", "final"), observations, strict=True):
++        adapter.save(tmp_path / (name + ".json"), value)
++    raw = json.dumps(
++        {"vector": [True], "metadata": {"error": "too many open files"}}
++    ).encode()
++    frame = struct.pack(">I", len(raw)) + raw
++    (tmp_path / "frame.bin").write_bytes(frame)
++    adapter.save(
++        tmp_path / "worker-exit.json",
++        {
++            "worker_exit_code": 0,
++            "frame_bytes": len(frame),
++            "frame_sha256": hashlib.sha256(frame).hexdigest(),
++        },
++    )
++    adapter.save(tmp_path / "frame-binding.json", {"verified": True})
++    return adapter.Attempt(tmp_path)
++
++
++def replace(path, value):
++    path.write_text(json.dumps(value))
++
++
++def test_strict_identity_and_immutable_evidence(tmp_path):
++    assert adapter.digest({"clé": "é"}) == digest({"clé": "é"})
++    assert adapter.strict('{"x":1}') == {"x": 1}
++    for raw in ('{"x":1,"x":2}', '{"x":NaN}', '{"x":Infinity}'):
++        with pytest.raises(ValueError):
++            adapter.strict(raw)
++    target = tmp_path / "first.json"
++    adapter.save(target, {"first": 1})
++    before = adapter.pin(target)
++    with pytest.raises(FileExistsError):
++        adapter.save(target, {"second": 2})
++    assert adapter.pin(target) == before
++    assert list(tmp_path.iterdir()) == [target]
++    link = tmp_path / "link"
++    link.symlink_to(target)
++    with pytest.raises(ValueError, match="regular"):
++        adapter.pin(link)
++    assert adapter.read(tmp_path, "missing") == {}
++
++
++def test_profile_counters_and_complete_receipt(attempt, observations):
++    for observation in observations:
++        adapter.validate_observation(observation, attempt.config)
++    assert adapter.resource_delta(*observations) == dict.fromkeys(adapter.COUNTERS, 0)
++    result = adapter.receipt(attempt, {"positive": True, "service_result": "success"})
++    assert result["runtime_facts"]["state"] == "completed"
++    assert result["runtime_facts"]["binding_sha256"] == digest(result["binding"])
++    assert result["payload"]["vector"] == [True]
++    # Candidate prose is raw data, never an infrastructure signal.
++    assert result["payload"]["metadata"]["error"] == "too many open files"
++
++
++@pytest.mark.parametrize("field", list(adapter.COUNTERS))
++def test_typed_resource_event_preserves_payload(attempt, field):
++    last = adapter.read(attempt.path, "final.json")
++    file, name = adapter.COUNTERS[field]
++    last["events"][file] = last["events"][file].replace(name + " 0", name + " 1")
++    replace(attempt.path / "final.json", last)
++    result = adapter.receipt(attempt, {"positive": True, "service_result": "success"})
++    assert result["runtime_facts"]["resource_events"][field] == 1
++    assert result["payload"]["vector"] == [True]
++    assert result["runtime_facts"]["state"] == "completed"
++
++
++@pytest.mark.parametrize(
++    "failure",
++    [
++        "cleanup",
++        "service",
++        "counter_missing",
++        "residual",
++        "worker",
++        "controller",
++        "frame",
++        "worker_error",
++    ],
++)
++def test_failures_preserve_available_raw_observations(attempt, failure):
++    cleaned = {"positive": True, "service_result": "success"}
++    if failure == "cleanup":
++        cleaned["positive"] = False
++    elif failure == "service":
++        cleaned["service_result"] = "timeout"
++    elif failure in ("counter_missing", "residual"):
++        last = adapter.read(attempt.path, "final.json")
++        if failure == "counter_missing":
++            last["events"]["pids.events"] = ""
++        else:
++            last["process_ids"].append(26)
++            last["pids_current"] += 1
++        replace(attempt.path / "final.json", last)
++    elif failure == "worker":
++        status = adapter.read(attempt.path, "worker-exit.json")
++        status["worker_exit_code"] = -9
++        replace(attempt.path / "worker-exit.json", status)
++    elif failure == "controller":
++        adapter.save(attempt.path / "controller-error.json", {"error": "interrupted"})
++    elif failure == "frame":
++        (attempt.path / "frame.bin").write_bytes(b"changed")
++    else:
++        payload = json.dumps({"worker_error": {"type": "FixtureError"}}).encode()
++        frame = struct.pack(">I", len(payload)) + payload
++        (attempt.path / "frame.bin").write_bytes(frame)
++        status = {
++            "worker_exit_code": 2,
++            "frame_bytes": len(frame),
++            "frame_sha256": hashlib.sha256(frame).hexdigest(),
++        }
++        replace(attempt.path / "worker-exit.json", status)
++    result = adapter.receipt(attempt, cleaned)
++    assert result["runtime_facts"]["state"] == "infrastructure_failure"
++    if failure != "counter_missing":
++        assert result["runtime_facts"]["resource_events"] == dict.fromkeys(
++            adapter.COUNTERS, 0
++        )
++    if failure != "frame":
++        assert result["payload"] is not None
++
++
++@pytest.mark.parametrize(
++    "change",
++    ["identity", "phase", "freeze", "nonzero", "negative", "duplicate", "invalid"],
++)
++def test_counter_contract_rejects_unknown_or_invalid(observations, change):
++    first, last = observations
++    if change == "identity":
++        last["pid"] += 1
++    elif change == "phase":
++        last["phase"] = "baseline"
++    elif change == "freeze":
++        last["cgroup_events_after"] = "frozen 0"
++    elif change == "nonzero":
++        first["events"]["pids.events"] = "max 1"
++    elif change == "negative":
++        last["events"]["pids.events"] = "max -1"
++    elif change == "duplicate":
++        last["events"]["pids.events"] = "max 0\nmax 0"
++    else:
++        last["events"]["pids.events"] = "max missing"
++    with pytest.raises(ValueError):
++        adapter.resource_delta(first, last)
++
++
++@pytest.mark.parametrize("change", ["limit", "privileges", "apparmor", "ancestor", "cpu"])
++def test_observed_restrictions_required(observations, config, change):
++    first = observations[0]
++    if change == "limit":
++        first["limits"]["pids.max"] = "max"
++    elif change == "privileges":
++        first["status"] = first["status"].replace("NoNewPrivs:\t1", "NoNewPrivs:\t0")
++    elif change == "apparmor":
++        first["apparmor"] = "unconfined"
++    elif change == "ancestor":
++        first["ancestors"]["/sys/fs/cgroup"]["memory.max"] = "1"
++    else:
++        first["ancestors"]["/sys/fs/cgroup"]["cpu.max"] = "1 100000"
++    with pytest.raises(ValueError):
++        adapter.validate_observation(first, config)
++
++
++def test_isolation_command_and_status(attempt):
++    args = adapter.create_args(attempt)
++    assert "--init=false" in args and "--init" not in args
++    assert "--read-only" in args and args[args.index("--network") + 1] == "none"
++    assert "fsize=-1:-1" in args
++    assert "-i" in args and "/opt/lcb/supervisor.py" in args
++    value = {"worker_exit_code": 0, "frame_bytes": 2000000, "frame_sha256": "a" * 64}
++    assert adapter.worker_status(value) == value
++    for key, bad in (
++        ("worker_exit_code", True),
++        ("frame_bytes", -1),
++        ("frame_sha256", "oops"),
++    ):
++        with pytest.raises(ValueError):
++            adapter.worker_status({**value, key: bad})
++    with pytest.raises(ValueError):
++        adapter.worker_status({**value, "unexpected": True})
++    assert adapter.systemd_quote('a%"\\') == '"a%%\\"\\\\"'
++
++
++@pytest.mark.parametrize("target", [bootstrap, supervisor])
++def test_descriptor_protection_calls_set_and_get(target):
++    calls = []
++
++    def prctl(*args):
++        calls.append(args)
++        return 0
++
++    target.protect(prctl)
++    assert calls == [(4, 0, 0, 0, 0), (3, 0, 0, 0, 0)]
++    for replies in ((-1,), (0, 1)):
++        values = iter(replies)
++        with pytest.raises(RuntimeError):
++            target.protect(lambda *_, values=values: next(values))
++
++
++def test_bootstrap_configures_real_start_method(monkeypatch):
++    calls = []
++    monkeypatch.setattr(bootstrap, "protect", lambda: calls.append("protect"))
++    monkeypatch.setattr(bootstrap.signal, "signal", lambda *_: None)
++    monkeypatch.setattr(
++        Path, "write_text", lambda path, text: calls.append((str(path), text))
++    )
++    monkeypatch.setattr(
++        bootstrap.multiprocessing,
++        "set_start_method",
++        lambda *a, **k: calls.append((a, k)),
++    )
++    monkeypatch.setattr(bootstrap.runpy, "run_path", lambda *a, **k: calls.append((a, k)))
++    bootstrap.main()
++    assert calls[0] == ("/proc/self/oom_score_adj", "1000")
++    assert calls[1] == "protect"
++    assert calls[2] == (("fork",), {"force": True})
++    assert calls[3][0] == ("/opt/oellm/posttrain_lcb_worker.py",)
++
++
++def test_supervisor_drain_and_reaping():
++    written = bytearray()
++
++    def write(fd, chunk):
++        assert fd == 9
++        written.extend(chunk[:2])
++        return min(2, len(chunk))
++
++    supervisor.write_all(9, b"abcdef", write)
++    assert written == b"abcdef"
++    with pytest.raises(OSError):
++        supervisor.write_all(1, b"x", lambda *_: 0)
++    checksum = hashlib.sha256()
++    chunks = iter((b"abc", b""))
++    assert supervisor.drain(1, 9, checksum, lambda *_: next(chunks), write) == (3, True)
++
++    def unavailable(*_):
++        raise BlockingIOError
++
++    assert supervisor.drain(1, 9, checksum, unavailable, write) == (0, False)
++    dead = iter(((12, 0), (0, 0)))
++    supervisor.reap(lambda *_: next(dead))
++
++    def no_children(*_):
++        raise ChildProcessError
++
++    supervisor.reap(no_children)
++
++
++def test_supervisor_relay_drains_exited_worker():
++    incoming, outgoing = os.pipe()
++    result_in, result_out = os.pipe()
++    os.write(outgoing, b"post-exit-frame")
++    os.close(outgoing)
++    with os.fdopen(incoming, "rb") as source:
++        child = SimpleNamespace(stdout=source, poll=lambda: 0, wait=lambda: 0)
++        result = supervisor.relay(child, result_out)
++    os.close(result_out)
++    with os.fdopen(result_in, "rb") as output:
++        assert output.read() == b"post-exit-frame"
++    assert result["frame_bytes"] == 15
++    assert result["worker_exit_code"] == 0
++
++
++@pytest.fixture
++def deployment(tmp_path, config, monkeypatch):
++    roles = (
++        "runner",
++        "controller",
++        "worker",
++        "image",
++        "official_source",
++        "supervisor",
++        "bootstrap",
++        "observer",
++        "observer_python",
++        "docker_cli",
++        "systemd_run",
++        "systemctl",
++        "image_manifest",
++        "sudo",
++        "timeout",
++    )
++    files = []
++    for role in roles:
++        target = tmp_path / role
++        target.write_text("synthetic " + role)
++        files.append({"role": role, "path": str(target), **adapter.pin(target)})
++    runtime = {
++        "files": files,
++        "argv": [str(tmp_path / "runner"), "-I", str(tmp_path / "controller")],
++        "docker": config,
++    }
++    p = {
++        "runtime": runtime,
++        "runtime_identity": adapter.digest(runtime),
++        "simulation": True,
++    }
++    adapter.save(tmp_path / "runtime.json", p)
++    adapter.save(
++        tmp_path / "input.json",
++        {
++            "runtime_identity": p["runtime_identity"],
++            "simulation": True,
++            "binding": {"synthetic": True},
++            "job": {"op": "grade-lcb"},
++        },
++    )
++    monkeypatch.setattr(adapter, "protected", lambda *_: None)
++    monkeypatch.setattr(adapter, "image_binding", lambda *args: {})
++    return tmp_path, p
++
++
++def test_explicit_deployment_profile_and_changed_sources(deployment):
++    path, original = deployment
++    p, files, config = adapter.profile(path)
++    assert p == original and files["runner"] == str(path / "runner")
++    assert config["socket"] == "/var/run/docker.sock"
++    (path / "worker").write_text("changed")
++    with pytest.raises(ValueError, match="file changed"):
++        adapter.profile(path)
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "relative",
++        "missing",
++        "budget",
++        "observer_time",
++        "stop_time",
++        "argv",
++        "image",
++        "socket",
++        "identity",
++        "duplicate",
++    ],
++)
++def test_deployment_profile_rejects_implicit_or_drifted_runtime(deployment, change):
++    path, p = deployment
++    runtime = p["runtime"]
++    if change == "relative":
++        runtime["files"][0]["path"] = "runner"
++    elif change == "missing":
++        runtime["files"].pop()
++    elif change == "budget":
++        runtime["docker"]["pids"] = True
++    elif change == "observer_time":
++        runtime["docker"]["observer_seconds"] = 1
++    elif change == "stop_time":
++        runtime["docker"]["stop_seconds"] = 1
++    elif change == "argv":
++        runtime["argv"][1] = "-c"
++    elif change == "image":
++        runtime["docker"]["image_id"] = "latest"
++    elif change == "socket":
++        runtime["docker"]["socket"] = "/unqualified.sock"
++    elif change == "duplicate":
++        runtime["files"].append(runtime["files"][0])
++    p["runtime_identity"] = adapter.digest(runtime) if change != "identity" else "wrong"
++    replace(path / "runtime.json", p)
++    with pytest.raises(ValueError):
++        adapter.profile(path)
++
++
++def test_root_observer_protection(tmp_path):
++    adapter.protected(Path("/usr/bin/true").resolve())
++    with pytest.raises(ValueError, match="Absolute"):
++        adapter.protected("relative")
++    target = tmp_path / "observer"
++    target.write_text("synthetic")
++    with pytest.raises(ValueError, match="root-owned"):
++        adapter.protected(target)
++    link = tmp_path / "link"
++    link.symlink_to("/usr/bin/true")
++    with pytest.raises(ValueError, match="Absolute"):
++        adapter.protected(link)
++
++
++def test_bounded_command_preserves_output_and_kills_timeout():
++    result = adapter.bounded([sys.executable, "-c", "print('synthetic')"], 2)
++    assert result.returncode == 0 and result.stdout == b"synthetic\n"
++    with pytest.raises(subprocess.TimeoutExpired):
++        adapter.bounded([sys.executable, "-c", "import time;time.sleep(10)"], 0.02)
++
++
++def completed(stdout=b"", stderr=b"", code=0):
++    return subprocess.CompletedProcess([], code, stdout, stderr)
++
++
++def owned_container(attempt):
++    return {
++        "Id": "a" * 64,
++        "Name": "/" + attempt.spec["name"],
++        "Image": attempt.config["image_id"],
++        "Config": {
++            "Labels": {
++                "oellm.lcb.owner": adapter.OWNER,
++                "oellm.lcb.nonce": attempt.spec["nonce"],
++            }
++        },
++        "State": {"Pid": 25, "Running": True, "Paused": False},
++    }
++
++
++def test_owned_docker_inspection_and_refusal(attempt, monkeypatch):
++    current = owned_container(attempt)
++    calls = []
++    attempt.files["docker_cli"] = "/qualified/docker"
++
++    def bounded(argv, seconds):
++        calls.append((argv, seconds))
++        return completed(json.dumps([current]).encode())
++
++    monkeypatch.setattr(adapter, "bounded", bounded)
++    assert attempt.owned() == current
++    assert calls[0][0][:2] == ["/qualified/docker", "--host=unix:///var/run/docker.sock"]
++    assert calls[0][1] == attempt.config["command_seconds"]
++    (attempt.path / "cid").write_text(current["Id"])
++    assert attempt.owned(4) == current and calls[-1][1] == 4
++    current["Config"]["Labels"]["oellm.lcb.owner"] = "someone-else"
++    with pytest.raises(ValueError, match="non-owned"):
++        attempt.owned()
++    monkeypatch.setattr(
++        attempt,
++        "docker",
++        lambda *a, **k: completed(stderr=b"Error: No such object: absent", code=1),
++    )
++    assert attempt.inspect("absent") is None
++    monkeypatch.setattr(
++        attempt, "docker", lambda *a, **k: completed(stderr=b"daemon unavailable", code=1)
++    )
++    with pytest.raises(ValueError, match="unavailable"):
++        attempt.inspect("absent")
++    monkeypatch.setattr(attempt, "inspect", lambda *args: None)
++    assert attempt.owned() is None
++
++
++@pytest.mark.parametrize(
++    "failure", [None, "timeout", "exit", "identity", "counter", "reserve"]
++)
++def test_privileged_observer_records_success_and_unknowns(
++    attempt, observations, monkeypatch, failure
++):
++    (attempt.path / "baseline.json").unlink()
++    observation = observations[0]
++    observation["observer_uid"] = 0
++    attempt.files.update(
++        {
++            role: "/synthetic/" + role
++            for role in ("observer", "sudo", "timeout", "observer_python")
++        }
++    )
++    attempt.spec["observer_pin"] = {"synthetic": True}
++    monkeypatch.setattr(adapter, "protected", lambda *_: None)
++    monkeypatch.setattr(adapter, "pin", lambda *_: {"synthetic": True})
++    if failure == "identity":
++        observation["pid"] += 1
++    if failure == "counter":
++        observation["events"]["pids.events"] = "max 1"
++
++    def run(command, **kwargs):
++        assert command[0] == "/synthetic/sudo"
++        assert command[2] == "/synthetic/timeout"
++        assert "--kill-after=1" in command and "-I" in command
++        assert kwargs["timeout"] == 5
++        if failure == "timeout":
++            raise subprocess.TimeoutExpired(command, 5)
++        return completed(
++            json.dumps(observation).encode(), code=1 if failure == "exit" else 0
++        )
++
++    monkeypatch.setattr(adapter.subprocess, "run", run)
++    if failure:
++        with pytest.raises((ValueError, subprocess.TimeoutExpired)):
++            attempt.capture(
++                owned_container(attempt), "baseline", 1 if failure == "reserve" else None
++            )
++    else:
++        assert attempt.capture(owned_container(attempt), "baseline")["observer_uid"] == 0
++    if failure == "timeout":
++        assert (
++            adapter.read(attempt.path, "observer-baseline.json")[
++                "root_termination_proved"
++            ]
++            is False
++        )
++
++
++@pytest.mark.parametrize("paused", [True, False])
++def test_whole_container_freeze_before_observation(attempt, monkeypatch, paused):
++    current = owned_container(attempt)
++    current["State"]["Paused"] = paused
++    calls = []
++
++    def docker(*args, **_):
++        calls.append(args)
++        current["State"]["Paused"] = True
++        return completed()
++
++    monkeypatch.setattr(attempt, "docker", docker)
++    monkeypatch.setattr(attempt, "owned", lambda *_: current)
++    monkeypatch.setattr(attempt, "capture", lambda *args: calls.append(args))
++    attempt.freeze(current)
++    assert calls[-1][1] == "final_frozen"
++    assert len(calls) == (1 if paused else 2)
++
++
++@pytest.mark.parametrize(
++    "mode",
++    [
++        "normal",
++        "absent",
++        "unknown_cgroup",
++        "capture_failure",
++        "refused",
++        "budget",
++        "delayed_absence",
++    ],
++)
++def test_cleanup_owns_tree_and_never_rewrites_receipt(
++    attempt, tmp_path, monkeypatch, mode
++):
++    cgroup_root = tmp_path / "cgroups"
++    first = adapter.read(attempt.path, "baseline.json")
++    cgroup = cgroup_root / first["cgroup"].lstrip("/")
++    cgroup.mkdir(parents=True)
++    first["cgroup_identity"] = adapter.identity(cgroup)
++    first["parent_identity"] = adapter.identity(cgroup.parent)
++    replace(attempt.path / "baseline.json", first)
++    current = owned_container(attempt)
++    calls = []
++    real_path = Path
++    monkeypatch.setattr(
++        adapter,
++        "Path",
++        lambda value: cgroup_root if str(value) == "/sys/fs/cgroup" else real_path(value),
++    )
++    if mode == "absent":
++        current = None
++        cgroup.rmdir()
++    if mode == "unknown_cgroup":
++        (attempt.path / "baseline.json").unlink()
++    if mode == "capture_failure":
++        (attempt.path / "final.json").unlink()
++
++    def owned(*_):
++        nonlocal current
++        if mode == "delayed_absence" and calls and current is not None:
++            cgroup.rmdir()
++            current = None
++        if mode == "refused":
++            raise ValueError("wrong owner")
++        return current
++
++    def docker(*args, **_):
++        nonlocal current
++        calls.append(args)
++        if mode != "delayed_absence":
++            cgroup.rmdir()
++            current = None
++        return completed()
++
++    def freeze(*_):
++        raise RuntimeError("synthetic final observation outage")
++
++    monkeypatch.setattr(attempt, "owned", owned)
++    monkeypatch.setattr(attempt, "inspect", lambda *_: current)
++    monkeypatch.setattr(attempt, "docker", docker)
++    monkeypatch.setattr(attempt, "freeze", freeze)
++    monkeypatch.setenv("SERVICE_RESULT", "success")
++    if mode == "budget":
++        attempt.config["cleanup_seconds"] = 1
++    result = adapter.cleanup(attempt)
++    assert result["positive"] is (
++        mode in ("normal", "absent", "capture_failure", "delayed_absence", "budget")
++    )
++    if mode == "capture_failure":
++        assert "final_capture_error" in result
++    if mode == "refused":
++        assert not calls
++    receipt_pin = adapter.pin(attempt.path / "receipt.json")
++    cleanup_pin = adapter.pin(attempt.path / "cleanup.json")
++    adapter.cleanup(attempt)
++    assert adapter.pin(attempt.path / "receipt.json") == receipt_pin
++    assert adapter.pin(attempt.path / "cleanup.json") == cleanup_pin
++    assert len(list(attempt.path.glob("cleanup-[a-f0-9]*.json"))) == 2
++
++
++@pytest.fixture
++def proc_fixture(tmp_path):
++    proc, cgroups = tmp_path / "proc", tmp_path / "cgroups"
++    process = proc / "25"
++    process.mkdir(parents=True)
++    scope = "/system.slice/docker-synthetic.scope"
++    cg = cgroups / scope.lstrip("/")
++    cg.mkdir(parents=True)
++    (process / "cgroup").write_text("0::" + scope)
++    (process / "stat").write_text(
++        "25 (name with ) parentheses) " + " ".join(["S"] + ["0"] * 18 + ["100"])
++    )
++    (process / "status").write_text("NoNewPrivs: 1\n")
++    (process / "mountinfo").write_text("synthetic mount\n")
++    (process / "attr").mkdir()
++    (process / "attr/current").write_text("docker-default (enforce)")
++    (process / "ns").mkdir()
++    for name in ("pid", "mnt", "net", "ipc", "uts", "user", "cgroup"):
++        (process / "ns" / name).symlink_to(name + ":[fixture]")
++    (proc / "self").mkdir()
++    (proc / "self/mountinfo").write_text("1 2 3 - ext4 x\n4 5 6 - cgroup2 cgroup rw\n")
++    for name in observer.LIMITS:
++        (cg / name).write_text("max")
++    for name, value in {
++        "pids.events": "max 0",
++        "memory.events": "oom 0\noom_kill 0",
++        "cgroup.events": "frozen 1",
++        "cgroup.procs": "25",
++        "pids.current": "1",
++    }.items():
++        (cg / name).write_text(value)
++    (cgroups / "pids.max").write_text("max")
++    return proc, cgroups, cg
++
++
++def test_observer_captures_exact_lifetime_scope(proc_fixture):
++    proc, cgroups, _ = proc_fixture
++    baseline = observer.collect(25, "baseline", proc, cgroups)
++    final = observer.collect(25, "final_frozen", proc, cgroups)
++    assert baseline["pid_starttime"] == 100
++    assert final["process_ids"] == [25]
++    assert final["namespaces"]["pid"] == "pid:[fixture]"
++    assert final["host_cgroup_mounts"] == ["4 5 6 - cgroup2 cgroup rw"]
++    assert len(final["ancestors"]) == 2
++
++
++@pytest.mark.parametrize("failure", ["scope", "freeze", "identity", "starttime"])
++def test_observer_refuses_identity_or_freeze_drift(proc_fixture, monkeypatch, failure):
++    proc, cgroups, cg = proc_fixture
++    if failure == "scope":
++        (proc / "25/cgroup").write_text("0::/someone-else")
++    elif failure == "freeze":
++        (cg / "cgroup.events").write_text("frozen 0")
++    elif failure == "identity":
++        real_identity = observer.identity
++        seen = 0
++
++        def changing(path):
++            nonlocal seen
++            value = real_identity(path)
++            if path == cg:
++                seen += 1
++                if seen > 1:
++                    value["ino"] += 1
++            return value
++
++        monkeypatch.setattr(observer, "identity", changing)
++    else:
++        real_read = Path.read_text
++        seen = 0
++
++        def changing(path, *args, **kwargs):
++            nonlocal seen
++            raw = real_read(path, *args, **kwargs)
++            if path == proc / "25/stat":
++                seen += 1
++                if seen > 1:
++                    return raw.replace("100", "101")
++            return raw
++
++        monkeypatch.setattr(Path, "read_text", changing)
++    with pytest.raises(ValueError):
++        observer.collect(25, "final_frozen", proc, cgroups)
++
++
++def test_observer_cli_rejects_invalid_request(monkeypatch, capsys):
++    for args in ([], ["1", "bad"], ["0", "baseline"], ["-1", "baseline"]):
++        with pytest.raises(ValueError):
++            observer.main(args)
++    monkeypatch.setattr(observer, "collect", lambda *args: {"args": args})
++    observer.main(["1", "baseline"])
++    assert json.loads(capsys.readouterr().out) == {"args": [1, "baseline"]}
++    monkeypatch.setattr(sys, "argv", ["observer", "2", "final_frozen"])
++    observer.main()
++    assert json.loads(capsys.readouterr().out) == {"args": [2, "final_frozen"]}
++
++
++def test_supervisor_requires_pid_one_before_ready(monkeypatch):
++    monkeypatch.setattr(supervisor, "protect", lambda: None)
++    monkeypatch.setattr(supervisor.os, "getpid", lambda: 2)
++    with pytest.raises(RuntimeError, match="PID 1"):
++        supervisor.main()
++
++
++@pytest.mark.parametrize("valid", [True, False])
++def test_supervisor_gate_hold_and_reaping(monkeypatch, valid):
++    import io
++
++    calls = []
++    monkeypatch.setattr(supervisor, "protect", lambda: calls.append("protected"))
++    monkeypatch.setattr(supervisor.os, "getpid", lambda: 1)
++    monkeypatch.setattr(supervisor.signal, "signal", lambda *args: calls.append(args))
++    monkeypatch.setattr(supervisor.signal, "alarm", lambda *args: calls.append(args))
++    monkeypatch.setattr(
++        Path, "read_text", lambda *_: '{"nonce":"fixture","lifetime_seconds":100}'
++    )
++    monkeypatch.setattr(
++        sys,
++        "stdin",
++        SimpleNamespace(buffer=io.BytesIO(b"GO fixture\n" if valid else b"bad\n")),
++    )
++    monkeypatch.setattr(supervisor, "write_all", lambda *args: calls.append(args))
++    monkeypatch.setattr(
++        supervisor.subprocess,
++        "Popen",
++        lambda *args, **kwargs: calls.append((args, kwargs)),
++    )
++    monkeypatch.setattr(supervisor, "relay", lambda *_: {"worker_exit_code": 0})
++    monkeypatch.setattr(supervisor, "reap", lambda: calls.append("reap"))
++
++    def hold():
++        raise KeyboardInterrupt("synthetic end of PID1 lifetime hold")
++
++    monkeypatch.setattr(supervisor.signal, "pause", hold)
++    if valid:
++        with pytest.raises(KeyboardInterrupt):
++            supervisor.main()
++        assert "reap" in calls
++        assert any(
++            isinstance(item, tuple)
++            and item[0] == 2
++            and isinstance(item[1], bytes)
++            and item[1].startswith(b"DONE ")
++            for item in calls
++        )
++        handler = next(
++            item[1]
++            for item in calls
++            if isinstance(item, tuple) and item[0] == supervisor.signal.SIGCHLD
++        )
++        handler()
++    else:
++        assert supervisor.main() == 3
++    assert calls[0] == "protected"
++
++
++@pytest.mark.parametrize("eof", [True, False])
++def test_supervisor_relay_running_then_exit(monkeypatch, eof):
++    calls = []
++    polls = iter((None, None, 0))
++    child = SimpleNamespace(
++        stdout=SimpleNamespace(fileno=lambda: 7, close=lambda: calls.append("closed")),
++        poll=lambda: next(polls),
++        wait=lambda: -9,
++    )
++    monkeypatch.setattr(supervisor.os, "set_blocking", lambda *_: None)
++    selections = iter(([], [True]))
++    selector = SimpleNamespace(
++        register=lambda *_: None, select=lambda *_: next(selections)
++    )
++
++    class Context:
++        def __enter__(self):
++            return selector
++
++        def __exit__(self, *_):
++            return False
++
++    monkeypatch.setattr(supervisor, "drain", lambda *_: (2, eof))
++    result = supervisor.relay(child, selector_factory=Context)
++    assert result["worker_exit_code"] == -9 and result["frame_bytes"] == 4
++    assert calls == ["closed"]
++
++
++@pytest.mark.parametrize("completed_state", [True, False])
++def test_launch_arms_independent_cleanup_and_snapshots_code(
++    deployment, monkeypatch, completed_state
++):
++    directory, _ = deployment
++    captured = []
++
++    def run(argv):
++        captured.extend(argv)
++        adapter.save(
++            directory / "receipt.json",
++            {
++                "runtime_facts": {
++                    "state": "completed" if completed_state else "infrastructure_failure"
++                }
++            },
++        )
++        return completed(code=0 if completed_state else 1)
++
++    monkeypatch.setattr(adapter.subprocess, "run", run)
++    monkeypatch.setattr(adapter, "bounded", lambda *args: completed())
++    result = adapter.launch(directory / "input.json", directory)
++    assert result == (0 if completed_state else 1)
++    assert "--wait" in captured and "--expand-environment=no" in captured
++    cleanup = next(arg for arg in captured if arg.startswith("--property=ExecStopPost="))
++    assert '--phase" "cleanup"' in cleanup and cleanup.startswith(
++        "--property=ExecStopPost=:"
++    )
++    assert (directory / "controller.py").read_bytes() == (
++        directory / "controller"
++    ).read_bytes()
++    assert (directory / "input/input.json").stat().st_mode & 0o777 == 0o444
++    assert adapter.read(directory, "adapter.json")["simulation"] is True
++    with pytest.raises(FileExistsError):
++        adapter.launch(directory / "input.json", directory)
++
++
++def test_adapter_cli_dispatch_and_failure_retention(attempt, monkeypatch):
++    monkeypatch.setattr(adapter, "launch", lambda *args: 17)
++    assert (
++        adapter.main(
++            ["--input", str(attempt.path / "input.json"), "--output", str(attempt.path)]
++        )
++        == 17
++    )
++    monkeypatch.setattr(adapter, "cleanup", lambda *_: {"positive": True})
++    assert adapter.main(["--phase", "cleanup", "--output", str(attempt.path)]) == 0
++    monkeypatch.setattr(adapter, "start", lambda *_: None)
++    assert adapter.main(["--phase", "start", "--output", str(attempt.path)]) == 0
++
++    def fail(*_):
++        raise RuntimeError("synthetic controller interruption")
++
++    monkeypatch.setattr(adapter, "start", fail)
++    with pytest.raises(RuntimeError):
++        adapter.main(["--phase", "start", "--output", str(attempt.path)])
++    assert "interruption" in adapter.read(attempt.path, "controller-error.json")["error"]
++
++
++def inspectable(attempt):
++    current = owned_container(attempt)
++    c = attempt.config
++    current["HostConfig"] = {
++        "NetworkMode": "none",
++        "IpcMode": "none",
++        "PidMode": "",
++        "CgroupnsMode": "private",
++        "Privileged": False,
++        "ReadonlyRootfs": True,
++        "Init": False,
++        "CapDrop": ["ALL"],
++        "Memory": c["memory_bytes"],
++        "MemorySwap": c["memory_bytes"],
++        "PidsLimit": c["pids"],
++        "CpuQuota": c["cpu_quota"],
++        "CpuPeriod": c["cpu_period"],
++        "SecurityOpt": ["no-new-privileges", "apparmor=docker-default"],
++        "CapAdd": None,
++        "Devices": [],
++        "DeviceRequests": None,
++        "DeviceCgroupRules": None,
++        "GroupAdd": None,
++        "Runtime": "runc",
++        "UsernsMode": "",
++        "UTSMode": "",
++        "OomKillDisable": False,
++        "Sysctls": None,
++        "Tmpfs": {"/tmp": f"rw,noexec,nosuid,nodev,size={c['tmp_bytes']},mode=1777"},
++        "Ulimits": [
++            {"Name": "core", "Hard": 0, "Soft": 0},
++            {"Name": "nofile", "Hard": c["nofile"], "Soft": c["nofile"]},
++            {"Name": "fsize", "Hard": -1, "Soft": -1},
++        ],
++        "MaskedPaths": ["/proc/kcore", "/proc/keys", "/sys/firmware"],
++        "ReadonlyPaths": ["/proc/sys", "/proc/irq", "/proc/sysrq-trigger"],
++    }
++    current["Config"].update(User=f"{c['uid']}:{c['uid']}", Volumes=None)
++    command = adapter.create_args(attempt)
++    current["Config"].update(
++        Entrypoint=["/usr/bin/env"], Cmd=command[command.index(c["image_id"]) + 1 :]
++    )
++    current["Mounts"] = [
++        {
++            "Type": "bind",
++            "Source": str(attempt.path / "input"),
++            "Destination": "/input",
++            "RW": False,
++        }
++    ]
++    return current
++
++
++def test_docker_rejects_weaker_namespace_or_host_mount(attempt):
++    current = inspectable(attempt)
++    adapter.validate_container(current, attempt)
++    current["HostConfig"].pop("Sysctls")
++    current["HostConfig"]["Ulimits"].reverse()
++    adapter.validate_container(current, attempt)
++    for key, value in (("NetworkMode", "host"), ("Privileged", True), ("Init", True)):
++        changed = copy.deepcopy(current)
++        changed["HostConfig"][key] = value
++        with pytest.raises(ValueError):
++            adapter.validate_container(changed, attempt)
++    current["Mounts"][0]["RW"] = True
++    with pytest.raises(ValueError, match="filesystem"):
++        adapter.validate_container(current, attempt)
++
++
++FAKE_ATTACH = r"""
++import hashlib,json,os,signal,sys,time
++mode=sys.argv[1]
++if mode=='ignore_term': signal.signal(signal.SIGTERM,signal.SIG_IGN)
++os.write(2,b'READY\n')
++assert sys.stdin.buffer.readline().startswith(b'GO ')
++if mode=='eof': sys.exit(0)
++if mode=='invalid':
++    os.write(2,b'INVALID\n')
++else:
++    raw=b'x'*2097152
++    if mode=='late_stdout':
++        os.write(2,b'DONE '+json.dumps({'worker_exit_code':0,'frame_bytes':len(raw),'frame_sha256':hashlib.sha256(raw).hexdigest()}).encode()+b'\n')
++        time.sleep(.03)
++    for start in range(0,len(raw),65536):
++        data=raw[start:start+65536]
++        while data: data=data[os.write(1,data):]
++    if mode!='late_stdout':
++        status={'worker_exit_code':0,'frame_bytes':len(raw),'frame_sha256':hashlib.sha256(raw).hexdigest()}
++        if mode=='bad_hash': status['frame_sha256']='a'*64
++        os.write(2,b'DONE '+json.dumps(status).encode()+b'\n')
++while True: time.sleep(1)
++"""
++
++
++@pytest.mark.parametrize(
++    "mode",
++    [
++        "normal",
++        "late_stdout",
++        "ignore_term",
++        "eof",
++        "invalid",
++        "bad_hash",
++        "retained_hash",
++    ],
++)
++def test_start_streams_full_evidence_and_enforces_protocol(attempt, monkeypatch, mode):
++    for name in ("frame.bin", "worker-exit.json", "frame-binding.json"):
++        (attempt.path / name).unlink()
++    current = inspectable(attempt)
++    attempt.files["docker_cli"] = "/fixture/docker"
++    attempt.config["command_seconds"] = 0.05
++    calls = []
++    manifest = attempt.path / "image-manifest.json"
++    manifest.write_text(
++        json.dumps({"image_id": attempt.config["image_id"], "image_kind": "fixture"})
++    )
++    attempt.files["image_manifest"] = str(manifest)
++
++    def docker(*args):
++        if args[0] == "info":
++            return completed(json.dumps(attempt.config["host"]).encode())
++        if args[0] == "image":
++            return completed(
++                json.dumps(
++                    [
++                        {
++                            "Id": attempt.config["image_id"],
++                            "Config": {"Labels": {"oellm.lcb.image_kind": "fixture"}},
++                        }
++                    ]
++                ).encode()
++            )
++        return completed()
++
++    monkeypatch.setattr(attempt, "docker", docker)
++    monkeypatch.setattr(attempt, "owned", lambda: current)
++    monkeypatch.setattr(attempt, "capture", lambda *args: calls.append("baseline"))
++    monkeypatch.setattr(attempt, "freeze", lambda *args: calls.append("frozen"))
++    if mode == "retained_hash":
++        monkeypatch.setattr(adapter, "pin", lambda *_: {"sha256": "0" * 64, "bytes": 0})
++    real_popen = subprocess.Popen
++    monkeypatch.setattr(
++        adapter.subprocess,
++        "Popen",
++        lambda *args, **kwargs: real_popen(
++            [sys.executable, "-c", FAKE_ATTACH, mode], **kwargs
++        ),
++    )
++    if mode in ("eof", "invalid", "bad_hash", "retained_hash"):
++        with pytest.raises(ValueError):
++            adapter.start(attempt)
++        assert not (attempt.path / "frame-binding.json").exists()
++    else:
++        adapter.start(attempt)
++        assert (attempt.path / "frame.bin").stat().st_size == 2097152
++        assert adapter.read(attempt.path, "frame-binding.json")["verified"] is True
++        assert calls == ["baseline", "frozen"]
++
++
++def test_script_entrypoints(monkeypatch):
++    import ctypes
++    import multiprocessing
++    import runpy
++
++    monkeypatch.setattr(sys, "argv", ["controller", "--help"])
++    with pytest.raises(SystemExit) as result:
++        runpy.run_path(adapter.__file__, run_name="__main__")
++    assert result.value.code == 0
++    monkeypatch.setattr(sys, "argv", ["observer"])
++    with pytest.raises(ValueError):
++        runpy.run_path(str(RESOURCES / "observer.py"), run_name="__main__")
++    monkeypatch.setattr(
++        ctypes, "CDLL", lambda *a, **k: SimpleNamespace(prctl=lambda *_: 0)
++    )
++    monkeypatch.setattr(os, "getpid", lambda: 2)
++    with pytest.raises(RuntimeError, match="PID 1"):
++        runpy.run_path(str(RESOURCES / "supervisor.py"), run_name="__main__")
++    real_run_path = runpy.run_path
++    monkeypatch.setattr(multiprocessing, "set_start_method", lambda *a, **k: None)
++    monkeypatch.setattr(runpy, "run_path", lambda *a, **k: None)
++    monkeypatch.setattr(Path, "write_text", lambda *args: None)
++    monkeypatch.setattr(bootstrap.signal, "signal", lambda *args: None)
++    with pytest.raises(SystemExit) as finished:
++        real_run_path(str(RESOURCES / "bootstrap.py"), run_name="__main__")
++    assert finished.value.code == 0
++
++
++def test_privileged_final_capture_keeps_typed_events(attempt, observations, monkeypatch):
++    (attempt.path / "final.json").unlink()
++    last = observations[1]
++    last["observer_uid"] = 0
++    last["events"]["pids.events"] = "max 3"
++    attempt.files.update(
++        {
++            role: "/synthetic/" + role
++            for role in ("observer", "sudo", "timeout", "observer_python")
++        }
++    )
++    attempt.spec["observer_pin"] = {"synthetic": True}
++    monkeypatch.setattr(adapter, "protected", lambda *_: None)
++    monkeypatch.setattr(adapter, "pin", lambda *_: {"synthetic": True})
++    monkeypatch.setattr(
++        adapter.subprocess, "run", lambda *a, **k: completed(json.dumps(last).encode())
++    )
++    result = attempt.capture(owned_container(attempt), "final_frozen")
++    assert adapter.counters(result)["pids_max"] == 3
++
++
++@pytest.fixture
++def image_fixture(tmp_path):
++    files = {}
++    for role in ("worker", "supervisor", "bootstrap", "official_source"):
++        target = tmp_path / role
++        target.write_text(
++            json.dumps({"files": {}}) if role == "official_source" else role
++        )
++        files[role] = str(target)
++    layer = b"authored OCI layer bytes"
++    config = b"{}"
++    blob = json.dumps(
++        {
++            "config": {"digest": "sha256:" + hashlib.sha256(config).hexdigest()},
++            "layers": [{"digest": "sha256:" + hashlib.sha256(layer).hexdigest()}],
++        }
++    ).encode()
++    image_id = "sha256:" + hashlib.sha256(blob).hexdigest()
++    archive = tmp_path / "image.tar"
++    contents = {
++        "index.json": json.dumps({"manifests": [{"digest": image_id}]}).encode(),
++        "blobs/sha256/" + image_id[7:]: blob,
++        "blobs/sha256/" + hashlib.sha256(config).hexdigest(): config,
++        "blobs/sha256/" + hashlib.sha256(layer).hexdigest(): layer,
++    }
++
++    def write_archive():
++        with tarfile.open(archive, "w") as tar:
++            for name, raw in contents.items():
++                member = tarfile.TarInfo(name)
++                member.size = len(raw)
++                tar.addfile(member, io.BytesIO(raw))
++
++    write_archive()
++    files["image"] = str(archive)
++    manifest = {
++        "image_id": image_id,
++        "image_kind": "native",
++        "python_startup_files": {},
++        "files": {
++            path: adapter.pin(files[role])
++            for role, path in {
++                "worker": "/opt/oellm/posttrain_lcb_worker.py",
++                "official_source": "/opt/oellm/resources/posttrain-lcb-worker-source.json",
++                "supervisor": "/opt/lcb/supervisor.py",
++                "bootstrap": "/opt/lcb/bootstrap.py",
++            }.items()
++        },
++    }
++    manifest["files"]["/opt/lcb/IMAGE_SOURCES.json"] = {"sha256": "0" * 64, "bytes": 0}
++    path = tmp_path / "manifest.json"
++    path.write_text(json.dumps(manifest))
++    files["image_manifest"] = str(path)
++    return files, {"image_id": image_id}, manifest, contents, write_archive
++
++
++def test_immutable_archive_and_extracted_source_binding(image_fixture):
++    files, settings, manifest, _, _ = image_fixture
++    assert adapter.image_binding(files, settings, False) == manifest
++    manifest["image_kind"] = "fixture"
++    manifest["files"]["/opt/lcb/maintained_worker.py"] = {"sha256": "0" * 64, "bytes": 0}
++    Path(files["image_manifest"]).write_text(json.dumps(manifest))
++    assert adapter.image_binding(files, settings, True) == manifest
++    with pytest.raises(ValueError, match="simulation"):
++        adapter.image_binding(files, settings, False)
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "image",
++        "source",
++        "official",
++        "index",
++        "descriptor",
++        "layer",
++        "startup",
++        "extra",
++        "missing",
++    ],
++)
++def test_image_pin_cannot_name_different_loaded_bytes(image_fixture, fault):
++    files, settings, manifest, contents, write_archive = image_fixture
++    if fault == "image":
++        manifest["image_id"] = "sha256:" + "0" * 64
++    elif fault == "source":
++        manifest["files"]["/opt/lcb/bootstrap.py"]["bytes"] += 1
++    elif fault == "official":
++        manifest["files"]["/opt/official/lcb_runner/unexpected.py"] = {
++            "sha256": "0" * 64,
++            "bytes": 0,
++        }
++    elif fault == "index":
++        contents["index.json"] = b'{"manifests":[]}'
++    elif fault == "descriptor":
++        contents["blobs/sha256/" + settings["image_id"][7:]] += b" "
++    elif fault == "startup":
++        manifest["python_startup_files"][
++            "/usr/local/lib/python3.11/site-packages/evil.pth"
++        ] = {"sha256": "0" * 64, "bytes": 0}
++    elif fault == "extra":
++        manifest["files"]["/opt/lcb/evil.py"] = {"sha256": "0" * 64, "bytes": 0}
++    elif fault == "missing":
++        del manifest["files"]["/opt/lcb/IMAGE_SOURCES.json"]
++    else:
++        key = next(
++            key for key, raw in contents.items() if raw == b"authored OCI layer bytes"
++        )
++        contents[key] = b"corrupt layer"
++    Path(files["image_manifest"]).write_text(json.dumps(manifest))
++    write_archive()
++    with pytest.raises(ValueError):
++        adapter.image_binding(files, settings, True)
++
++
++def test_cleanup_evidence_and_partial_bytes_survive_errors(tmp_path):
++    first = tmp_path / "first.json"
++    adapter.record_first(first, {"attempt": 1})
++    adapter.record_first(first, {"attempt": 2})
++    assert adapter.read(tmp_path, "first.json") == {"attempt": 1}
++    assert len(list(tmp_path.glob("first-*.json"))) == 2
++    with pytest.raises(InterruptedError):
++        with adapter.evidence_file(tmp_path / "partial.bin") as stream:
++            stream.write(b"partial worker frame")
++            raise InterruptedError("fixture SIGTERM")
++    assert (tmp_path / "partial.bin").read_bytes() == b"partial worker frame"
++    observed = adapter.command_evidence(completed(stdout=b"\xff", stderr=b"\xfe", code=1))
++    assert observed["stdout_base64"] == "/w==" and observed["stderr_base64"] == "/g=="
++
++
++def test_evidence_short_writes_are_completed_and_invalid_counts_refused():
++    observed = bytearray()
++
++    def short(chunk):
++        observed.extend(chunk[:2])
++        return len(chunk[:2])
++
++    adapter.write_all(SimpleNamespace(write=short), b"abcde")
++    assert observed == b"abcde"
++    for result in (None, 0, -1, 9):
++        with pytest.raises(ValueError, match="Incomplete evidence write"):
++            adapter.write_all(
++                SimpleNamespace(write=lambda _, value=result: value), b"abc"
++            )
++
++
++@pytest.mark.parametrize("kill_owner", [False, True])
++def test_concurrent_cleanup_waits_for_lock_and_survives_killed_owner(
++    attempt, monkeypatch, kill_owner
++):
++    context = multiprocessing.get_context("fork")
++    entered = [context.Event(), context.Event()]
++    attempted = [context.Event(), context.Event()]
++    release = context.Event()
++
++    def locked(current):
++        entered[current.index].set()
++        if current.index == 0:
++            assert release.wait(5)
++        return {"positive": True}
++
++    def run(index):
++        attempted[index].set()
++        adapter.cleanup(SimpleNamespace(path=attempt.path, index=index))
++
++    monkeypatch.setattr(adapter, "cleanup_locked", locked)
++    first, second = [context.Process(target=run, args=(index,)) for index in range(2)]
++    try:
++        first.start()
++        assert entered[0].wait(3)
++        second.start()
++        assert attempted[1].wait(3)
++        assert not entered[1].wait(0.1)
++        if kill_owner:
++            first.kill()
++        else:
++            release.set()
++        assert entered[1].wait(3)
++        first.join(3)
++        second.join(3)
++        assert first.exitcode == (-9 if kill_owner else 0)
++        assert second.exitcode == 0
++    finally:
++        for process in (first, second):
++            if process.is_alive():
++                process.kill()
++                process.join(3)
++
++
++def test_sigterm_handler_preserves_controller_failure(attempt, monkeypatch):
++    def start(_):
++        handler = adapter.signal.getsignal(adapter.signal.SIGTERM)
++        handler(adapter.signal.SIGTERM, None)
++
++    previous = adapter.signal.getsignal(adapter.signal.SIGTERM)
++    monkeypatch.setattr(adapter, "start", start)
++    with pytest.raises(InterruptedError):
++        adapter.main(["--phase", "start", "--output", str(attempt.path)])
++    assert adapter.signal.getsignal(adapter.signal.SIGTERM) == previous
++    assert "SIGTERM" in adapter.read(attempt.path, "controller-error.json")["error"]
++
++
++def test_bootstrap_failure_is_a_retained_worker_error(monkeypatch):
++    output = io.BytesIO()
++
++    def denied(*_):
++        raise PermissionError("authored procfs setup failure")
++
++    monkeypatch.setattr(Path, "write_text", denied)
++    monkeypatch.setattr(sys, "stdout", SimpleNamespace(buffer=output))
++    assert bootstrap.main() == 2
++    raw = output.getvalue()
++    assert struct.unpack(">I", raw[:4])[0] == len(raw) - 4
++    assert json.loads(raw[4:])["worker_error"]["type"] == "PermissionError"
++
++
++@pytest.mark.parametrize("fail", [True, False])
++def test_cleanup_guard_retirement_is_separate_from_tree_observation(
++    attempt, tmp_path, monkeypatch, fail
++):
++    attempt.files["systemctl"] = "/fixture/systemctl"
++    commands = []
++
++    def bounded(argv, seconds):
++        commands.append(argv)
++        if fail:
++            raise subprocess.TimeoutExpired(argv, seconds)
++        return completed()
++
++    monkeypatch.setattr(adapter, "bounded", bounded)
++    test_cleanup_owns_tree_and_never_rewrites_receipt(
++        attempt, tmp_path, monkeypatch, "normal"
++    )
++    assert commands[0] == [
++        "/fixture/systemctl",
++        "--user",
++        "stop",
++        attempt.spec["name"] + "-guard.timer",
++    ]
++    record = adapter.read(attempt.path, "guard-stop.json")
++    if fail:
++        assert record["guard_may_still_run"] is True
++    else:
++        assert record["returncode"] == 0

@@ -1,5 +1,11 @@
 # Independent reviews
 
+The [owner-native LCB Docker runner review](reviews/lcb-native-docker-20261222.json)
+retains the original findings, corrective dispositions, actual Opus/Neon reviews
+and independent raw source/image/lifecycle audit. Its authored scope covers local
+container execution and 256 focused CPU checks; real-profile admission, model
+serving and the first retained four-question run remain separate.
+
 The [selectable LCB subset review](reviews/lcb-selectable-subsets-20261222.json)
 accepts plan-derived question totals while retaining four completions per question,
 first claims and integrity gates. Its 153 focused CPU checks and reviewed guide
