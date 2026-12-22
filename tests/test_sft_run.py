@@ -448,7 +448,7 @@ def test_campaign_also_parses_and_pins_same_bytes(native, monkeypatch, relative)
     assert file_entry(target) != pins[relative]
 
 
-@pytest.mark.parametrize("mutation", [None, "changed", "added", "removed"])
+@pytest.mark.parametrize("mutation", [None, "changed", "added", "removed", "symlink-directory", "bound-root-symlink"])
 def test_local_checkpoint_inventory_pin_is_verified_before_preparation(standalone, tmp_path, mutation):
     from prelude_hub.identity import digest
 
@@ -461,14 +461,26 @@ def test_local_checkpoint_inventory_pin_is_verified_before_preparation(standalon
     model.update(schema_version=2, checkpoint={"inventory_sha256": digest(inventory)})
     write_yaml(model_path, model)
     assert sft_run.check_sft_run(path)["status"] == "authored_plan"
-    if mutation == "changed":
+    if mutation == "bound-root-symlink":
+        (tmp_path / "model-alias").symlink_to(tmp_path / "model", target_is_directory=True)
+        bindings = yaml.safe_load(binding.read_text())
+        bindings["model_path"] = str(tmp_path / "model-alias")
+        write_yaml(binding, bindings)
+    elif mutation == "symlink-directory":
+        external = tmp_path / "external-shards"
+        external.mkdir()
+        (external / "weight.safetensors").write_bytes(b"unbound-weights")
+        (tmp_path / "model/shards").symlink_to(external, target_is_directory=True)
+        # The old inventory skipped this directory and silently kept the same pin.
+        assert campaign._inventory(tmp_path / "model") == inventory
+    elif mutation == "changed":
         (tmp_path / "model/config.json").write_text('{"changed":true}')
     elif mutation == "added":
         (tmp_path / "model/extra.json").write_text('{}')
     elif mutation == "removed":
         next((tmp_path / "model").iterdir()).unlink()
-    if mutation:
-        with pytest.raises(HubError, match="checkpoint inventory|nonempty"):
+    if mutation not in (None, "bound-root-symlink"):
+        with pytest.raises(HubError, match="checkpoint inventory|nonempty|internal symlinks"):
             sft_run.prepare_sft_run(path, binding, output)
         assert not output.exists()
     else:

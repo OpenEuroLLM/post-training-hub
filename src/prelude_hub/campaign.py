@@ -156,8 +156,10 @@ def _validate_model(model):
     _need(isinstance(template.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", template["sha256"]), "Pin the upstream chat template SHA256.", "model.chat_template")
 
 
-def _verify_model_inventory(model, inventory):
+def _verify_model_inventory(model, inventory, root):
     if model["schema_version"] == 2:
+        _need(not any(path.is_symlink() for path in root.rglob("*")),
+              "Local checkpoint inventories cannot contain internal symlinks; retain regular files and directories.", "model.checkpoint")
         _need(digest(inventory) == model["checkpoint"]["inventory_sha256"],
               "Bound model files differ from the declared local checkpoint inventory.", "model.checkpoint")
 
@@ -357,7 +359,7 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
     _visible_checkout(checkout)
     _need((checkout / "scripts/train.py").is_file() and (checkout / "src/post_training/config.py").is_file(), "The native checkout is incomplete.", checkout)
     model_files, tokenizer_files = _inventory(paths["model_path"]), _inventory(paths["tokenizer_path"])
-    _verify_model_inventory(documents["model"], model_files)
+    _verify_model_inventory(documents["model"], model_files, paths["model_path"])
     raw, upstream, effective, prepared, rows = _prepared(paths, config, documents["model"]["chat_template"]["sha256"])
     run_name = authored["name"] + "-" + uuid4().hex[:12]
     run_directory = paths["output_root"] / run_name

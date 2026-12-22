@@ -213,7 +213,7 @@ def prepare_megatron(authored_inputs, bindings, output):
                   for key in ("model_path", "tokenizer_path", "megatron_checkpoint")),
           "Keep handoff and runtime outputs outside bound model, tokenizer and checkpoint directories.")
     model_files, tokenizer_files = _inventory(paths["model_path"]), _inventory(paths["tokenizer_path"])
-    _verify_model_inventory(documents["model"], model_files)
+    _verify_model_inventory(documents["model"], model_files, paths["model_path"])
     native = paths["output_root"] / (authored["name"] + "-" + uuid4().hex[:12] + ".native")
     _need(not native.exists() and not native.is_relative_to(output) and not output.is_relative_to(native),
           "Keep immutable handoff and mutable native run separate.")

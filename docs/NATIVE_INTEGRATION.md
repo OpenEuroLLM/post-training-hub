@@ -65,7 +65,8 @@ chat_template:
 of canonical JSON mapping every relative file path to its byte count and SHA256.
 Use an accepted, immutable inference export as the directory, and keep its path
 in private bindings as `model_path`. Both native TRL and Megatron preparation
-verify the complete inventory before data preparation. A changed, added or removed
+verify the complete inventory before data preparation and reject symlinks inside
+the export. The bound root may use a site alias, which is resolved first. A changed, added or removed
 file requires a new descriptor pin and fresh run; uploading the model or inventing
 a remote revision is unnecessary. This identifies serialized bytes and does not
 qualify model loadability, configuration fidelity or checkpoint ancestry.
