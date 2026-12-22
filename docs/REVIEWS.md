@@ -1,5 +1,16 @@
 # Independent reviews
 
+The [native recovery integration review](reviews/prime-rl-recovery-20261222.json)
+records actual Opus 5.5 high correctness and Gemini 4 Neon high human-guide
+acceptance for explicit `prime-rl resume`. The bounded recovery stage delegates
+native seal/preparation, freezes science and parent, supports explicit replacement
+placement, and then calls ordinary run. Rejected preparations stay blocked.
+The record retains four-rank native CPU producer/Hub runtime evidence, full
+synthetic completion and absolute-horizon audit checks, and source-aware 100%
+coverage of the touched modules. CPU fixture substitutions are explicit; no
+GPU, site, NCCL, model-fit or full successful composed-completion claim follows.
+
+
 The [ordered native source review](reviews/native-source-materialization-20261222.json)
 records actual Opus 5.5 high and Gemini 4 Neon high reviews, preserved findings
 and tiny CPU qualification. It includes the serialization-order correction in

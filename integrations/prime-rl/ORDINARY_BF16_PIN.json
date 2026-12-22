@@ -45,6 +45,13 @@
       "native_tree": "5443d6c96a094d300b3a27e5ac2df8701ad19da2",
       "sha256": "49481fcd563dcec665523473e622b31096e553e58b0be5e41e5a455dd56f3114",
       "bytes": 19609
+    },
+    "recovery.patch": {
+      "base_commit": "f8f614c668e41f7ea27578d725a01bf8a2524afc",
+      "native_commit": "788a046f9cf7f31d478757fc0c332114876d0485",
+      "native_tree": "c0c610f7e2cd4ac95fce35a4a98df29d0595e799",
+      "sha256": "58d7d444bb0cc310eb168c77bacc1883ce3cf3339da4ad3184d26371d13bc17c",
+      "bytes": 185379
     }
   },
   "submodules": {
@@ -85,5 +92,9 @@
   "nccl_services_recipe_scope": {
     "review": "../../docs/reviews/prime-rl-nccl-services-recipe-20261222.json",
     "qualification": "Recipe/configuration CPU checks only; runtime source unchanged. Three distinct hosts assigned four devices each: four trainer ranks, two isolated policy receivers on one host, one TP1/DP1 judge. Five updates; no actual model fit, GPU, numerical, site or recovery qualification."
+  },
+  "recovery_scope": {
+    "review": "../../docs/reviews/prime-rl-recovery-20261222.json",
+    "qualification": "Native fixed-roster recovery source with four-rank CPU DTensor/AdamW/Progress/RNG restoration and native seal/preparation checks. Hub recovery delegates in an explicit runtime stage. No GPU FSDP, provider, CUDA/ROCm RNG, NCCL, site, model-fit or full successful composed completion qualification. The existing five-update f8f614c recipe remains unchanged and is not retroactively recoverable."
   }
 }

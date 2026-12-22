@@ -27,6 +27,9 @@ def preparation(handoff, prepared):
                  for suffix in (".toml", ".effective.toml"))
     if "judge" in plan:
         names.add("judge-parent.json")
+    from .prime_rl_recovery_evidence import preparation as recovery_preparation
+    if recovery_preparation(plan) is not None:
+        names.add("recovery.json")
     need(set(handoff["files"]) == names, "Native component preparation file set differs.")
     return plan
 

@@ -113,9 +113,107 @@ unambiguous Slurm step, status prints a copyable `sacct` query to run on the
 original cluster. Inspect its exact step and restart history; an old receipt or
 accounting row is not a fresh observation of worker ownership. Missing or
 conflicting records leave the query unavailable. Status never runs that command,
-changes evidence, cancels workers or relaunches training. **Native RL resume is
-unavailable:** preserve a claimed PREP and confirm shutdown before planning a
-fresh preparation. SFT's separate `resume` command does not apply to RL.
+changes evidence, cancels workers or relaunches training. Recovery-enabled native
+component preparations can continue from an explicit saved step using the command
+below. Older preparations without recovery capture remain unsupported.
+
+### Resume a stopped recovery-enabled run
+
+```bash
+./hub prime-rl resume /abs/PREP --step 3 --output /abs/NEW_PREP \
+  --bindings /abs/runtime.json --allocation JOB_ID
+```
+
+This prepares native recovery in a bounded runtime stage, then runs the new
+preparation. Choose a saved interval explicitly; there is no automatic latest
+checkpoint. Keep the original directory and select a fresh `NEW_PREP` each time.
+Inspect shutdown first: native validation requires the stopped-task lifecycle and
+cleanup records for every task, as well as full checkpoint state. A hard node loss
+without those records cannot use this recovery route.
+
+Before the first run, enable capture from the reconstructed native checkout/export
+in its selected runtime, with `RUNTIME_PYTHON` set as in Section 1. Copy and fill
+`configs/recovery/prelude-services/recovery-inputs.example.json` and
+`bindings.example.json`, then prepare the separate recovery recipe:
+
+```bash
+uv run --no-project --offline --python "$RUNTIME_PYTHON" python -m prime_rl.utils.prepare_components \
+  --trainer configs/recovery/prelude-services/trainer.toml \
+  --orchestrator configs/recovery/prelude-services/orchestrator.toml \
+  --inference configs/recovery/prelude-services/inference.toml \
+  --deployment configs/recovery/prelude-services/deployment.toml \
+  --judge configs/recovery/prelude-services/judge.toml \
+  --bindings /abs/native-bindings.json --recovery /abs/recovery-inputs.json \
+  --pin-parent --output /abs/PREP
+```
+
+The input document declares each environment's local source/data paths, data
+identity and coverage attestation. Include exclusions and reward resources;
+coverage association remains caller declared even when native checks verify the
+listed bytes. Run this prepared bundle through the ordinary Hub `run` command.
+The source must enable capture before training; an older run cannot add it later.
+
+For a stopped capture-enabled source:
+
+1. Confirm all owning processes and the exact scheduler step have stopped.
+2. Pick a saved interval with **at least three updates remaining** in the original
+   horizon. For the eight-update, interval-three example, **only step 3 qualifies**;
+   step 6 is refused because it leaves two updates.
+3. If hosts changed, supply the explicit placement file described below. Select
+   matching training hosts and one recovery host in the existing runtime profile.
+4. Run the resume command with a fresh output under `site.work_root`, then inspect
+   `NEW_PREP` with status. Preserve the source and `NEW_PREP.recovery` evidence.
+
+The separate native
+`configs/recovery/prelude-services/` example authors eight total updates and saves
+every three, so selecting step 3 leaves five updates. The original five-update
+services recipe and its running attempts are unchanged and are not retroactively
+recoverable. Source, runtime, science, parent, trainer ranks, policy/judge roster
+and the original total horizon stay frozen. Recovery discards in-flight work; it
+does not promise bitwise replay of asynchronous requests.
+
+For a successor allocation with different hosts or ports, copy the source's native
+`PREP/bindings.json`, edit the authored `TRAINER_ZERO_HOST`, `ROLLOUT_URL_01`,
+`ROLLOUT_URL_02` and `JUDGE_URL` values, and add
+`--placement /abs/new-placement.json`. This is the native placeholder binding file;
+`--bindings` is the Hub runtime/site profile. Network interface changes use the
+native `NCCL_SOCKET_IFNAME` and `GLOO_SOCKET_IFNAME` bindings where authored. Keep
+model/data paths and all scientific/runtime identity hashes unchanged. Omitting
+`--placement` retains old endpoints; if those hosts changed, subsequent training
+can fail after claiming the new attempt. Update the profile's selected site
+nodes to match the intended allocation. When `site.node_names` selects the training
+hosts, also author `stages.recovery.node_names` with exactly one of those hosts for
+the preparation stage. Without a fixed Site selection, recovery may omit its host
+selection and let Slurm choose one node in the owned allocation. Hub does not guess role placement, and the
+native owner rejects changes outside its permitted placement fields.
+
+The operator profile needs both `recovery` and `training` stages. Start from
+[`recovery.runtime.profile.example.json`](../integrations/prime-rl/recovery.runtime.profile.example.json),
+edit explicit paths/resources, then use the [profile pinning helper](../integrations/prime-rl/OPERATOR_BF16.md). The
+recovery stage performs CPU state validation inside the native runtime. It authors
+one GPU for images that require GPU visibility to import their native stack;
+operators may explicitly select zero if their runtime supports it. Site memory,
+CPU and timeout budgets must cover reading full retained checkpoint/input bytes.
+The Hub controller does not import Torch or DCP.
+
+Allocation preflight budgets recovery plus training before claiming preparation;
+each stage rechecks its remaining allocation time when it starts.
+
+Preparation evidence lives in `/abs/NEW_PREP.recovery/`, including the frozen
+request, native manifest, job, receipt, runtime proofs and any failure. Use
+`./hub prime-rl status /abs/NEW_PREP` if preparation fails before creating its
+handoff; status reads this adjacent evidence and remains offline. Once preparation
+succeeds, run evidence lives in `NEW_PREP/execution/` as usual. A refusal before
+claim leaves the requested output unused; after claim, preserve all evidence and
+choose a fresh output. If training preflight refuses after preparation succeeded,
+status can identify the still-fresh preparation for the ordinary run command.
+A Hub-rejected recovery preparation cannot be run, even if native already wrote
+a handoff. Independently prepared native recovery bundles without an adjacent Hub
+operation remain supported by the ordinary run entrypoint.
+
+The recovery source and CPU handoff checks do not qualify GPU FSDP, provider state,
+CUDA/ROCm RNG, NCCL, actual model fit or a full successful composed training run.
+The successful run still needs the usual final optimizer audit and evaluation.
 
 ## 3. Audit and evaluate (Hub checkout)
 

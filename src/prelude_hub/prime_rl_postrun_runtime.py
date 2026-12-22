@@ -43,7 +43,7 @@ def _save(path, value):
 
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--stage", choices=("training", "audit", "readback", "evaluation"), required=True)
+    parser.add_argument("--stage", choices=("training", "recovery", "audit", "readback", "evaluation"), required=True)
     parser.add_argument("--stage-directory", required=True)
     parser.add_argument("--inputs")
     parser.add_argument("--interpreter", required=True)
@@ -242,6 +242,8 @@ def _owned(path, manifest):
 def _split(stage, argv):
     if stage == "training":
         candidates = [index for index in range(len(argv) - 1) if argv[index:index + 2] == ["-m", "prime_rl.utils.run_prepared"]]
+    elif stage == "recovery":
+        candidates = [index for index, token in enumerate(argv) if Path(token).name == "prime_rl_recovery_worker.py"]
     elif stage == "evaluation":
         candidates = [index for index in range(len(argv) - 2) if argv[index:index + 3] == ["-m", "oellm.posttrain_retention", "evaluate"]]
     else:
@@ -401,10 +403,15 @@ def _environment(stage, directory, inherited, simulation, *, expected_environmen
             devices = assigned.split(",")
             _need(all(devices) and len(devices) == len(set(devices)) == count,
                   "Training GPU assignment differs from its retained resource binding.")
+        elif stage == "recovery":
+            count = (expected_resources or {}).get("gpus")
+            _need(type(count) is int and count in (0, 1)
+                  and len([value for value in assigned.split(",") if value]) == count,
+                  "Recovery needs its explicitly authored zero or one GPU resource binding.")
         else:
             _need(len([value for value in assigned.split(",") if value]) == (0 if stage == "audit" else 1),
                   "Audit uses zero GPUs; readback and evaluation require one assigned GPU.")
-        _need(stage == "audit" or any(selectors.values()), "GPU stage lacks inherited scheduler visibility.")
+        _need(stage == "audit" or stage == "recovery" and count == 0 or any(selectors.values()), "GPU stage lacks inherited scheduler visibility.")
     overwritten = {*_cache_environment(directory), "PYTHONDONTWRITEBYTECODE", "PYTHONNOUSERSITE", "HUB_POSTRUN_INPUTS_SHA256"} - {"HOME"}
     for key in inherited:
         _need(not any(key == prefix + name for prefix in ("APPTAINERENV_", "SINGULARITYENV_") for name in (*_SELECTORS, "SLURM_JOB_ID", "SLURM_STEP_ID")),
@@ -422,7 +429,7 @@ def _environment(stage, directory, inherited, simulation, *, expected_environmen
     component_port = component_rendezvous(inherited) if stage == "training" and (expected_resources or {}).get("nodes", 1) > 1 else None
     if component_port is not None:
         dynamic["PRIME_RL_TRAINER_RDZV_PORT"] = component_port
-    if stage == "audit":
+    if stage == "audit" or stage == "recovery" and (expected_resources or {}).get("gpus") == 0:
         dynamic.update({key: "" for key in _SELECTORS})
     dynamic.update(_cache_environment(directory))
     dynamic.update(PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1", HUB_POSTRUN_INPUTS_SHA256=inherited["HUB_POSTRUN_INPUTS_SHA256"])
@@ -461,7 +468,7 @@ def _module_origin(name, manifest):
         chain[fullname] = _owned(spec.origin, manifest) if spec.origin is not None else {"namespace": search}
     verify_import_chain(chain, manifest)
     _need(spec.origin is not None, "Native owner needs a regular source module: " + name)
-    stage = {"prime_rl.utils.run_prepared": "training", "inspect_optimizer": "audit", "prime_rl.utils.sampler_readback": "readback", "oellm.posttrain_retention": "evaluation"}[name]
+    stage = {"prime_rl.utils.run_prepared": "training", "prime_rl.utils.checkpoint_recovery": "recovery", "prime_rl.utils.prepare_components": "recovery", "inspect_optimizer": "audit", "prime_rl.utils.sampler_readback": "readback", "oellm.posttrain_retention": "evaluation"}[name]
     origins = {name: _owned(spec.origin, manifest)}
     if stage in {"audit", "readback"}:
         script = "checkpoint_audit/audit_tensors.py" if stage == "audit" else "sampler_readback.py"
@@ -502,6 +509,9 @@ def _prime_namespace_companion(native, owner, manifest):
 
 
 def verify_owner_origins(stage, origins, chain, manifest):
+    if stage == "recovery":
+        verify_recovery_origins(origins, chain, manifest)
+        return
     native = Path(manifest["native_source_root"])
     owner = Path(manifest["owner_roots"][stage])
     module = {"training": "prime_rl.utils.run_prepared", "audit": "inspect_optimizer", "readback": "prime_rl.utils.sampler_readback", "evaluation": "oellm.posttrain_retention"}[stage]
@@ -527,6 +537,29 @@ def verify_owner_origins(stage, origins, chain, manifest):
             _need(Path(record["path"]).resolve() == target.resolve(), "Native package chain mixes selected and unrelated source roots.")
 
 
+def verify_recovery_origins(origins, chain, manifest):
+    """Bind both native recovery owners and the tiny pinned delegation script."""
+    native = Path(manifest["native_source_root"])
+    owner = Path(manifest["owner_roots"]["recovery"])
+    companion = _prime_namespace_companion(native, owner, manifest)
+    adapters = [Path(token) for token in manifest["bindings"]["stages"]["recovery"]["argv_prefix"]
+                if Path(token).name == Path(__file__).name]
+    _need(len(adapters) == 1, "Recovery needs its one pinned runtime adapter.")
+    expected = {"prime_rl.utils.checkpoint_recovery": owner / "prime_rl/utils/checkpoint_recovery.py",
+                "prime_rl.utils.prepare_components": companion / "prime_rl/utils/prepare_components.py",
+                "script": adapters[0].with_name("prime_rl_recovery_worker.py")}
+    _need(set(origins) <= set(expected) and bool(origins)
+          and all(Path(value["path"]).resolve() == expected[name].resolve() for name, value in origins.items()),
+          "Recovery must use its pinned native seal/preparation owners and Hub delegation script.")
+    for name, record in chain.items():
+        if name in expected:
+            _need(Path(record["path"]).resolve() == expected[name].resolve(), "Recovery owner import changed.")
+        else:
+            paths = {root / name.replace(".", "/") for root in (owner, companion)}
+            _need("namespace" in record and {Path(value).resolve() for value in record["namespace"]} == paths,
+                  "Recovery needs the selected native and declared config package namespace.")
+
+
 def _inside(args, owner, manifest, directory, task_identity=None):
     interpreter = Path(sys.executable).resolve()
     _need(_sha(interpreter) == args.interpreter_sha256.removeprefix("sha256:")
@@ -547,13 +580,21 @@ def _inside(args, owner, manifest, directory, task_identity=None):
     _need(observed_cache == binding["expected_cache_environment"], "Actual inner HOME/cache/tmp differ from the validated stage bindings.")
     _need(os.environ.get("PYTHONNOUSERSITE") == "1" and site.ENABLE_USER_SITE is not True,
           "Native interpreter startup must disable user site-packages.")
-    sys.path[0] = str(Path.cwd() if args.stage in {"training", "evaluation"} else Path(owner[0]).parent)
+    sys.path[0] = str(directory / "home" if args.stage == "recovery" else
+                      Path.cwd() if args.stage in {"training", "evaluation"} else Path(owner[0]).parent)
     origins = {}
     if args.stage in {"training", "evaluation"}:
         name = "prime_rl.utils.run_prepared" if args.stage == "training" else "oellm.posttrain_retention"
         _need(owner[:2] == ["-m", name], "Native module command differs from the selected stage owner.")
         origin, chain = _module_origin(name, manifest)
         origins[name] = _owned(origin, manifest)
+    elif args.stage == "recovery":
+        origins["script"] = _owned(owner[0], manifest)
+        chain = {}
+        for name in ("prime_rl.utils.checkpoint_recovery", "prime_rl.utils.prepare_components"):
+            origin, observed_chain = _module_origin(name, manifest)
+            origins[name] = _owned(origin, manifest)
+            chain.update(observed_chain)
     else:
         origins["script"] = _owned(owner[0], manifest)
         name = "prime_rl.utils.sampler_readback" if args.stage == "readback" else "inspect_optimizer"
@@ -593,7 +634,8 @@ def execute(args, *, dispatch=True):
           "The inner runtime must use the common immutable input manifest.")
     _need(os.environ.get("HUB_POSTRUN_INPUTS_SHA256") == "sha256:" + _sha(inputs), "Generated runtime input manifest changed.")
     manifest = json.loads(inputs.read_text())
-    resources = training_resources(manifest) if args.stage == "training" else {}
+    resources = (training_resources(manifest) if args.stage == "training" else
+                 manifest["resolved_resources"] if args.stage == "recovery" else {})
     directories = runtime_directories(stage, resources)
     identity = _task_identity(os.environ, resources, manifest.get("allocation"), manifest["simulation"]) if len(directories) > 1 else None
     _need(identity is None or stage.parent.parent == Path(manifest["attempt"]),

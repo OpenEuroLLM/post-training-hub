@@ -255,3 +255,10 @@ The [scoped review](reviews/native-source-materialization-20261222.json) binds
 actual native CLI/Qwen-template parity and mixed-member packed/unpacked CPU
 loader/collator evidence; it does not qualify attention, updates, corpus admission
 or site runtime.
+
+
+| Contract | Focused evidence | Scope |
+| --- | --- | --- |
+| P06 explicit native recovery, frozen parent and opaque rank/judge evidence | `tests/test_prime_rl_recovery_evidence.py` | Full Hub completion consumer with synthetic controls and negative joins |
+| P06 resume preparation then ordinary run, fresh outputs, status and placement | `tests/test_prime_rl_resume.py` | Actual CPU subprocess/runtime adapter with explicit native shims; no model claims |
+| P06 actual native stopped checkpoint to Hub preparation | `qualification/prime_rl/test_recovery_handoff.py` | Opt-in four-rank Gloo/DTensor/DCP native producer, native seal/preparation inside Hub runtime; pinned sitecustomize substitutes native `commands` with CPU fixture commands and filters installed site-packages through a read-only dependency view; local/simulated scheduler, policy/judge readiness fixtures, deliberately failed composed attempts; no GPU/NCCL/full completion claim |

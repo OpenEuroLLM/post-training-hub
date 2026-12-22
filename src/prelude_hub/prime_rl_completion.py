@@ -160,10 +160,12 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
           and Path(configured["parent_directory"]) == Path(parent["directory"]),
           "Completed update horizon, rank population or output differs from native configuration.")
     updates = completion["updates"]
+    from .prime_rl_recovery_evidence import retain_recovery
+    first_step, recovery_evidence = retain_recovery(completion, handoff, prepared, read)
     receipts = updates["receipts"]
     _need(updates["status"] == "observed_optimizer_steps" and updates["steps"] == steps and updates["ranks"] == ranks
-          and {(r["rank"], r["step"]) for r in receipts} == {(rank, step) for rank in ranks for step in range(1, steps + 1)}
-          and len(receipts) == len(ranks) * steps
+          and {(r["rank"], r["step"]) for r in receipts} == {(rank, step) for rank in ranks for step in range(first_step, steps + 1)}
+          and len(receipts) == len(ranks) * (steps - first_step + 1)
           and all(type(r["rank"]) is type(r["step"]) is int for r in receipts)
           and all(isinstance(r["receipt"], str) and re.fullmatch(r"[0-9a-f]{64}", r["receipt"]) for r in receipts),
           "Native completion lacks the full configured optimizer-step population.")
@@ -237,4 +239,4 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
             "summary": {"qualification": "unassessed", "training_completion_sha256": pins[str(completion_path)]["sha256"],
                         "training_receipt_sha256": pins[str(Path(training_receipt_path))]["sha256"],
                         "training_observation_status": observation["status"],
-                        "parent": parent, "native_source": source["content_sha256"], **transfer_evidence}}
+                        "parent": parent, "native_source": source["content_sha256"], **transfer_evidence, **recovery_evidence}}

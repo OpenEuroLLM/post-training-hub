@@ -107,6 +107,27 @@ fit, co-hosted receiver transport, judge capacity and numerical behavior still
 require runtime qualification. The policy-only and services examples are separate
 qualification inputs; small-model success does not qualify Prelude 9B services.
 
+For the separate **native recovery candidate**, apply `recovery.patch` after
+`nccl-services.patch`:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/recovery.patch"
+test "$(git write-tree)" = c0c610f7e2cd4ac95fce35a4a98df29d0595e799
+```
+
+This reconstructs native commit `788a046f9cf7f31d478757fc0c332114876d0485`.
+The native owner implements fixed-roster checkpoint capture, explicit stopped-step
+sealing and full-state restore, including rank-local Progress/RNG and a frozen
+judge. The Hub delegates preparation in its bounded runtime stage and preserves
+the opaque native evidence. See the [resume guide](../../docs/PRIME_RL_POSTRUN.md).
+The original `f8f614c` five-update example remains unchanged. This patch does not
+include the separate judge concurrency experiment. Native four-rank CPU checks
+and Hub handoff checks do not establish GPU/site/model-fit qualification.
+
+Owner and removal plan remain those in `ORDINARY_BF16_PIN.json`: replace the
+reconstruction stack with a published owner-native revision after review and
+matching qualification. Recovery algorithms stay in Prime-RL.
+
 Initialize the pinned native dependencies, including their version tags:
 
 ```bash

@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "kind": "thin_hub_native_recovery_integration",
+  "decision": "accepted_for_local_cpu_integration",
+  "native_commit": "788a046f9cf7f31d478757fc0c332114876d0485",
+  "native_tree": "c0c610f7e2cd4ac95fce35a4a98df29d0595e799",
+  "native_patch_base": "f8f614c668e41f7ea27578d725a01bf8a2524afc",
+  "native_patch": {
+    "sha256": "58d7d444bb0cc310eb168c77bacc1883ce3cf3339da4ad3184d26371d13bc17c",
+    "bytes": 185379
+  },
+  "hub_base": "3fbd4a8f4d271235b7ea3c42086626968fd1fe74",
+  "owner": "Prime-RL native integration; Jonathan Burdge",
+  "removal_plan": "Replace temporary reconstruction patches with a published owner-native revision after review and matching qualification; keep checkpoint algorithms in Prime-RL.",
+  "scope": {
+    "cpu_native_handoff": true,
+    "gpu": false,
+    "site": false,
+    "full_successful_composed_completion": false,
+    "model_fit": false,
+    "existing_five_update_candidate_changed": false
+  },
+  "validation": {
+    "seven_patch_reconstruction": {
+      "sha256": "fe2162dd54b4b06c5f6b8ebe9d92bab275d85edb7086ead525c5265003b61d06",
+      "bytes": 1478
+    },
+    "actual_native_cpu_producer_log": {
+      "sha256": "059f5db099a62b2d3cd1e6fd4a39368b66e030edc39e7e2482bcabe2f3c2575c",
+      "bytes": 850
+    },
+    "actual_final_hub_runtime_handoff": {
+      "sha256": "c87a5f3c6d44ecce6ff9dba27a3b9a171e13152035a4cee30fd867a16e814184",
+      "bytes": 3733
+    },
+    "affected_hub_tests": {
+      "result": "1483 passed before the final R1 metadata validation delta; final 62 focused recovery/result checks and one backwards-compatible CLI summary check pass. The earlier ordinary affected suite passed 1371 checks.",
+      "log": {
+        "sha256": "8f490db7c4a1bb19e874d2d3d451f98ba867b96cc438c2f1c704e163c837ab51",
+        "bytes": 3485
+      }
+    },
+    "final_recovery_checks": {
+      "result": "62 passed; 100% statement and branch coverage for all three new first-party modules",
+      "log": {
+        "sha256": "8f201a5d076e724806213e226dd7a12e08e9d32cd74bdc9c8be249b83ff5bfa6",
+        "bytes": 1064
+      }
+    },
+    "touched_module_coverage": {
+      "result": "100% statement and branch coverage across 10 touched first-party modules (1862 statements, 524 branches); source-aware replacement of changed recovery-evidence coverage, no exclusions. Whole-Hub CPU qualification is separate.",
+      "provenance": {
+        "sha256": "1161e71980f173c29fa68587bbbb487051e028215d2097639fada889d9b16440",
+        "bytes": 1971
+      },
+      "report": {
+        "sha256": "dbee50e73cdd1cb6c1293a81da1c78f007250355047589ebc1a071d429d0f5e5",
+        "bytes": 115027
+      }
+    },
+    "profile_helper": {
+      "result": "33 passed; 100% statement and branch coverage for the changed profile-pinning helper",
+      "log": {
+        "sha256": "d3e9ee15893c33b473c14d6ff0833d3d69fb96fcaac9baa1324f77df715918a5",
+        "bytes": 99
+      },
+      "coverage": {
+        "sha256": "71e523d4da332088e07269305bbb2299922a261b77b35af0f4d72b5f44557071",
+        "bytes": 4243
+      }
+    }
+  },
+  "fixture_boundaries": [
+    "Real separate four-rank Gloo DTensor model/AdamW DCP capture and restore process groups; rank-local Progress/RNG continuation equals uninterrupted controls.",
+    "CPU policy/judge readiness providers and finite synthetic environment; composed attempts deliberately fail, so no successful full completion claim.",
+    "Native commands replaced by CPU fixture commands via pinned sitecustomize for lifecycle revalidation; installed site-packages filtered through a read-only dependency view. No environment edits.",
+    "Local/simulated Hub scheduler; no Slurm, GPU FSDP, provider, CUDA/ROCm RNG, NCCL or model-fit qualification."
+  ],
+  "actual_reviews": {
+    "opus_initial": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "decision": "CHANGES REQUESTED",
+      "review": {
+        "sha256": "4877f745e35f2b4675dc79a1f9179e2fbee8210b3e3126a8dba9960710040d6a",
+        "bytes": 11370
+      },
+      "receipt": {
+        "sha256": "319f88f724aa200f7440648d0d0a9685c3371ca40214a2018dcc0b0fc73f1c22",
+        "bytes": 1079
+      }
+    },
+    "opus_followup": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "decision": "CHANGES REQUESTED",
+      "review": {
+        "sha256": "a32b7da0287308083aaf613937378ae5d8434ac88a0fbae1b80b3f44223258df",
+        "bytes": 7789
+      },
+      "receipt": {
+        "sha256": "af446a6b507640f7db092021a742b512460ce1c9709fc1dbefd5cd426a715866",
+        "bytes": 1077
+      }
+    },
+    "neon_human_guide": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "stop",
+      "decision": "ACCEPT",
+      "review": {
+        "sha256": "8efb0178cdb799bbdf9344d2d0bbde92119e04a4d62c2574270fdf0b33394afa",
+        "bytes": 5396
+      },
+      "receipt": {
+        "sha256": "0f5caadb42ade1f9a96498b9ad858ac07ff9b2439fb52d2c5799f882ac8b69dd",
+        "bytes": 1174
+      }
+    },
+    "opus_final": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "decision": "ACCEPT",
+      "review": {
+        "sha256": "cf1106efd69201e1dc71dac9d33aaa651a8422b7d356d29c1a99c0696bb3cf44",
+        "bytes": 4636
+      },
+      "receipt": {
+        "sha256": "303b757c8f25355152fca6f5da90e3d82111c58e93d2160ebeb33c3f509a7a6d",
+        "bytes": 1076
+      }
+    },
+    "neon_final": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "stop",
+      "decision": "ACCEPT",
+      "review": {
+        "sha256": "529c36712edf4973812de95990abfde751cf6b6a03f87a80a336d40fc191d5f9",
+        "bytes": 2149
+      },
+      "receipt": {
+        "sha256": "3768dac57a8f39142d9aedce3560f8459ceeb41507c9c87d23687763234e365a",
+        "bytes": 1167
+      }
+    }
+  },
+  "dispositions": [
+    "B1: Hub-created recovery bundles require matching preparation acceptance and no failure before ordinary run; rejected post-native handoffs show recovery failure in status.",
+    "B2: worker path derives from the pinned shared runtime adapter and requires matching pinned bytes before claim; distinct-export and stale/missing-worker tests pass.",
+    "B3: guide describes saved intervals and at least three remaining updates; only step3 is eligible in the eight-update interval-three example.",
+    "B4: CPU command substitution, dependency filtering and simulated scheduler are explicitly disclosed here, in the test matrix and qualification module.",
+    "One-node recovery placement is explicitly authored in stages.recovery.node_names within the training Site host selection; allocation preflight covers recovery plus training.",
+    "Restored completion validates its stopped-source directory before result presentation; regression runs ordinary run through unmocked native completion consumption and verifies attempt vs absolute-horizon counts.",
+    "Native-only independently prepared recovery bundles remain supported. Capture/restore must freeze exact source/runtime/science/parent/roster; future judge TP2/concurrency composition must precede a fresh capture attempt.",
+    "Neon optional guide improvements: reconstruction patch now precedes immutable export, uses exact tree assertion, and capture command uses the same uv/runtime form as Section1.",
+    "Final actual Opus correctness and final actual Gemini human-guide reviews ACCEPT. First Neon invocation exhausted its reasoning budget without text; it is not acceptance evidence. Final guide changes were independently accepted by Neon03."
+  ],
+  "limits": [
+    "Native stopped-task lifecycle/cleanup records are required for every task; hard node loss without them is unsupported.",
+    "In-flight work is discarded; no bitwise async replay, weight-only fallback or historical optimizer reconstruction.",
+    "Checkpoint/input/source verification I/O scales with full retained bytes and chain depth; Site must budget and qualify it.",
+    "The separate judge concurrency/TP2 native experiment is not included in this first source pin."
+  ]
+}

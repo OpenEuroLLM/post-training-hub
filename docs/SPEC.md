@@ -1490,7 +1490,9 @@ no model/data payloads and does not requalify runtime or numerical claims. Exact
 unambiguous retained scheduler handles yield a copyable read-only accounting query;
 missing, malformed or conflicting evidence cannot authorize recovery. Status never
 claims, modifies, resumes, cancels or relaunches an attempt. Native RL restore remains
-unsupported; a fresh preparation requires confirmed shutdown and resolved failures.
+unsupported for preparations without recovery capture; a fresh preparation requires
+confirmed shutdown and resolved failures. The explicit native recovery boundary is
+defined below.
 Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`,
 `tests/test_prime_rl_run_acceptance.py`, `tests/test_prime_rl_run_preflight.py`,
 `tests/test_prime_rl_prepared_trial.py`, `tests/test_prime_rl_completion_status.py`, `tests/test_prime_rl_status.py`
@@ -1599,3 +1601,21 @@ is distinct from real-profile admission and other-host qualification. Native
 `tests/test_posttrain_lcb_docker.py` and the namespace-package boundary regression
 cover this implementation; [scoped evidence](reviews/lcb-native-docker-20261222.json)
 retains live authored controls and the explicit unqualified failure modes.
+
+
+### P06 native recovery boundary (22 December)
+
+`hub prime-rl resume PREP --step N --output NEW_PREP --bindings PROFILE
+--allocation JOB` delegates native seal and preparation in a Site-bounded recovery
+runtime stage, then calls the unchanged run entrypoint. It requires an explicit
+step, fresh output, recovery-enabled stopped-task records and the original pinned
+parent. Optional `--placement` selects pinned native placeholder bytes for new
+hosts/ports; native frozen-science validation remains authoritative. No auto-latest,
+weight-only fallback, historical optimizer reconstruction or controller Torch/DCP.
+
+The Hub binds native `plan.recovery`, pinned `recovery.json`, configured recovery,
+completion metadata and absolute attempt update offsets. Rank/judge state evidence
+remains opaque. Final checkpoint audits use the original absolute horizon; the
+run result counts only updates performed in the resumed attempt. Preparation
+failures retain their own adjacent operation records and offline status access.
+CPU source/contract checks remain distinct from GPU and full composed-run acceptance.

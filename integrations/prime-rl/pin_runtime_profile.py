@@ -41,9 +41,11 @@ def pin(template, output):
         candidate = Path(stream.name)
         stream.write(json.dumps(profile, indent=2, allow_nan=False) + "\n")
         stream.flush()
-        if "training" in profile["stages"]:
+        if "recovery" in profile["stages"]:
+            _profile(candidate, readback=False, recovery=True)
+        elif "training" in profile["stages"]:
             _profile(candidate, readback=False, training=True)
-        if set(profile["stages"]) != {"training"}:
+        if not profile["stages"] or set(profile["stages"]) - {"training", "recovery"}:
             _profile(candidate, readback="readback" in profile["stages"], training=False)
     with output.open("x") as stream:
         json.dump(profile, stream, indent=2, allow_nan=False)

@@ -108,6 +108,13 @@ def parser():
         epilog="For Slurm, supply --allocation JOB_ID. A claimed preparation is single-use; keep failed attempts and prepare a fresh directory to retry. Allocation refusals before claim leave PREP reusable. Leave training.timeout_seconds - training.native_timeout_seconds for source and parent hashing, final checkpoint/export hashing, and cleanup.")
     run.add_argument("path", type=Path, metavar="PREP", help="Fresh native preparation with its selected parent pinned")
     run.add_argument("--bindings", type=Path, required=True, help="Operator's runtime/site profile, including a training stage")
+    resume = prime_actions.add_parser("resume", help="Recover an explicit saved step into a new preparation and run it",
+        epilog="Native recovery requires a recovery-enabled source and every stopped-task record. Science, source, parent, ranks and original horizon stay frozen. The recovery stage validates full native state before the unchanged run path starts; no auto-latest selection.")
+    resume.add_argument("path", type=Path, metavar="PREP", help="Retained stopped native preparation")
+    resume.add_argument("--step", type=int, required=True, metavar="N", help="Explicit saved checkpoint step")
+    resume.add_argument("--output", type=Path, required=True, metavar="NEW_PREP", help="Fresh output; evidence is retained beside it as NEW_PREP.recovery")
+    resume.add_argument("--bindings", type=Path, required=True, help="Runtime/site profile with recovery and training stages")
+    resume.add_argument("--placement", type=Path, help="Explicit native placeholder bindings for new hosts/ports; defaults to PREP/bindings.json. Native frozen-science checks reject other changes.")
     status = prime_actions.add_parser("status", help="Inspect retained run evidence without site access",
         description="Read retained Hub/native results, logs and exact scheduler handles. Current liveness remains unknown; no scheduler commands run.",
         epilog="No bindings or allocation needed. Status never resumes, relaunches, cancels or modifies a preparation.")
@@ -123,6 +130,14 @@ def parser():
 
 
 def summary(result):
+    if result.get("kind") == "native_prime_recovery_status":
+        return "\n".join([f"Prime-RL recovery preparation: {result['status']}",
+                          f"Prepared output: {result['prepared']}", f"Evidence: {result['operation']}",
+                          "Current liveness: unknown (offline status)",
+                          f"Recorded failure: {result['failure']}",
+                          f"Logs: {result['logs']}",
+                          "Scheduler query: " + (result['scheduler']['query_command'] or "unavailable"),
+                          *["Evidence note: " + note for note in result['notes']], "Next: " + result['next']])
     if result.get("kind") == "native_prime_status":
         lines = [f"Prime-RL run: {result['status']}", f"Prepared run: {result['prepared']}",
                  f"Hub acceptance: {result['hub_acceptance']} (retained metadata)",
@@ -135,6 +150,10 @@ def summary(result):
                  f"Logs: {', '.join(result['logs'])}"]
         if result.get("failure"):
             lines.append(f"Recorded failure: {result['failure']}")
+        if "recovery_capture" in result:
+            lines.append("Recovery capture: " + ("enabled" if result["recovery_capture"] else "absent"))
+        if result.get("recovery"):
+            lines.append(f"Recovered from step {result['recovery']['step']}: {result['recovery']['source']}")
         if result["scheduler"]["query_command"]:
             lines.append("Read-only query on the original cluster: " + result["scheduler"]["query_command"])
         else:
@@ -218,6 +237,12 @@ def main(argv=None):
                 from .prime_rl_status import status_prepared
                 result = status_prepared(args.workspace / args.path)
                 result = {**result, "next": command_text(result["next"])}
+            elif args.action == "resume":
+                from .prime_rl_resume import resume_prepared
+                result = resume_prepared(args.workspace / args.path, step=args.step,
+                                         output=args.workspace / args.output,
+                                         bindings=args.workspace / args.bindings, allocation=args.allocation,
+                                         placement=args.workspace / args.placement if args.placement is not None else None)
             else:
                 from .prime_rl_postrun_entrypoint import run_native_postrun
                 result = run_native_postrun(args.workspace / args.path,

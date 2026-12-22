@@ -34,6 +34,8 @@ def _run(prepared, bindings, allocation):
                 and "parent.json" in handoff.get("files", {}),
                 "Prepare a fresh native run with its explicit parent pinned before launch.", prepared)
     pins = {str(prepared / "handoff.json"): handoff_pin}
+    from .prime_rl_recovery_evidence import accepted_preparation
+    pins.update(accepted_preparation(prepared, handoff_pin))
     for name, expected in handoff["files"].items():
         entry._need(_safe_name(name), "Unsafe native preparation file name.", name)
         pin = file_entry(prepared / name)
@@ -150,16 +152,22 @@ def _run(prepared, bindings, allocation):
         training = service.load_training(completion_path=prepared / "run-completion.json",
                                          training_receipt_path=execution / "receipt.json", terminal_path=terminal_path)
         entry._verify(pins, roots)
+        resume_step = ((component_plan or {}).get("recovery") or {}).get("resume_step") or 0
         result = {"kind": "native_prime_run", "status": "completed", "qualification": "unassessed", "simulation": simulation,
                   "prepared": str(prepared), "execution": str(execution),
                   "completion": {"path": str(prepared / "run-completion.json"), **file_entry(prepared / "run-completion.json")},
                   "inputs": {"path": str(prepared / "inputs.json"), **manifest_pin},
                   "receipt": {"path": str(execution / "receipt.json"), **file_entry(execution / "receipt.json")},
-                  "optimizer_updates_observed": training["selected"]["updates"],
+                  "optimizer_updates_observed": training["selected"]["updates"] - resume_step,
                   "training_observation_status": training["summary"]["training_observation_status"],
                   "optimizer_checkpoint_audit_completed": False, "release_eligible": False, "descendant_reuse_allowed": False,
                   "runtime_proofs": checked.proofs, "runtime_provenance_verified": bool(checked.proofs),
                   "device_identity_verified": False}
+        if resume_step:
+            recovery = training["summary"]["recovery"]
+            result["recovery"] = {"source": recovery["document"]["restore"]["source"]["directory"],
+                                  "step": resume_step, "manifest_sha256": recovery["plan"]["sha256"],
+                                  "original_update_horizon": training["selected"]["updates"]}
         entry._save(execution / "result.json", result)
         service._progress(f"[prime-rl run] run accepted; result={execution / 'result.json'}")
         return result

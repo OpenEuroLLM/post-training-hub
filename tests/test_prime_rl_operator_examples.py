@@ -263,3 +263,27 @@ def test_documented_capture_uses_profile_container_and_assigned_visibility(tmp_p
     assert options["env"]["APPTAINERENV_ROCR_VISIBLE_DEVICES"] == "2,3"
     assert "UNRELATED_SECRET" not in options["env"]
     assert all((capture / "runtime" / name).is_dir() for name in ("home", "tmp", "cache"))
+
+
+def test_pin_recovery_and_training_without_postrun_stages(operator_profile, tmp_path):
+    template, profile, _ = operator_profile
+    profile['stages'] = {'training': profile['stages']['training'], 'recovery': profile['stages']['audit']}
+    template.write_text(json.dumps(profile))
+    output = tmp_path / 'recovery-profile.json'
+    pinning.pin(template, output)
+    assert _profile(output, readback=False, recovery=True)[3] == {'recovery', 'training'}
+    del profile['stages']['training']
+    template.write_text(json.dumps(profile))
+    with pytest.raises(HubError, match='missing fields'):
+        pinning.pin(template, tmp_path / 'refused.json')
+
+
+def test_profile_pinning_script_main_retains_selected_recovery_workflow(operator_profile, tmp_path, monkeypatch):
+    import runpy
+    template, profile, _ = operator_profile
+    profile['stages'] = {'training': profile['stages']['training'], 'recovery': profile['stages']['audit']}
+    template.write_text(json.dumps(profile))
+    output = tmp_path / 'script-profile.json'
+    monkeypatch.setattr(sys, 'argv', [str(SPEC.origin), '--template', str(template), '--output', str(output)])
+    runpy.run_path(str(SPEC.origin), run_name='__main__')
+    assert _profile(output, readback=False, recovery=True)[3] == {'recovery', 'training'}

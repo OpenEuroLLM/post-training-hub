@@ -123,19 +123,19 @@ def _positive(value, name):
           "Timeouts must be finite positive seconds.", name)
 
 
-def _profile(path, *, readback, training=False):
+def _profile(path, *, readback, training=False, recovery=False):
     profile, pin = _json(path)
     required = {"schema_version", "site", "controller_environment", "pinned_files", "source_roots", "stages"}
     _fields(profile, required, required, str(path))
     _need(type(profile["schema_version"]) is int and profile["schema_version"] == 1, "Use operational profile schema_version: 1.")
     site = Site.from_dict(profile["site"], base=Path(path).parent)
-    roles = {"training"} if training else _ROLES if readback else _ROLES - {"readback"}
-    _fields(profile["stages"], _ROLES | {"training"}, roles, "stages")
+    roles = {"recovery", "training"} if recovery else {"training"} if training else _ROLES if readback else _ROLES - {"readback"}
+    _fields(profile["stages"], _ROLES | {"training", "recovery"}, roles, "stages")
     for role, spec in profile["stages"].items():
         required = {"argv_prefix", "resources", "timeout_seconds"}
-        if role != "audit":
+        if role not in {"audit", "recovery"}:
             required.add("native_timeout_seconds")
-        _fields(spec, required, required, role)
+        _fields(spec, required | ({"node_names"} if role == "recovery" else set()), required, role)
         prefix = spec["argv_prefix"]
         _need(isinstance(prefix, list) and prefix and all(isinstance(arg, str) and arg
               and not any(char in arg for char in "\n\x00") for arg in prefix), "Use an explicit argv prefix, not shell text.", role)
@@ -150,7 +150,7 @@ def _profile(path, *, readback, training=False):
             _need("{" not in rest and "}" not in rest,
                   "Only {stage_directory} and training-only {task_directory} are supported in runtime prefixes.", role)
         _positive(spec["timeout_seconds"], role)
-        if role != "audit":
+        if role not in {"audit", "recovery"}:
             _positive(spec["native_timeout_seconds"], role)
             _need(spec["native_timeout_seconds"] < spec["timeout_seconds"], "Native timeout must leave time for stage shutdown and evidence.", role)
     for key in ("pinned_files", "source_roots"):
@@ -220,7 +220,8 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
                             terminal_observation=terminal["observation_sha256"])
     required = {"evaluation": {"oellm.posttrain_retention"}, "audit": {"script", "inspect_optimizer"},
                 "readback": {"script", "prime_rl.utils.sampler_readback"},
-                "training": {"prime_rl.utils.run_prepared"}}[role]
+                "training": {"prime_rl.utils.run_prepared"},
+                "recovery": {"script", "prime_rl.utils.checkpoint_recovery", "prime_rl.utils.prepare_components"}}[role]
     origins = report.get("owner_origins", {})
     _need(set(origins) == required and all(_owned(value["path"], manifest) == value for value in origins.values()),
           "Runtime owner origins do not match the complete retained source pins.", directory)
@@ -228,7 +229,8 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
     verify_import_chain(chain, manifest)
     expected_chain = {"evaluation": {"oellm", "oellm.posttrain_retention"}, "audit": {"inspect_optimizer"},
                       "readback": {"prime_rl", "prime_rl.utils", "prime_rl.utils.sampler_readback"},
-                      "training": {"prime_rl", "prime_rl.utils", "prime_rl.utils.run_prepared"}}[role]
+                      "training": {"prime_rl", "prime_rl.utils", "prime_rl.utils.run_prepared"},
+                      "recovery": {"prime_rl", "prime_rl.utils", "prime_rl.utils.checkpoint_recovery", "prime_rl.utils.prepare_components"}}[role]
     _need(set(chain) == expected_chain, "Runtime import chain omits an owner package.", directory)
     verify_owner_origins(role, origins, chain, manifest)
     if publish:
@@ -373,6 +375,7 @@ def _owner_roots(source, roots, roles):
     if "audit" in roles:
         selected["audit"] = str(source / "scripts/parity_diagnostics/checkpoint_audit")
     for role, name, candidates in (("training", "prime_rl/utils/run_prepared.py", [source]),
+                                    ("recovery", "prime_rl/utils/checkpoint_recovery.py", [source]),
                                     ("readback", "prime_rl/utils/sampler_readback.py", [source]),
                                     ("evaluation", "oellm/posttrain_retention.py", [Path(root) for root in roots])):
         if role not in roles:

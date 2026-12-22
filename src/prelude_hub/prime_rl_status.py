@@ -112,6 +112,16 @@ def status_prepared(prepared):
             return {}
 
     handoff = read(prepared / "handoff.json")
+    operation = prepared.with_name(prepared.name + ".recovery")
+    if (operation / "request.json").is_file():
+        acceptance = read(operation / "result.json")
+        handoff_bytes = raw.get(prepared / "handoff.json")
+        accepted_handoff = ({"path": str(prepared / "handoff.json"), "bytes": len(handoff_bytes),
+                             "sha256": "sha256:" + hashlib.sha256(handoff_bytes).hexdigest()}
+                            if handoff_bytes is not None else None)
+        if (not handoff or (operation / "failure.json").exists() or (operation / "failure.json").is_symlink()
+                or acceptance.get("status") != "prepared" or acceptance.get("handoff") != accepted_handoff):
+            return _recovery_status(prepared, operation, read, notes)
     if (type(handoff.get("schema_version")) is not int or handoff["schema_version"] not in (1, 2)
             or handoff.get("status") != {1: "native_combined_config_validated", 2: "native_component_plan_validated"}[handoff["schema_version"]]):
         raise HubError("PRIME_STATUS_INPUT", " ".join(["Select a native preparation with a readable handoff.json.", *notes]),
@@ -158,16 +168,23 @@ def status_prepared(prepared):
     elif failure or native == "failed_recorded":
         status = "failed"
         next_action = ("Preserve this attempt. Confirm the owning process and exact scheduler step have stopped, "
-                       "then resolve the failure and prepare a fresh directory. Native RL resume is unavailable.")
+                       "then resolve the failure and prepare a fresh directory. Native RL resume is unavailable for preparations without recovery capture.")
     else:
         status = "incomplete" if attempted or notes else "prepared"
         next_action = ("Inspect retained logs and the owning process/step before deciding recovery. "
-                       "Do not relaunch a claimed PREP; native RL resume is unavailable." if status == "incomplete"
+                       "Do not relaunch a claimed PREP; native RL resume is unavailable for preparations without recovery capture." if status == "incomplete"
                        else "Use hub prime-rl run --help to launch this fresh preparation.")
     simulation = inputs.get("simulation", result.get("simulation"))
+    recovery = handoff.get("plan", {}).get("recovery")
+    if isinstance(recovery, dict) and status in {"failed", "incomplete"}:
+        next_action = ("Confirm the owning process and exact scheduler step have stopped and resolve the failure. "
+                       f"Use hub prime-rl resume {shlex.quote(str(prepared))} --step N --output NEW_PREP --bindings PROFILE --allocation JOB. "
+                       "Native validation requires every stopped-task record and a complete explicit saved checkpoint; "
+                       "keep the original preparation and all failed recovery evidence.")
     return {"kind": "native_prime_status", "status": status, "prepared": str(prepared),
             "execution": str(execution), "observation_scope": "retained_metadata_only", "liveness": "unknown",
             "hub_acceptance": acceptance, "native_completion": native,
+            "recovery_capture": isinstance(recovery, dict), "recovery": result.get("recovery"),
             "native_status_recorded": completion.get("status"),
             "native_owned_processes_stopped_recorded": lifecycle.get("owned_processes_stopped"),
             "process_records": [{"path": str(path), "state": record.get("state"), "exit_code": record.get("exit_code")}
@@ -178,3 +195,19 @@ def status_prepared(prepared):
             "qualification": "unassessed", "release_eligible": False, "descendant_reuse_allowed": False,
             "logs": [str(training), str(prepared / "run"), str(prepared / "component-execution/tasks")],
             "scheduler": scheduler, "notes": notes, "next": next_action}
+
+
+def _recovery_status(prepared, operation, read, notes):
+    """Expose failures before native preparation could create its handoff."""
+    request = read(operation / "request.json")
+    if request.get("output") != str(prepared):
+        raise HubError("PRIME_STATUS_INPUT", "Recovery request belongs to another output.", str(operation))
+    failure = read(operation / "failure.json")
+    stage = operation / "execution/recovery"
+    records = [(path, read(path)) for path in (stage / "receipt.json", stage / "terminal.json")]
+    scheduler = _scheduler(stage, records, read, notes)
+    return {"kind": "native_prime_recovery_status", "status": "failed" if failure else "incomplete",
+            "prepared": str(prepared), "operation": str(operation), "failure": failure.get("error"),
+            "liveness": "unknown", "qualification": "unassessed", "logs": str(stage),
+            "scheduler": scheduler, "notes": notes,
+            "next": "Inspect recovery logs and the exact process/step. Preserve this evidence and retry with a fresh output."}
