@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "kind": "native_packed_pp_boundary_review",
+  "decision": "accepted_native_cpu_source_variant",
+  "native_owner": "LumiOpen/model-factory-projects",
+  "native_base": "9f4cb50ad90c1f4909318df44b58be9d747ddb1b",
+  "native_commit": "2d08103056d5eb367632e0a38c0eeaa326a8ff02",
+  "refreshed_upstream": {
+    "team_main": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60",
+    "poro3_sft": "93e725b73a306b549edbea494e43f911a523c284",
+    "poro3_context_extension": "a58dbd2c1250335136956b8f2e10acc8a02628b4",
+    "trl_main_ref_only": "0c20001ed88dc3d83b67143c3b5acd8766b1c2fb",
+    "trl_inspected_version": "0.29.0"
+  },
+  "scope": "Native TP1 source correction, CPU exact metadata contracts, reference perturbation-harness check and native GPU execution plan. No native model forward, attention, CP, numerical or GPU isolation qualification. No generalized packing or TP>1 support added.",
+  "source_files": {
+    "native/workflows/components/workers/prelude_sft_prepare.py": {
+      "sha256": "90c3e17a740aedf2f5dc1361829d35c38dc057d3670b63c2fc2b2aed99a9a5f0",
+      "bytes": 26798
+    },
+    "native/workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch": {
+      "sha256": "60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532",
+      "bytes": 447
+    },
+    "native/workflows/third_party/sft-megatron/PROVENANCE": {
+      "sha256": "b9eda72214e203f70826bc8f3942e39c1024ce121ec5f3a4bc33297957158822",
+      "bytes": 3638
+    },
+    "native/workflows/tests/training/test_packed_document_isolation.py": {
+      "sha256": "6a63d8d3b317abaf78faed9ec0a4fe07c51bb7cd1ee1b89c69040f06c35bb4f9",
+      "bytes": 7439
+    },
+    "native/workflows/tests/training/test_prelude_sft_multinode.py": {
+      "sha256": "e536f4018302012ceb9494fd9f0d5cdbf2e2ed436169d74bece0b200cdc6292d",
+      "bytes": 15775
+    },
+    "native/workflows/tests/training/test_prelude_sft_native_source.py": {
+      "sha256": "b3ea2e034955f02a9b6cc247999cd55e8576394561ac149fb6f3d4bb7a4db69e",
+      "bytes": 14409
+    },
+    "native/workflows/docs/packed-document-isolation.md": {
+      "sha256": "2dece8a29cb12406a468ef7920e5b9178112e22dbee554482d95d269a3b4ccb2",
+      "bytes": 8566
+    },
+    "native/workflows/docs/prelude-sft-execution.md": {
+      "sha256": "2264bbf2d4a1805925f80a7d52889f297cee4e87d43294fb4e288692419d295b",
+      "bytes": 4065
+    }
+  },
+  "hub_requirement_files": {
+    "NORTH_STAR.md": {
+      "sha256": "317cece74353579e71acaa301da2d90b5a1af64ca7ce1216a8385d1f39fc2e94",
+      "bytes": 18886
+    },
+    "docs/SPEC.md": {
+      "sha256": "5dfdd583de6d56500f7559edf701f88ff505110db1155ff8269ba02134b6233e",
+      "bytes": 111050
+    }
+  },
+  "focused": {
+    "combined_final": 147,
+    "duration_seconds": 61.36,
+    "corrected_diagnostics_included": 4,
+    "baseline": {
+      "passed": 3,
+      "expected_failure": 1
+    },
+    "combined_log": {
+      "sha256": "7047456570e5f46e83266ab23280bcba74d4bc9791bb10d9d67b08545534edb7",
+      "bytes": 271
+    },
+    "baseline_log": {
+      "sha256": "bf91b64e9cab8e0d2f1cc22ca1182dbe86f7f343f2e5b38bad1c35e473b10e42",
+      "bytes": 380
+    },
+    "ruff_scope": "Changed native production module and new diagnostic test pass; modified older test files retain their pre-existing lint findings. No whole-native-tree lint claim.",
+    "diff_check_passed": true
+  },
+  "actual_model_reviews": {
+    "opus-02": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "reviewer_executed_checks": false,
+      "finish_reason": "end_turn",
+      "receipt": {
+        "sha256": "d9ebde6398a03db73e6ef2b39f07a1d4d0f04f13f6c38db36f444fe350d026d5",
+        "bytes": 1121
+      },
+      "review": {
+        "sha256": "35e554b1a61aae15412031a417062d1b2d171ae0b48637f58ce154fc426e10d4",
+        "bytes": 5439
+      },
+      "prompt": {
+        "sha256": "d24ddc5932ec2222ba329a0744b03d78a0c04f87a4f3fc36f305eb88a426a83f",
+        "bytes": 32180
+      }
+    },
+    "opus-03": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "reviewer_executed_checks": false,
+      "finish_reason": "end_turn",
+      "receipt": {
+        "sha256": "27c331e16331d871fb7c0797a7b748800bc7147bc4cabffa2aba6240be7b246a",
+        "bytes": 1119
+      },
+      "review": {
+        "sha256": "09cee131c33c822af4fac845679b21fe9e1f7df80d7738bf7569569fb7ba5a87",
+        "bytes": 3357
+      },
+      "prompt": {
+        "sha256": "9226c6750403a5f2177de0a0c70f7cc7dd68c51097fb65179aea5d20cbe839e7",
+        "bytes": 19525
+      }
+    },
+    "neon-02": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "reviewer_executed_checks": false,
+      "finish_reason": "stop",
+      "receipt": {
+        "sha256": "e3e5c9d3beb77b352427bb145bd4d76a82dc87f1079f6dd5c1c5152796dfa4c8",
+        "bytes": 1070
+      },
+      "review": {
+        "sha256": "f0159af59ea628c6311ec3bf8065347ff641b0e4e8b0410fcef6bbbbdcbe5def",
+        "bytes": 5374
+      },
+      "prompt": {
+        "sha256": "d24ddc5932ec2222ba329a0744b03d78a0c04f87a4f3fc36f305eb88a426a83f",
+        "bytes": 32180
+      }
+    }
+  },
+  "review_dispositions": [
+    "Opus03 final combined-test condition satisfied by147 tests includingTP2/3 refusal, GBS3/PP32divisibility and exact reconstructed source sidecar. Corrected diagnostic4passes; original3passes1expected omission retained.",
+    "Neon02 date concern resolved by user environment and actual UTC clock; no provenance date changed. New patch/resulting source recorded in sidecar covered by existing complete preparation inventory. Padded variable unconditionally bound with pop(...,None) before middle branch.",
+    "Initial CP-labelled test copies collapsed to one CP-independent body test. TP/THD ports remain explicit. Native TP1middle loader construction inspected; GPU sample-order/TE/RoPE/CP runtime remain open.",
+    "V3 execution packet binds old6249preparer and original417187entrypoint; separate source variant cannot alter it.",
+    "The native loader builds packed datasets at TP rank zero on all pipeline stages; actual sample order remains a runtime check. New patch carries both padded vectors, and native preparation now rejects TP>1 before materializing output.",
+    "Sidecar native-source.json records ordered patch pins and verified resulting entrypoint; existing full preparation inventory pins the sidecar and all native bytes. No old-source hash expectation remains in the new runtime helpers.",
+    "Complete future BF16 plan includes repeated baseline, equal perturbation geometry, fixed B tokens/model-consumed positions, B-only parameter/embedding gradients, zero A/padding gradient, sensitive attention-boundary control with positions fixed, separate position control, reverse perturbation and all CP/PP/VPP stages.",
+    "Original qualification/megatron/cpu_mask_probe.py checks singleton exact labels and observes legacy EOS-derived packing only. Its single [0,512] frozen control cannot qualify multidocument isolation."
+  ],
+  "native_runtime_qualified": false,
+  "packed_document_isolation_qualified": false
+}

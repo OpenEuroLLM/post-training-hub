@@ -112,6 +112,17 @@ supervision. Separate like-for-like benchmarks from tuned runs with full
 context, batch, token, device, memory, and timing scope; a TRL capacity test or
 cross-container numerical probe never substitutes for a TRL–Megatron comparison.
 
+Qualify packed-document attention isolation separately from assistant loss masks.
+Use native multi-document perturbation tests: changing document A must preserve
+document B's forward scores and B-only gradients, with exact position resets,
+shifted-label/EOS boundaries and zero cross-document supervision. Include physical
+padding and CP/PP variants, inspect boundary metadata at every pipeline stage
+and tensor-parallel rank, and require a negative control that detects deliberately removed isolation.
+Single-span controls cannot qualify packing. Keep generalized packing unsupported
+until the actual model/backend and layout pass. Record metadata omissions and
+numerical failures as distinct outcomes; native repositories own the tests
+and fixes, while the Hub records their pins and qualification scope.
+
 For Prelude and Ditty, prefer the model's actual pretraining codebase, container
 and shared kernels as the post-training reuse baseline. Refresh and pin the
 observed model-specific repositories, commits, image bytes and kernel builds;

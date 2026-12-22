@@ -325,3 +325,12 @@ GPU qualification remains open.
   a separate 60-test follow-up includes the Hub launch/config enumeration check.
   Native orchestration and journals retain their owner; new GPU and numerical
   qualification and integrated CPU qualification remain separate.
+
+- 22 December: actual Opus 5.5 high and Gemini 4 Neon high accept the native
+  [middle-PP padded-boundary correction](reviews/native-packed-pp-boundaries-20261222.json)
+  and document-isolation execution plan for their CPU source scope. The native
+  TP1 constructor now preserves both padded vectors; preparation records patch
+  and entrypoint pins and rejects TP>1. All 147 focused native tests pass, with
+  four corrected diagnostic checks and the original source's separate expected
+  failure retained. GPU attention/RoPE/CP isolation remains unqualified; the
+  frozen single-span controls retain their earlier source.

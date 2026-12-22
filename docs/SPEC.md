@@ -380,9 +380,19 @@ Compare the same token IDs, positions, sequence/attention boundaries and selecte
 output positions before any optimizer update. Retain per-token forward outputs,
 precision/kernel/parallel-layout settings, original tolerances and the scope of
 observed results. Check target SFT rendering, shifted labels, assistant/EOS/tool
-masks, padding, packing and loss reduction separately. Gradient/update checks
-extend training qualification without substituting for the source/destination
-forward comparison. Missing historical source/runtime evidence remains unknown;
+masks, padding, packing and loss reduction separately. Packed-document isolation
+requires native multi-document perturbation: changing A preserves B's forward
+scores and gradients from B-only loss within declared tolerances, after checking
+identical repeated baselines. Verify positions consumed by model RoPE,
+shifted labels, supervised EOS and padding. The shifted label predicting each
+document's first token is unsupervised. Require a negative control that detects
+a removed attention boundary while holding positions fixed. Test distinct real
+and physical padded lengths, all pipeline stages/tensor-parallel ranks and each
+adopted CP layout. Assistant loss masks and single-span controls do not establish
+attention isolation.
+Native owners implement these checks; the Hub records tested pins and scope.
+Gradient/update checks extend training qualification without substituting for the
+source/destination forward comparison. Missing historical source/runtime evidence remains unknown;
 reconstructing Megatron from the destination HF configuration does not prove
 historical-pretraining equivalence. Numerical failure is not by itself evidence
 of a downstream quality regression or historical RL failure.
