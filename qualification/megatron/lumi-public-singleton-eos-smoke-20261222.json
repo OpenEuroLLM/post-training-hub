@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "kind": "public_megatron_training_export_collection_observation",
+  "date": "2026-12-22",
+  "site": "lumi",
+  "status": "independently_accepted_operational_three_update_smoke",
+  "command": "hub sft run",
+  "implementation": "megatron-prelude",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "parent_simulation": null,
+  "source": {
+    "hub_revision": "3ea7d343b95bbe62ce0ee0e4d7a63fbed6d598a0",
+    "hub_scope": "Frozen source plus exact native reconstruction patch and digest; maintained branch changes do not retroactively change this execution.",
+    "native_owner": "LumiOpen/model-factory-projects",
+    "native_revision": "476fd152d7a7b8edaf683732e57a9a94479e7e8e",
+    "native_exporter_sha256": "5f828adfa2acc4670bb52152b72139ba17bae7b92a167a635b2b8f12b2f68935",
+    "export_correction": "Generation EOS may be the same strict integer or a singleton list containing that strict integer. Other type/value/multiple-stop mismatches remain rejected; source artifacts are not rewritten."
+  },
+  "execution": {
+    "prepare_step": "24638853.97",
+    "training_step": "24638853.98",
+    "collection_step": "24638853.99",
+    "all_terminal": "COMPLETED 0:0",
+    "public_exit_code": 0,
+    "observer_and_selected_steps_stopped": true,
+    "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "provider_sha256": "9472690ecca705c87db6fb9f019169800aa5376cb1ded68411829efb0057fa05",
+    "model": "released Prelude 9B continuation",
+    "nodes": 1,
+    "devices": 8
+  },
+  "smoke": {
+    "dtype": "bfloat16",
+    "sequence_length": 512,
+    "global_batch_size": 8,
+    "micro_batch_size": 1,
+    "parallelism": {
+      "TP": 1,
+      "PP": 4,
+      "CP": 1,
+      "DP": 2
+    },
+    "completed_updates": 3,
+    "consumed_train_samples": 24,
+    "consumed_valid_samples": 0,
+    "eval_iters": 0,
+    "gradient_accumulation_fusion": false,
+    "physical_rows": 1,
+    "input_tokens": 441,
+    "supervised_tokens": 285,
+    "saved_checkpoint_iteration": 3
+  },
+  "export_audit": {
+    "configuration_checks_independently_reproduced": 117,
+    "saved_layernorm_epsilon": 1e-06,
+    "saved_adam_epsilon": 1e-08,
+    "native_tokenizer_graph_and_effective_template_preserved": true,
+    "special_tokens": {
+      "bos": 1,
+      "eos": 4,
+      "pad": 262144
+    },
+    "generation_eos": [
+      4
+    ],
+    "prepared_template_bytes": 4709,
+    "prepared_template_sha256": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+    "reference_template_bytes": 4725,
+    "reference_template_sha256": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56",
+    "scope": "Actual native resolved observations authenticated; pure mapping replayed against safely loaded raw saved common.pt. Native GPU reconstruction and tensor/numerical equality were not repeated locally."
+  },
+  "evidence": {
+    "corrected_input_packet_archive_sha256": "49d055674f7475b6896ca645d50ff532042cbd81f537757c4d1c235b0e10a032",
+    "archive": {
+      "bytes": 36361618,
+      "sha256": "883a48e31f7d31be75212829ae2ac224ff4d06b67b9f97695f288957c91c168b"
+    },
+    "manifest": {
+      "bytes": 2656454,
+      "sha256": "8a3bbaff5c340182e4e7cf81fbf98cd1a44cfa4ab39d909e8e31849c8811b364"
+    },
+    "retained_files_verified": 4664,
+    "regular_archive_members_verified": 4665,
+    "independent_review": {
+      "sha256": "10fa918fd1b982794d125530b0058f14e322574241d44e05e4b2fd0964b74044",
+      "bytes": 9343
+    },
+    "actual_result": {
+      "sha256": "9a51718d974e54e997a0232e14fc219db8aeafbb3e21fc15e7036f8041566c01",
+      "bytes": 3999
+    },
+    "owner_and_independent_reports_byte_identical": 5,
+    "accepted_reader_passed_first_invocation": true,
+    "all_inputs_unchanged_after_replay": true,
+    "omitted_tensor_payload_files": 9,
+    "omitted_tensor_payload_bytes": 145499449973,
+    "omission_scope": "All observed native/HF payload hashes equal complete export inventories; tensors remain onsite and were not locally decoded.",
+    "raw_evidence": "Retained in access-controlled storage; paths, raw logs and real-data rows omitted from this ledger."
+  },
+  "preserved_failures": {
+    "prior_export_step": "24638853.92 FAILED 1:0",
+    "prior_export_result": "Model EOS4 and generation EOS[4] rejected by the original exporter; partial HF export remained unaccepted.",
+    "prior_failed_evidence_archive_sha256": "1b7d9963853a0c5b45e117daea4b155a12ad626191a3ece024c27afcf40cf5df",
+    "prior_failed_independent_review": {
+      "sha256": "95c12e81e56504d2f349919f443ce5d4e4662b1b459b7c35b397061dbf20d094",
+      "bytes": 1843
+    },
+    "fresh_launcher": "Original corrected-packet launcher stopped at immediate idle assertion before public submission. Successful retained preflights were joined to the reviewed continuation, which renewed the volatile port probe.",
+    "local_review": "The accepted semantic reader passed unchanged first time. A separate supplemental terminal assertion first compared selected-step output with full-allocation accounting; preserved failure was corrected to exact unique selected-row joins."
+  },
+  "warnings_retained": [
+    "81 training and 15 export warning lines, including 8 missing destroy_process_group calls; no graceful distributed teardown or OS cleanup claim.",
+    "Converted parent lacks TP/PP args; loader defaults source topology to 1/1 and ignores RNG/rerun state after sharding changes. Historical pretraining/runtime/optimizer ancestry remains unknown.",
+    "Apex RoPE, API deprecations, syntax warnings, disabled noninterleaved overlap, optional logging and FA3 recommendation retained. No No valid solution found or AF_UNIX path-too-long occurrence in this run."
+  ],
+  "qualifies": {
+    "public_training_completion": true,
+    "export_configuration_and_collection": true,
+    "paired32_prerequisite": true,
+    "runtime_dispatch": false,
+    "numerical_parity": false,
+    "gradient_parity": false,
+    "performance": false,
+    "model_quality": false,
+    "release": false
+  },
+  "limits": [
+    "Operational three-update smoke only. One physical row repeated across 24 logical samples does not qualify representative training or data admission.",
+    "Only iteration 1 has a normal loss/gradient-norm log row under the unchanged cadence. Saved iteration 3 / 24 samples supports completion, not a full finite trajectory or functioning-head numerical audit.",
+    "Runtime/source/import identities are bound, but imports do not establish per-rank selected-kernel dispatch.",
+    "Nine model/optimizer payload files remain onsite with streamed hashes; no local full-tensor, numerical, optimizer-restoration or forward/gradient claim.",
+    "This clears a prerequisite for a fresh paired32 benchmark. Both arms, exports and agreed finite/head-change audits remain separate; no historical 1.67\u00d7, 64K, performance or release claim. TRL remains the current SFT implementation."
+  ]
+}

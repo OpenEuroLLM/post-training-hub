@@ -1,7 +1,7 @@
 # Progress and Decisions
 
 Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring
-completion. **Updated 2026-12-21; tested commits are identified below.** Complete
+completion. **Updated 2026-12-22; tested commits are identified below.** Complete
 chronological history, superseded baselines, and earlier audit ledgers are
 preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HISTORY_20261220.md).
 
@@ -80,6 +80,16 @@ TensorWave allocations in the linked completed trials were recorded as released;
 this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
+
+- **Public Megatron SFT on LUMI (22 December):** the [independent actual-run review](../qualification/megatron/lumi-public-singleton-eos-smoke-20261222.json)
+  accepts three BF16 updates at sequence length 512, native checkpoint
+  serialization, HF export and public collection. All 117 configuration checks
+  reproduce from saved metadata; tokenizer and effective-template preservation,
+  source identities and successful scheduler steps also verify. This clears the
+  prerequisite for a fresh TRL–Megatron timing comparison. Nine tensor payloads
+  remain onsite with complete inventory/hash joins; numerical correctness,
+  performance and release qualification remain open. Earlier export/launcher
+  failures and teardown warnings are retained.
 
 - **Latest full Hub CPU qualification (21 December, `81ee2f9`):**
   all 5,542 tests pass, with zero failures, errors or skips and 100% coverage of
