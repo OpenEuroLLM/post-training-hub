@@ -19,7 +19,7 @@ from .errors import HubError
 from .execution import JobSpec, Site, SlurmAllocationBackend
 from .identity import bytes_digest, canonical_json, digest
 from .native_config_io import load_mapping
-from .sft_bindings import MEGATRON_PATHS, TRL_PATHS, binding_implementation
+from .sft_bindings import MEGATRON_PATHS, TRL_PATHS, binding_implementation, needs_source_materialization
 
 _PATHS = TRL_PATHS
 _SOURCE = Path(__file__).parent
@@ -156,8 +156,10 @@ def _configuration(bindings, data, *, implementation="post-training-trl"):
     for key in paths:
         _need(isinstance(value[key], str) and bool(value[key]), "Bind an explicit local path.", key)
         value[key] = str((bindings.parent / value[key]).resolve())
-    _need(Path(value["train_data"]).is_file() and Path(value["train_data"]).suffix == ".jsonl",
-          "Choose an existing conversational JSONL data file.", value["train_data"])
+    source = Path(value["train_data"])
+    _need(source.is_file() and (source.suffix == ".jsonl" or
+          implementation == "post-training-trl" and needs_source_materialization(source)),
+          "Choose an existing conversational JSONL file; native TRL also accepts Parquet or an ordered *.sources.json manifest.", value["train_data"])
     output_root = Path(value["output_root"])
     _need(not output_root.exists() or output_root.is_dir(),
           "The bound output_root is a file; choose a directory or a new path.", output_root)

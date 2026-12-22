@@ -1,0 +1,371 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_implementation_review",
+  "date": "2026-12-22",
+  "scope": "Native streamed local single-Parquet and explicit ordered pinned Parquet/JSONL member materialization, Hub identity/retention and insertion-order preservation. Tiny fixtures only; no optimizer updates, packed-attention, full CPU suite, GPU/site, corpus admission or release qualification.",
+  "native_upstream": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+  "native_conditioning_baseline": "045a221797f4bfeddb986f38cb235df7ed2f6b15",
+  "native_materializer_commit": "a067a25b6b9d84802c4196a2b849668c03c72931",
+  "hub_baseline": "8f31e88",
+  "integration_patch_sha256": "dd55383314a4e86a361489045a02a1fb9ef7eb0fe513970d743c95bbe0d28f17",
+  "reviewed_hub_source_sha256": {
+    "src/prelude_hub/native_data.py": "f5938fed89fe5dd87b9ed773152690e0d11b29867659a5e0d45e6f76fba7d9a1",
+    "src/prelude_hub/native_handoff.py": "3606e82dfbb8b9ac64820281c74af3a4ae7b5289b9f84e21b83aa49c4fbd21d0",
+    "src/prelude_hub/native_training.py": "684e62cc2066b26bc94f650d2232f47f37fbbc7b6bdf502dc5c186fd9615eb29",
+    "src/prelude_hub/sft_execution.py": "247a2503509713ce445e48e4a7312d30f89f3844eef6d081d5095755b58f43fc",
+    "src/prelude_hub/sft_bindings.py": "f0fad2ea03bb63de1f1575f773113f446f0ac2a33a64e8ac6e0d4d007c09aa67"
+  },
+  "reviewed_native_source_sha256": {
+    "src/post_training/data/source_materialization.py": "f631f3cc56de32b8c864d0911adf74a05bfb13c2a0e832bf84f4440ad19adf5b",
+    "scripts/materialize_sft_source.py": "5703bed7b2b7dce51bc072fb511d4906f635f9a9ce96b9e054382e65cf9f2c22"
+  },
+  "review_results": [
+    {
+      "round": "opus-high-01",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "request_sha256": "aa3f4b4611ce955ed6bea55f5557b207acbe71a3fda675ea795e3f780f535689",
+      "packet_sha256": "916727547c06eeeebdf6614f4890356ea8b907347a1f3263a2541f81d966bed4",
+      "response_sha256": "9791f9f8beff012359bd6cbce1fa14c38bddb357dcf3f255753a78bcdcdd4311",
+      "review_sha256": "d2b5a62ecd3c88850715f55ae7e8f57c8be54e720b8067060aaddf8130549eab"
+    },
+    {
+      "round": "neon-high-01",
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "actual_model": "gemini-4-neon",
+      "complete": true,
+      "stop_reason": "stop",
+      "request_sha256": "4d639f609c6456e4e7efe862496c370674844e8f1ac3e39452c4fd127b564a36",
+      "packet_sha256": "faf5eee43d0043bf8ff63e2aeb72ea63182ffc6a87aaa8d5f5729aee905f7d3d",
+      "response_sha256": "6bae2249c49a63ed03a8d016ccf4dd106a2fc163524440b01ad9ed28d2149562",
+      "review_sha256": "24facc45c1ddf79040762cb37a89ceac7550a5c9623048f0d18cad85043c735e"
+    },
+    {
+      "round": "opus-high-02",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "request_sha256": "2b9ae9aeab62835d84c97f8f39e0c9999d14f5f2bae15f111a7b6445d898d63e",
+      "packet_sha256": "b8f6a6231fcb47789a6b3b4643d6d7a72bea6f05873592cb63e3a02630de951b",
+      "response_sha256": "e6aa605f6533c8f500f6812d70551b841a95e0f8932543e0401bbc7aa5d6674a",
+      "review_sha256": "35ae87b0a7bdc29bbb3a810c99b2ef88338b2bfdef399c98e5a555fb4ff6b17a"
+    },
+    {
+      "round": "opus-high-03",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "request_sha256": "3d5d7f3fb30e2ea276c93dde720f6ff0fd4ebdcea2133f1ae73feffbdcd05830",
+      "packet_sha256": "7037a65639a793bf660c905cedd572185bc9ff0b064cc4ce3e7c1c669d4fbfb1",
+      "response_sha256": "e9b33db0d97a4d6091b800bacfa0c2f8d2f261de837b30a2db7a5c8d1f498135",
+      "review_sha256": "e9ca4cd9d8b819b4727721c6c94b4d1fd592284abd2be69004404a6ea6930cc4"
+    }
+  ],
+  "review_condition": "Final Opus acceptance required a fresh selected regression run; the final Hub run below fulfills that condition. Complete integrated CPU qualification remains outside this scoped ledger.",
+  "verdicts": {
+    "opus_initial": "WITHHOLD (one blocking ordering defect)",
+    "opus_corrected": "ACCEPT",
+    "opus_final_import_and_trainer_delta": "ACCEPT",
+    "neon": "ACCEPT"
+  },
+  "dispositions": [
+    {
+      "finding": "Selected broader regression found that importing the format predicate from native_data pulled YAML into the dependency-free python -S controller.",
+      "resolution": "Moved the same pure predicate into the existing dependency-free sft_bindings module. The two existing CLI failures pass in 203 focused correction tests; final selected suites rerun with fresh coverage. Initial failed evidence is retained separately."
+    },
+    {
+      "finding": "Sorting decoded nested mapping keys changes tool JSON rendering; the actual CPU reference alone could be self-consistent after that change.",
+      "resolution": "Native materializer and pre-existing conditioned-record spool now preserve insertion order. Canonical identity/raw-row digests remain unchanged. JSONL/explicit-Parquet-struct tests and actual native Qwen direct-vs-manifest tokens/masks/labels/rendered parity cover enabled and disabled conditioning."
+    },
+    {
+      "finding": "Collection validated controls before separately copying them.",
+      "resolution": "Validate source ingestion from the staged copies after checking the original content pins; mutation during copy fails."
+    },
+    {
+      "finding": "Initial actual trainer fixture used string arguments and empty tool properties.",
+      "resolution": "After the accepted correction review and again on final source with source hashes, reran the actual native packed/unpacked trainer check with nonalphabetical zeta/alpha schema and dictionary arguments. Both pass, with explicit order checks in the main preparation examples. Existing export stringifies tools/arguments while preserving insertion order. No source changes were required."
+    },
+    {
+      "finding": "Older conditioned handoffs may have different rendered tool order.",
+      "resolution": "Guide states that affected old handoffs fail resume identity checks and require a new run; old receipts must not be edited."
+    },
+    {
+      "finding": "Parquet container mappings and CPU scope need explicit wording.",
+      "resolution": "Guide describes Arrow map pairs, struct nulls, index columns and non-JSON-native serialization failure; documentation separates source admission, updates, attention and site qualification."
+    },
+    {
+      "finding": "Lexical intermediate symlink check, empty-output-directory rename race, raw OSError for extra producer files, and Hub reliance on native path/pin validation.",
+      "resolution": "Retained as nonblocking observations in the narrow local/private-output contract. Member content pins bound reads; all such validation failures remain fail-closed. No broader filesystem/ingestion framework added."
+    }
+  ],
+  "validation": {
+    "initial_regression": {
+      "passed": 765,
+      "failed": 2,
+      "junit_sha256": "926f2cdeba847f6f5c88936946aae51761978ad88e628cf77f60a9246e12c062",
+      "failures": "Existing native CLI tests for both owners exposed a transitive YAML import; corrected before final qualification."
+    },
+    "focused_correction": {
+      "passed": 203,
+      "junit_sha256": "568d27620d3c95893b5354f288c5eb34c64390895e249eab85ad101812dca82c",
+      "scope": "Controller CLI, source materialization and source policy. Fresh final coverage is used below; the intermediate append coverage is not a qualification claim."
+    },
+    "native_tests": {
+      "passed": 26,
+      "junit_sha256": "2edbf4d15fb8acef16cb514a59f96dd636fae5bae4876d74b1abdd8a548945e1",
+      "coverage_sha256": "d65cfb6849cb175b144d4bd9192d986830b7fc026a6f6f38e4268625c6cb8ee7",
+      "modules": {
+        "src/post_training/data/source_materialization.py": {
+          "covered_lines": 93,
+          "num_statements": 93,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100",
+          "num_branches": 44,
+          "num_partial_branches": 0,
+          "covered_branches": 44,
+          "missing_branches": 0,
+          "percent_branches_covered": 100.0,
+          "percent_branches_covered_display": "100"
+        }
+      }
+    },
+    "hub_tests": {
+      "passed": 827,
+      "junit_sha256": "0c339e749de404ebc79c2bdef1a52d8e7333f5ccde930f7b63b1457878f10fc1",
+      "coverage_sha256": "96adb4ce95587fea941c61e9e39c0fd1b60d8fd839f59f24e8d5d7f02c3d7356",
+      "modules": {
+        "src/prelude_hub/native_data.py": {
+          "covered_lines": 206,
+          "num_statements": 206,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100",
+          "num_branches": 76,
+          "num_partial_branches": 0,
+          "covered_branches": 76,
+          "missing_branches": 0,
+          "percent_branches_covered": 100.0,
+          "percent_branches_covered_display": "100"
+        },
+        "src/prelude_hub/native_handoff.py": {
+          "covered_lines": 259,
+          "num_statements": 259,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100",
+          "num_branches": 36,
+          "num_partial_branches": 0,
+          "covered_branches": 36,
+          "missing_branches": 0,
+          "percent_branches_covered": 100.0,
+          "percent_branches_covered_display": "100"
+        },
+        "src/prelude_hub/native_training.py": {
+          "covered_lines": 377,
+          "num_statements": 377,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100",
+          "num_branches": 130,
+          "num_partial_branches": 0,
+          "covered_branches": 130,
+          "missing_branches": 0,
+          "percent_branches_covered": 100.0,
+          "percent_branches_covered_display": "100"
+        },
+        "src/prelude_hub/sft_bindings.py": {
+          "covered_lines": 10,
+          "num_statements": 10,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100",
+          "num_branches": 2,
+          "num_partial_branches": 0,
+          "covered_branches": 2,
+          "missing_branches": 0,
+          "percent_branches_covered": 100.0,
+          "percent_branches_covered_display": "100"
+        },
+        "src/prelude_hub/sft_execution.py": {
+          "covered_lines": 381,
+          "num_statements": 381,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100",
+          "num_branches": 68,
+          "num_partial_branches": 0,
+          "covered_branches": 68,
+          "missing_branches": 0,
+          "percent_branches_covered": 100.0,
+          "percent_branches_covered_display": "100"
+        }
+      }
+    },
+    "native_reconstruction": {
+      "upstream": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+      "native_head": "a067a25b6b9d84802c4196a2b849668c03c72931",
+      "integration_patch_sha256": "dd55383314a4e86a361489045a02a1fb9ef7eb0fe513970d743c95bbe0d28f17",
+      "verified_src_and_scripts_files": 54,
+      "exact_native_tree": true,
+      "evidence_sha256": "5e10117367fc8fddf702fc9bde83517dbc43a5e6ccd53d5d9116eb102b9afc19"
+    },
+    "actual_native_cpu": {
+      "ordered_member_formats": [
+        "parquet",
+        "jsonl",
+        "parquet"
+      ],
+      "ordered_tool_fixture_member_format": "jsonl",
+      "parquet_tool_struct_trainer_qualified": false,
+      "results": [
+        {
+          "check": {
+            "exact_tokens_masks_and_labels": true,
+            "examples": 15,
+            "kind": "native_preparation_check",
+            "reference_sha256": "a3552f0d410420c7ff9f5bd4982fcd884c9bcd097a6056057a3fbafff62707c2",
+            "schema_version": 1
+          },
+          "claim": "Actual tiny local CPU model, native loader/filter, TRL tokenization/packing and collator. No optimizer updates or GPU qualification.",
+          "decisions": {
+            "None": 5,
+            "no_think": 3,
+            "think": 4
+          },
+          "hub_sources_sha256": {
+            "consumer.py": "b10356adbee85b3b3480fab9406663bd58889f8d3f5d8e5fc881b0637f8c919b",
+            "native_data.py": "f5938fed89fe5dd87b9ed773152690e0d11b29867659a5e0d45e6f76fba7d9a1",
+            "native_handoff.py": "3606e82dfbb8b9ac64820281c74af3a4ae7b5289b9f84e21b83aa49c4fbd21d0",
+            "native_training.py": "684e62cc2066b26bc94f650d2232f47f37fbbc7b6bdf502dc5c186fd9615eb29",
+            "sft_bindings.py": "f0fad2ea03bb63de1f1575f773113f446f0ac2a33a64e8ac6e0d4d007c09aa67",
+            "sft_execution.py": "247a2503509713ce445e48e4a7312d30f89f3844eef6d081d5095755b58f43fc"
+          },
+          "integration_patch_sha256": "dd55383314a4e86a361489045a02a1fb9ef7eb0fe513970d743c95bbe0d28f17",
+          "intentional_repeated_member": true,
+          "nonalphabetical_tool_schema_and_mapping_arguments": true,
+          "ordered_members": 3,
+          "original_occurrences": 12,
+          "packing": false,
+          "qualifier_sha256": "efc9a038888b43ca63ab7cd625389873063a5f61a55303d5e82d372620d32c7d",
+          "trainer_rows": 15,
+          "variants": 15,
+          "versions": {
+            "accelerate": "1.12.0",
+            "datasets": "5.0.0",
+            "torch": "2.10.0+cpu",
+            "transformers": "5.2.0",
+            "trl": "0.29.0"
+          }
+        },
+        {
+          "check": {
+            "exact_tokens_masks_and_labels": true,
+            "examples": 15,
+            "kind": "native_preparation_check",
+            "reference_sha256": "a3552f0d410420c7ff9f5bd4982fcd884c9bcd097a6056057a3fbafff62707c2",
+            "schema_version": 1
+          },
+          "claim": "Actual tiny local CPU model, native loader/filter, TRL tokenization/packing and collator. No optimizer updates or GPU qualification.",
+          "decisions": {
+            "None": 5,
+            "no_think": 3,
+            "think": 4
+          },
+          "hub_sources_sha256": {
+            "consumer.py": "b10356adbee85b3b3480fab9406663bd58889f8d3f5d8e5fc881b0637f8c919b",
+            "native_data.py": "f5938fed89fe5dd87b9ed773152690e0d11b29867659a5e0d45e6f76fba7d9a1",
+            "native_handoff.py": "3606e82dfbb8b9ac64820281c74af3a4ae7b5289b9f84e21b83aa49c4fbd21d0",
+            "native_training.py": "684e62cc2066b26bc94f650d2232f47f37fbbc7b6bdf502dc5c186fd9615eb29",
+            "sft_bindings.py": "f0fad2ea03bb63de1f1575f773113f446f0ac2a33a64e8ac6e0d4d007c09aa67",
+            "sft_execution.py": "247a2503509713ce445e48e4a7312d30f89f3844eef6d081d5095755b58f43fc"
+          },
+          "integration_patch_sha256": "dd55383314a4e86a361489045a02a1fb9ef7eb0fe513970d743c95bbe0d28f17",
+          "intentional_repeated_member": true,
+          "nonalphabetical_tool_schema_and_mapping_arguments": true,
+          "ordered_members": 3,
+          "original_occurrences": 12,
+          "packing": true,
+          "qualifier_sha256": "efc9a038888b43ca63ab7cd625389873063a5f61a55303d5e82d372620d32c7d",
+          "trainer_rows": 1,
+          "variants": 15,
+          "versions": {
+            "accelerate": "1.12.0",
+            "datasets": "5.0.0",
+            "torch": "2.10.0+cpu",
+            "transformers": "5.2.0",
+            "trl": "0.29.0"
+          }
+        }
+      ],
+      "result_sha256": {
+        "False": "d386882f245ce1691a846897cb97166dabbb6c53adbc91d5a7e35a68c84208aa",
+        "True": "24a7f0db567af45a68e3b6db129b02115f74abd1d3df34f025f648a425c2a85f"
+      },
+      "script_sha256": "efc9a038888b43ca63ab7cd625389873063a5f61a55303d5e82d372620d32c7d"
+    },
+    "actual_native_template_parity": {
+      "hub_sources_sha256": {
+        "consumer.py": "b10356adbee85b3b3480fab9406663bd58889f8d3f5d8e5fc881b0637f8c919b",
+        "native_data.py": "f5938fed89fe5dd87b9ed773152690e0d11b29867659a5e0d45e6f76fba7d9a1",
+        "native_handoff.py": "3606e82dfbb8b9ac64820281c74af3a4ae7b5289b9f84e21b83aa49c4fbd21d0",
+        "native_training.py": "684e62cc2066b26bc94f650d2232f47f37fbbc7b6bdf502dc5c186fd9615eb29",
+        "sft_bindings.py": "f0fad2ea03bb63de1f1575f773113f446f0ac2a33a64e8ac6e0d4d007c09aa67",
+        "sft_execution.py": "247a2503509713ce445e48e4a7312d30f89f3844eef6d081d5095755b58f43fc"
+      },
+      "integration_patch_sha256": "dd55383314a4e86a361489045a02a1fb9ef7eb0fe513970d743c95bbe0d28f17",
+      "qualifier_sha256": "efc9a038888b43ca63ab7cd625389873063a5f61a55303d5e82d372620d32c7d",
+      "results": [
+        {
+          "conditioned": false,
+          "exact_tokens_masks_labels_rendered": true,
+          "example_digest": "sha256:bdcef8b39175ffe87624b4a37d69a2828851790fa8ba7cb5141c79e89c8eb7f3",
+          "examples": 2,
+          "nonalphabetical_schema_and_argument_order_preserved": true
+        },
+        {
+          "conditioned": true,
+          "exact_tokens_masks_labels_rendered": true,
+          "example_digest": "sha256:8c73beee0b532a4ab126e60030d7422d9c36c79ce5814dc9fd6013a1446ccb31",
+          "examples": 2,
+          "nonalphabetical_schema_and_argument_order_preserved": true
+        }
+      ],
+      "template_sha256": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56",
+      "evidence_sha256": "2a5fc1d4e5e58335e0130cb3e1711b0bb33aa8dddc48b057231360cfed1d5016"
+    }
+  },
+  "scientific_boundary": {
+    "ordered_population": "One explicit ordered list is one original dataset-entry population with one configured conditioning seed. Every repeated member/ID remains a distinct original occurrence.",
+    "single_jsonl": "Original byte-preserving snapshot path remains.",
+    "identity": "Converted source identity includes normalized decoded source pin and exact current input-manifest pin; both controls retained and checked in preparation/resume/collection.",
+    "exposure": "Original-occurrence choices inherited by all assistant-prefix variants. Historical full-conversation exposure equivalence is not claimed.",
+    "ownership": "Native producer owns container decoding; existing canonical adapters and native freezer retain their roles. Megatron stays JSONL-only."
+  }
+}

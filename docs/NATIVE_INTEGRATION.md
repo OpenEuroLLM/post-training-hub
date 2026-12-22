@@ -23,7 +23,7 @@ The legacy [`models/prelude/next/campaign.yaml`](../models/prelude/next/campaign
 
 ## Prepare and run
 
-Copy [`examples/bindings/prelude-local.yaml`](../examples/bindings/prelude-local.yaml) outside Git. Version 2 bindings are unchanged and include `site_config` pointing to a native YAML containing only `container` and `slurm` settings (see the [LUMI example](../clusters/lumi-native.yaml.example)). The image, environment file, model, tokenizer, and conversational `.jsonl` data must exist locally.
+Copy [`examples/bindings/prelude-local.yaml`](../examples/bindings/prelude-local.yaml) outside Git. Version 2 bindings are unchanged and include `site_config` pointing to a native YAML containing only `container` and `slurm` settings (see the [LUMI example](../clusters/lumi-native.yaml.example)). The image, environment file, model, tokenizer, and conversational data must exist locally: `.jsonl`, or for native TRL, `.parquet` / `*.sources.json` and its listed members.
 
 Run preparation in a Python environment with the producer's CPU dependencies (`native_python` can name another absolute interpreter path). Preparation does not start scheduler jobs or download assets. Set `simulation: true` in bindings for synthetic fixtures; resumed handoffs preserve that marker (omitting it leaves source classification unknown). Use paths without spaces or shell metacharacters, as the pinned native shell renderer cannot safely represent them yet.
 
@@ -178,5 +178,76 @@ the seeded sample from retained original-row classes and checks its counts. Disa
 The preserved claim is original-row conditioning choice, **not historical exposure
 equivalence**: assistant-prefix expansion still differs from full-conversation SFT.
 A canonical occurrence dropped by the native transform stops preparation for source
-reconciliation. This interface accepts OpenAI or Dolci JSONL; original Parquet and
-sharded ingestion is separate. CPU checks do not qualify site runtime or FSDP2.
+reconciliation. The same OpenAI/Dolci canonical adapters consume JSONL and the native materialized
+Parquet/sharded inputs described below. CPU checks do not qualify site runtime or FSDP2.
+
+## Ordered Parquet and JSONL inputs
+
+The native TRL `train_data` binding accepts an existing `.jsonl` file, a single
+`.parquet` file, or an explicit ordered `*.sources.json` manifest. Single JSONL
+keeps its original bytes and existing identities. Parquet and manifest inputs
+use the pinned native producer's `scripts/materialize_sft_source.py`; this is part
+of the retained local integration patch, not yet upstream. Megatron inputs remain
+JSONL through their existing adapter.
+
+Build a manifest from an explicit member list in the verified original order.
+Member names must be normalized relative POSIX paths, without a leading `./`:
+
+```bash
+uv run python -B - /private/stage1 part-000.parquet part-001.parquet <<'PY'
+import sys
+from pathlib import Path
+from prelude_hub.identity import canonical_json
+from prelude_hub.pinned_files import file_entry
+root = Path(sys.argv[1])
+members = []
+for name in sys.argv[2:]:
+    path = root / name
+    assert path.suffix.lower() in {".parquet", ".jsonl"}
+    members.append({"path": name, "format": path.suffix.lower()[1:], "pin": file_entry(path)})
+(root / "stage1.sources.json").write_bytes(canonical_json({
+    "schema_version": 1, "kind": "native_sft_source_members", "members": members,
+}) + b"\n")
+PY
+```
+
+Set `train_data` to that manifest. Paths are relative to its directory, with no
+traversal or symlinks. Every listed occurrence has a byte count and SHA256 pin.
+The producer reads the list exactly as authored; it never globs, sorts, deduplicates
+or adds repeats. An intentionally repeated member remains a separate occurrence.
+The existing source policy still determines how original IDs and metadata are
+retained; the materialized v3 policies preserve repeated IDs as metadata.
+
+The native materializer hashes each opened member and checks that its file identity
+and metadata remain stable through decoding. Parquet uses bounded record batches;
+JSONL streams records. Nested mapping order is preserved, since tool JSON key
+order can change rendered tokens. Parquet uses its decoded Arrow types and null
+fields: Arrow maps become lists of pairs, struct nulls remain present, and index
+columns remain row keys. Non-JSON-native values such as bytes, timestamps and
+decimals fail serialization instead of being coerced.
+It emits all decoded original rows to retained `source.jsonl`
+before canonicalization, native thinking classification or prefix expansion.
+The whole ordered list is one original dataset-entry population, so conditioning
+uses its single configured seed without resetting at shard boundaries.
+
+`source-input-manifest.json` retains the exact authored manifest bytes (or a
+producer-generated one-member manifest for a single Parquet file).
+`source-ingestion.json` binds those bytes, the normalized source pin, native source
+pins, member order and counts. Its one-based, stop-exclusive global row intervals
+map each original ordinal back to a member occurrence and local row; an empty
+member has an empty interval. Canonical source identity binds both normalized
+source bytes and current manifest bytes. Preparation, resume and collection retain
+and verify both controls, including order and repeated members even when changed
+controls would decode to identical source rows. Original shard payloads need not
+be copied into the handoff: their verified pins and decoded source are retained.
+
+This is local container decoding, not source acquisition from Hugging Face or an
+admission decision. Tiny fixtures and actual CPU native token/mask/collator checks
+do not establish full-corpus equivalence, data admission or site readiness; no
+optimizer updates or packed-attention/GPU qualification are included.
+
+The [source-bound review](reviews/native-source-materialization-20261222.json)
+records the decoder, ordered tool-rendering regressions and actual native CPU
+checks, including the corrected conditioned-record spool. Older conditioned
+handoffs whose tool mappings were key-sorted can fail resume identity checks
+after this correction; prepare a new run rather than altering the old receipt.

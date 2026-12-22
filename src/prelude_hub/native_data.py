@@ -14,6 +14,7 @@ from .data import iter_canonicalize
 from .errors import HubError
 from .identity import bytes_digest, canonical_json, digest
 from .pinned_files import file_entry
+from .sft_bindings import needs_source_materialization
 from .store import _file_metadata, _read_regular, _write
 
 
@@ -98,6 +99,65 @@ def validate_source_policy(value):
     return json.loads(canonical_json(policy))
 
 
+def validate_source_ingestion(value, declared, source_pin, manifest_pin):
+    """Join native decoded rows to every explicitly ordered input occurrence."""
+    required = {"schema_version", "kind", "input_manifest", "source", "source_rows",
+                "members", "source_files", "claim"}
+    if (not isinstance(value, dict) or set(value) != required
+            or type(value["schema_version"]) is not int or value["schema_version"] != 1
+            or value["kind"] != "native_source_materialization"
+            or value["input_manifest"] != {"file": "source-input-manifest.json", "pin": manifest_pin}
+            or value["source"] != {"file": "source.jsonl", "pin": source_pin}
+            or type(value["source_rows"]) is not int or value["source_rows"] < 1
+            or not isinstance(value["members"], list)
+            or not isinstance(declared, dict) or set(declared) != {"schema_version", "kind", "members"}
+            or type(declared["schema_version"]) is not int or declared["schema_version"] != 1
+            or declared["kind"] != "native_sft_source_members"
+            or not isinstance(declared["members"], list) or not declared["members"]
+            or len(declared["members"]) != len(value["members"])):
+        raise HubError("SFT_SOURCE_INPUT", "Native source ingestion must bind the current input manifest and retained source bytes.")
+    next_row = 1
+    for ordinal, (member, observed) in enumerate(zip(declared["members"], value["members"], strict=True), 1):
+        if (not isinstance(member, dict) or set(member) != {"path", "format", "pin"}
+                or member["format"] not in ("jsonl", "parquet")
+                or not isinstance(observed, dict)
+                or set(observed) != {"path", "format", "pin", "ordinal", "row_count", "source_rows"}
+                or {key: observed[key] for key in member} != member
+                or type(observed["ordinal"]) is not int or observed["ordinal"] != ordinal
+                or type(observed["row_count"]) is not int or observed["row_count"] < 0
+                or not isinstance(observed["source_rows"], dict)
+                or set(observed["source_rows"]) != {"start", "stop"}
+                or any(type(number) is not int for number in observed["source_rows"].values())
+                or observed["source_rows"] != {"start": next_row, "stop": next_row + observed["row_count"]}):
+            raise HubError("SFT_SOURCE_INPUT", "Source member order, repetitions, pins or original-row intervals changed.")
+        next_row += observed["row_count"]
+    if next_row != value["source_rows"] + 1:
+        raise HubError("SFT_SOURCE_INPUT", "Source member intervals must cover every original occurrence exactly once.")
+
+
+def _materialized_source(root, source, materializer):
+    if materializer is None:
+        raise HubError("SFT_SOURCE_INPUT", "Parquet and *.sources.json inputs require the pinned native source materializer.")
+    output = root / "materialized-source"
+    materializer(source, output)
+    names = ("source.jsonl", "source-input-manifest.json", "source-ingestion.json")
+    pins = {name: file_entry(output / name) for name in names}
+    declared = json.loads(_read_regular(output / "source-input-manifest.json"), object_pairs_hook=_pairs)
+    ingestion = json.loads(_read_regular(output / "source-ingestion.json"), object_pairs_hook=_pairs)
+    validate_source_ingestion(ingestion, declared, pins["source.jsonl"], pins["source-input-manifest.json"])
+    if source.name.endswith(".sources.json"):
+        if file_entry(source) != pins["source-input-manifest.json"]:
+            raise HubError("SFT_SOURCE_INPUT", "Retained source manifest differs from the currently bound manifest bytes.")
+    elif declared["members"] != [{"path": source.name, "format": "parquet", "pin": file_entry(source)}]:
+        raise HubError("SFT_SOURCE_INPUT", "Native single-Parquet input differs from its original content pin.")
+    for name in names:
+        (output / name).rename(root / name)
+    output.rmdir()
+    source_pin = pins["source.jsonl"]
+    return ({"size": source_pin["bytes"], "sha256": source_pin["sha256"]},
+            digest({"source": source_pin, "input_manifest": pins["source-input-manifest.json"]}), ingestion)
+
+
 def _conditioned_records(rows, current, root, source, source_metadata, config, policy, freezer):
     conditioning = config.get("thinking_conditioning", {})
     if conditioning.get("enable", False) is not True:
@@ -113,7 +173,10 @@ def _conditioned_records(rows, current, root, source, source_metadata, config, p
     identities = root / "conditioning-identities.jsonl"
     with canonical.open("xb") as records, identities.open("xb") as names:
         for record in rows:
-            records.write(canonical_json(record) + b"\n")
+            # Tool argument/schema insertion order is rendering data, even though
+            # our identity digests deliberately canonicalize object keys.
+            records.write(json.dumps(record, ensure_ascii=False, allow_nan=False,
+                separators=(",", ":")).encode() + b"\n")
             names.write(canonical_json({"source_row": record["source_locator"]["row"],
                 "record_id": record["record_id"], "raw_row_digest": current["digest"]}) + b"\n")
     output = root / "frozen-conditioning"
@@ -151,7 +214,8 @@ def _conditioned_records(rows, current, root, source, source_metadata, config, p
 
 
 @contextmanager
-def prepare_data(paths, config, template_hash, *, source_policy=None, conditioning_freezer=None):
+def prepare_data(paths, config, template_hash, *, source_policy=None, conditioning_freezer=None,
+                 source_materializer=None):
     """Retain exact source/export/reference bytes; keep only one conversation in RAM."""
     try:
         from transformers import AutoTokenizer
@@ -163,7 +227,12 @@ def prepare_data(paths, config, template_hash, *, source_policy=None, conditioni
     with TemporaryDirectory(prefix=".sft-data-", dir=paths["output_root"]) as temporary:
         root = Path(temporary)
         source = root / "source.jsonl"
-        source_metadata = _file_metadata(paths["train_data"], source)
+        ingestion = None
+        if needs_source_materialization(paths["train_data"]):
+            source_metadata, source_identity, ingestion = _materialized_source(root, paths["train_data"], source_materializer)
+        else:
+            source_metadata = _file_metadata(paths["train_data"], source)
+            source_identity = source_metadata["sha256"]
         upstream = _read_regular(paths["chat_template"])
         if bytes_digest(upstream) != "sha256:" + template_hash:
             raise HubError("CAMPAIGN_CONFIG", "The retained upstream template differs from its declared SHA256.", "chat_template")
@@ -183,7 +252,7 @@ def prepare_data(paths, config, template_hash, *, source_policy=None, conditioni
                     yield row
 
             rows = iter_canonicalize(source_rows(),
-                source_id=source_metadata["sha256"], file=str(paths["train_data"]), seen_ids=ids,
+                source_id=source_identity, file=str(paths["train_data"]), seen_ids=ids,
                 **({"adapter": policy["adapter"], "mapping": policy["mapping"],
                     "identity_fields": policy["identity_fields"]} if policy is not None else {}))
             provenance_context = (root / "source-records.jsonl").open("xb") if policy is not None else nullcontext()
@@ -211,6 +280,8 @@ def prepare_data(paths, config, template_hash, *, source_policy=None, conditioni
         (root / "record-ids.sqlite").unlink()
         if not records.count:
             raise HubError("CAMPAIGN_DATA", "Supply at least one source conversation.", str(paths["train_data"]))
+        if ingestion is not None and records.count != ingestion["source_rows"]:
+            raise HubError("SFT_SOURCE_INPUT", "Canonical records must retain every materialized original source occurrence.")
         if _file_metadata(source) != source_metadata:
             raise HubError("CAMPAIGN_DATA", "Retained source changed during preparation.", str(source))
         receipt = prelude_receipt(tokenizer, binding, input_digest=records.identity(),
@@ -219,6 +290,9 @@ def prepare_data(paths, config, template_hash, *, source_policy=None, conditioni
         if (root / "conditioning-reference.json").is_file():
             receipt["conditioning"] = {"file": "conditioning-reference.json",
                 "pin": file_entry(root / "conditioning-reference.json")}
+        if ingestion is not None:
+            receipt["source_ingestion"] = {"file": "source-ingestion.json",
+                "pin": file_entry(root / "source-ingestion.json")}
         reference = {"schema_version": 2, "kind": "native_preparation_reference",
             "examples_file": "preparation-examples.jsonl",
             "examples_pin": file_entry(root / "preparation-examples.jsonl"),

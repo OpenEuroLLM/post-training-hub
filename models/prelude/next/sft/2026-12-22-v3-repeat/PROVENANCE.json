@@ -249,6 +249,17 @@
     "historical_exposure_equivalent": false,
     "exposure_difference": "Assistant-prefix expansion and its history stripping remain the corrected Hub exposure policy, not the historical full-conversation target population.",
     "verification": "Independent Hub Jinja offsets and tokenizer rendering; native ordered inheritance verification before filtering; native exact token/mask/label multiset and collator verification before updates. Currently verified on tiny local CPU model (unpacked and packed) without optimizer updates or GPU/FSDP2 runtime qualification.",
-    "ingestion_limit": "Single JSONL source; original Parquet/sharded ingestion remains a separate capability. Native-dropped canonical occurrences fail closed rather than silently changing the population."
+    "ingestion_limit": "Native TRL accepts single JSONL unchanged, single Parquet, or explicit ordered pinned Parquet/JSONL member manifests. Materialization precedes the unchanged original-occurrence freezer; full corpus admission remains separate."
+  },
+  "source_ingestion": {
+    "owner": "OpenEuroLLM/post-training via retained local Hub integration patch; not yet merged upstream",
+    "formats": [
+      "single JSONL (original bytes preserved)",
+      "single Parquet",
+      "*.sources.json ordered pinned Parquet/JSONL occurrences"
+    ],
+    "identity": "Converted inputs bind both normalized source.jsonl content and the exact current input-manifest bytes. Member intervals recover shard/local row from the global original occurrence ordinal.",
+    "ordering": "No globbing, sorting, deduplication, resampling or source transforms. Repeated member entries and original IDs are retained as distinct occurrences.",
+    "validation_scope": "Tiny mixed-format and repeated-member fixtures plus actual tiny-model CPU native conditioning/tokenization/collation. No optimizer updates, packed-attention/GPU qualification, full original corpus or site execution."
   }
 }

@@ -23,6 +23,7 @@ from .errors import HubError
 from .identity import bytes_digest, canonical_json, digest
 from .native_guard import WORKER_GUARD
 from .pinned_files import file_entry
+from .sft_bindings import needs_source_materialization
 from .store import _read_regular, _sync, _write
 
 PATCH = Path(__file__).with_name("integration_patches") / "post-training-native-handoff.patch"
@@ -57,7 +58,8 @@ def _bindings(path):
         target = (path.parent / item).resolve()
         _need(target.is_file() if key in {"train_data", "chat_template", "site_config"} else target.is_dir(), "Bound local input does not exist.", key)
         paths[key] = target
-    _need(paths["train_data"].suffix == ".jsonl", "Supply conversational JSONL.", "train_data")
+    _need(paths["train_data"].suffix == ".jsonl" or needs_source_materialization(paths["train_data"]),
+          "Supply conversational JSONL, Parquet or an ordered *.sources.json manifest.", "train_data")
     mode = value.get("continuation", "fresh")
     _need(mode in {"fresh", "resume"}, "continuation must be fresh or resume.")
     previous = value.get("resume_handoff")
@@ -117,6 +119,26 @@ def _freeze_conditioning(checkout, python, patch_bytes, source, identities, outp
         expected = {name: file_entry(producer / "src/post_training/data" / name)
             for name in ("thinking.py", "transforms.py", "frozen_conditioning.py")}
         _need(manifest.get("source_files") == expected, "Native frozen choices do not identify this pinned producer source.")
+
+
+def _materialize_source(checkout, python, patch_bytes, source, output):
+    """Decode pinned ordered member occurrences through the selected native producer."""
+    with TemporaryDirectory(prefix=".sft-source-", dir=output.parent) as temporary:
+        retained = Path(temporary) / "integration.patch"
+        _write(retained, patch_bytes)
+        producer = _source(checkout, Path(temporary), retained)
+        stdout = _run([python, str(producer / "scripts/materialize_sft_source.py"),
+            "--source", str(source), "--output", str(output)], producer)
+        try:
+            observed = [json.loads(line.removeprefix("SOURCE_MATERIALIZATION_RESULT "))
+                for line in stdout.decode().splitlines() if line.startswith("SOURCE_MATERIALIZATION_RESULT ")]
+            manifest = json.loads(_read_regular(output / "source-ingestion.json"))
+        except (ValueError, UnicodeError) as exc:
+            raise HubError("NATIVE_PREPARATION", "Native source materializer returned malformed evidence.") from exc
+        _need(observed == [manifest], "Native source materialization result differs from its retained manifest.")
+        expected = {name: file_entry(producer / "src/post_training/data" / name)
+            for name in ("source_materialization.py", "frozen_conditioning.py", "preparation_check.py")}
+        _need(manifest.get("source_files") == expected, "Native materialized source does not identify this pinned producer source.")
 
 
 def _shell_values(value, location):
@@ -211,6 +233,8 @@ def prepare_native_sft(authored_inputs, bindings, output):
     source_options = {"source_policy": documents["source"]} if "source" in documents else {}
     if config.get("thinking_conditioning", {}).get("enable", False):
         source_options["conditioning_freezer"] = partial(_freeze_conditioning, checkout, python, patch_bytes)
+    if needs_source_materialization(paths["train_data"]):
+        source_options["source_materializer"] = partial(_materialize_source, checkout, python, patch_bytes)
     with prepare_data(paths, config, documents["model"]["chat_template"]["sha256"], **source_options) as data:
         data_files = data.files()
         parent = _verify_handoff(previous) if previous else None

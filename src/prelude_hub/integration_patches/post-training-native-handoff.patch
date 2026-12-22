@@ -38,6 +38,35 @@ index 0000000..94ef97e
 +
 +if __name__ == "__main__":
 +    main()
+diff --git a/scripts/materialize_sft_source.py b/scripts/materialize_sft_source.py
+new file mode 100644
+index 0000000..a63ea1b
+--- /dev/null
++++ b/scripts/materialize_sft_source.py
+@@ -0,0 +1,23 @@
++"""Stream a single Parquet file or ordered pinned source-member manifest."""
++
++import argparse
++import json
++import sys
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
++
++from post_training.data.source_materialization import materialize_source
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--source", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    result = materialize_source(args.source, args.output)
++    print("SOURCE_MATERIALIZATION_RESULT " + json.dumps(result, sort_keys=True))
++
++
++if __name__ == "__main__":
++    main()
 diff --git a/scripts/prepare_run.py b/scripts/prepare_run.py
 index 3e421aa..8d32c88 100644
 --- a/scripts/prepare_run.py
@@ -1034,6 +1063,224 @@ index 0000000..c8be224
 +    if trainer.accelerator.is_main_process:
 +        path = Path(run_dir) / "preparation-check.json"
 +        path.write_text(json.dumps(result, sort_keys=True) + "\n")
++    return result
+diff --git a/src/post_training/data/source_materialization.py b/src/post_training/data/source_materialization.py
+new file mode 100644
+index 0000000..a8b33f1
+--- /dev/null
++++ b/src/post_training/data/source_materialization.py
+@@ -0,0 +1,212 @@
++"""Stream explicitly ordered local source occurrences into retained raw JSONL.
++
++This producer boundary only decodes source containers. It never transforms,
++deduplicates, samples, classifies or expands conversations. Repeated members are
++intentional repeated occurrences in the same original conditioning population.
++"""
++
++import hashlib
++import json
++import os
++import re
++import stat
++from contextlib import ExitStack, contextmanager
++from pathlib import Path, PurePosixPath
++from tempfile import TemporaryDirectory
++
++from .frozen_conditioning import _canonical, _pin
++from .preparation_check import _json
++
++
++def _valid_pin(pin):
++    if (
++        not isinstance(pin, dict)
++        or set(pin) != {"bytes", "sha256"}
++        or type(pin["bytes"]) is not int
++        or pin["bytes"] < 0
++        or not isinstance(pin["sha256"], str)
++        or re.fullmatch(r"sha256:[0-9a-f]{64}", pin["sha256"]) is None
++    ):
++        raise ValueError("Each ordered source member requires its byte count and SHA256.")
++
++
++def _stamp(value):
++    return value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns
++
++
++@contextmanager
++def _regular(path, expected=None):
++    if path.is_symlink():
++        raise ValueError("Source members and manifests must be regular files without symlinks.")
++    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
++    with os.fdopen(descriptor, "rb") as stream:
++        before = os.fstat(stream.fileno())
++        if not stat.S_ISREG(before.st_mode):
++            raise ValueError("Source members and manifests must be regular files.")
++        pin = {
++            "bytes": before.st_size,
++            "sha256": "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest(),
++        }
++        if expected is not None and pin != expected:
++            raise ValueError("Source member bytes differ from the ordered manifest pin.")
++        stream.seek(0)
++        yield stream, pin
++        after = os.fstat(stream.fileno())
++        if _stamp(before) != _stamp(after) or _stamp(after) != _stamp(
++            path.stat(follow_symlinks=False)
++        ):
++            raise ValueError("Source member or manifest changed during materialization.")
++
++
++def _members(value):
++    if (
++        not isinstance(value, dict)
++        or set(value) != {"schema_version", "kind", "members"}
++        or type(value["schema_version"]) is not int
++        or value["schema_version"] != 1
++        or value["kind"] != "native_sft_source_members"
++        or not isinstance(value["members"], list)
++        or not value["members"]
++    ):
++        raise ValueError(
++            "Use a schema 1 native_sft_source_members manifest with an ordered nonempty members list."
++        )
++    for member in value["members"]:
++        if (
++            not isinstance(member, dict)
++            or set(member) != {"path", "format", "pin"}
++            or member["format"] not in ("jsonl", "parquet")
++        ):
++            raise ValueError("Each source member needs path, format (jsonl/parquet), and pin.")
++        name = member["path"]
++        if (
++            not isinstance(name, str)
++            or not name
++            or "\\" in name
++            or "\x00" in name
++            or PurePosixPath(name).is_absolute()
++            or ".." in PurePosixPath(name).parts
++            or str(PurePosixPath(name)) != name
++            or name == "."
++        ):
++            raise ValueError(
++                "Source member paths must be normalized relative paths without traversal."
++            )
++        _valid_pin(member["pin"])
++    return value["members"]
++
++
++def _rows(stream, format):
++    if format == "parquet":
++        import pyarrow.parquet as pq
++
++        # A bounded decoder batch is not an input limit. Every batch is consumed.
++        for batch in pq.ParquetFile(stream).iter_batches(batch_size=128):
++            yield from batch.to_pylist()
++    else:
++        for raw in stream:
++            if raw.strip():
++                yield _json(raw.decode("utf-8"))
++
++
++def materialize_source(source, output):
++    """Retain all original occurrences and authenticated ordered container pins."""
++    source, output = Path(source), Path(output)
++    manifest_input = source.name.endswith(".sources.json")
++    if not manifest_input and source.suffix.lower() != ".parquet":
++        raise ValueError(
++            "Materialize a single Parquet file or an explicit *.sources.json manifest."
++        )
++    if output.exists():
++        raise ValueError("Choose a new source-materialization output directory.")
++    output.parent.mkdir(parents=True, exist_ok=True)
++    with TemporaryDirectory(prefix=".source-materialization-", dir=output.parent) as temporary:
++        stage = Path(temporary)
++        with ExitStack() as inputs:
++            if manifest_input:
++                control, _ = inputs.enter_context(_regular(source))
++                manifest_raw = control.read()
++                members = _members(_json(manifest_raw.decode("utf-8")))
++            else:
++                members = [{"path": source.name, "format": "parquet", "pin": None}]
++            total, size, digest, observed = 0, 0, hashlib.sha256(), []
++            with (stage / "source.jsonl").open("xb") as destination:
++                for ordinal, member in enumerate(members, 1):
++                    path = source.parent / member["path"]
++                    if any(
++                        part.is_symlink()
++                        for part in (path, *path.parents)
++                        if part.is_relative_to(source.parent) and part != source.parent
++                    ):
++                        raise ValueError("Source member paths cannot traverse symbolic links.")
++                    start = total + 1
++                    with _regular(path, member["pin"]) as (stream, pin):
++                        for row in _rows(stream, member["format"]):
++                            if not isinstance(row, dict):
++                                raise ValueError(
++                                    "Each decoded source occurrence must be a JSON object."
++                                )
++                            # Nested key order can affect chat-template tool JSON.
++                            # Canonical digests sort keys; conversation spools must not.
++                            raw = (
++                                json.dumps(
++                                    row, ensure_ascii=False, allow_nan=False, separators=(",", ":")
++                                ).encode()
++                                + b"\n"
++                            )
++                            destination.write(raw)
++                            digest.update(raw)
++                            size += len(raw)
++                            total += 1
++                    observed.append(
++                        {
++                            **member,
++                            "pin": pin,
++                            "ordinal": ordinal,
++                            "row_count": total + 1 - start,
++                            "source_rows": {"start": start, "stop": total + 1},
++                        }
++                    )
++            if not total:
++                raise ValueError("The ordered source members contain no conversation occurrences.")
++            if not manifest_input:
++                manifest_raw = (
++                    _canonical(
++                        {
++                            "schema_version": 1,
++                            "kind": "native_sft_source_members",
++                            "members": [
++                                {key: observed[0][key] for key in ("path", "format", "pin")}
++                            ],
++                        }
++                    )
++                    + b"\n"
++                )
++            (stage / "source-input-manifest.json").write_bytes(manifest_raw)
++            result = {
++                "schema_version": 1,
++                "kind": "native_source_materialization",
++                "input_manifest": {
++                    "file": "source-input-manifest.json",
++                    "pin": _pin(stage / "source-input-manifest.json"),
++                },
++                "source": {
++                    "file": "source.jsonl",
++                    "pin": {"bytes": size, "sha256": "sha256:" + digest.hexdigest()},
++                },
++                "source_rows": total,
++                "members": observed,
++                "source_files": {
++                    name: _pin(Path(__file__).with_name(name))
++                    for name in (
++                        "source_materialization.py",
++                        "frozen_conditioning.py",
++                        "preparation_check.py",
++                    )
++                },
++                "claim": "Container decoding in declared occurrence order only; no transformation, deduplication, sampling, admission or prefix expansion.",
++            }
++            (stage / "source-ingestion.json").write_bytes(_canonical(result) + b"\n")
++        # All input descriptor/stamp checks finish before exposing the result.
++        stage.rename(output)
 +    return result
 diff --git a/src/post_training/data/thinking.py b/src/post_training/data/thinking.py
 new file mode 100644

@@ -85,9 +85,10 @@ intentionally fails while pins are null. Explicit run commands (per stage):
 
 ## Current blockers
 
-1. **Full source ingestion and admission:** The adapter accepts one JSONL input.
-   Original Parquet/sharded ingestion is a separate capability; inspect, retain
-   and pin the original materialized occurrence order before preparing it.
+1. **Full source admission:** Native TRL accepts JSONL, single Parquet, or an
+   ordered pinned `*.sources.json` manifest. The decoder is CPU-tested; full
+   source/schema/length admission and original occurrence order still need
+   verification. See [input formats](../../../../../docs/NATIVE_INTEGRATION.md#ordered-parquet-and-jsonl-inputs).
 2. **Null parent pins:** Audit and pin the Stage 1 base inventory (preserving the
    [RMSNorm epsilon discrepancy](../../../../../qualification/prime_rl/lumi/PRETRAINING_CONTRACT_20261218.md);
    `90cf5a0` and `prelude-base@d179f87` are not proven original ancestry), then

@@ -227,3 +227,19 @@ or scheduler calls. Missing/ambiguous owner paths fail before attempts;
 `tests/test_sft_execution.py` exercises actual worker route mismatch before
 snapshot/native mutation. `tests/test_native_data.py` checks the actionable
 missing-tokenizer dependency error for advanced local preparation.
+
+## Native ordered source materialization
+
+`tests/test_source_materialization.py` covers pinned single-Parquet and explicit
+ordered Parquet/JSONL manifests through the Hub producer port: repeated original
+IDs/members, exact current manifest identity despite equal decoded rows, original
+population freezing, changed member/control pins, resume/collection retention,
+native CLI-result/source authentication and the TRL-only format gate. Direct
+JSONL versus manifest tests compare rendered text, tokens, masks and labels with
+conditioning disabled/enabled, including nonalphabetical tool JSON key order.
+The native owner's same-named suite exercises actual streaming decoders, input
+stability, invalid manifest/path/pin rejection and JSONL/Parquet nested order.
+The [scoped review](reviews/native-source-materialization-20261222.json) binds
+actual native CLI/Qwen-template parity and mixed-member packed/unpacked CPU
+loader/collator evidence; it does not qualify attention, updates, corpus admission
+or site runtime.

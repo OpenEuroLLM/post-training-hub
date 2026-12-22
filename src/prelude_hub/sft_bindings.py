@@ -15,3 +15,7 @@ def binding_implementation(value):
     if len(owners) != 1:
         raise HubError("SFT_EXECUTION", "Bindings require exactly one native owner path: post_training_checkout or megatron_checkout.", "bindings")
     return "megatron-prelude" if "megatron_checkout" in owners else "post-training-trl"
+
+
+def needs_source_materialization(path):
+    return path.suffix.lower() == ".parquet" or path.name.endswith(".sources.json")

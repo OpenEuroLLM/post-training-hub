@@ -1,5 +1,12 @@
 # Independent reviews
 
+The [ordered native source review](reviews/native-source-materialization-20261222.json)
+records actual Opus 5.5 high and Gemini 4 Neon high reviews, preserved findings
+and tiny CPU qualification. It includes the serialization-order correction in
+both native decoding and the conditioned-record spool; corpus/site qualification
+remains separate.
+
+
 The [frozen thinking-conditioning review](reviews/frozen-thinking-conditioning-20261222.json)
 records actual Opus 5.5 high and Gemini 4 Neon high acceptance after template-probe,
 seeded-sample and provenance corrections. All 481 related Hub checks pass at 100%

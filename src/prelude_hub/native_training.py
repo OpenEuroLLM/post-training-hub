@@ -646,6 +646,24 @@ def collect_training(
                     name,
                 )
                 retained["handoff/" + name] = pin
+            ingestion = preparation.get("receipt", {}).get("source_ingestion")
+            ingestion_files = {"source-ingestion.json", "source-input-manifest.json"}
+            _need((ingestion is None and not ingestion_files.intersection(manifest["files"]))
+                or (ingestion is not None and ingestion_files <= manifest["files"].keys()),
+                "Materialized sources require their input manifest and ingestion receipt together.", handoff)
+            if ingestion is not None:
+                from .native_data import validate_source_ingestion
+                _need(ingestion == {"file": "source-ingestion.json", "pin": manifest["files"]["source-ingestion.json"]},
+                    "Source ingestion must match its retained handoff content pin.", handoff)
+                for name in sorted(ingestion_files):
+                    copied = _file_metadata(handoff / name, stage / "handoff" / name)
+                    pin = manifest["files"][name]
+                    _need(copied == {"sha256": pin["sha256"], "size": pin["bytes"]},
+                        "Copied source ingestion differs from its original content pin.", name)
+                    retained["handoff/" + name] = pin
+                validate_source_ingestion(_json(stage / "handoff/source-ingestion.json"),
+                    _json(stage / "handoff/source-input-manifest.json"), manifest["files"]["source.jsonl"],
+                    manifest["files"]["source-input-manifest.json"])
             conditioning = preparation.get("receipt", {}).get("conditioning")
             if conditioning is not None:
                 _need(conditioning == {"file": "conditioning-reference.json",
