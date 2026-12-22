@@ -21,8 +21,8 @@
     }
   },
   "applied_document": {
-    "sha256": "a853bb0e9aae71ba8169e8266650ae3841f0eff0a23534b0bf90746ab9af9c13",
-    "bytes": 4435
+    "sha256": "cbf31f3798ae67c8623ddeef73e0e61f4c2e98cc357e5c29eb9b1fef3ddc911f",
+    "bytes": 4463
   },
-  "disposition": "Applied Neon rewrite. Removed unobserved gradient-accumulation detail from preparation result, stated THD reset flags do not establish isolation, and used a neutral section title. Source code review and GPU execution stay separate."
+  "disposition": "Applied Neon rewrite. Removed unobserved gradient-accumulation detail from preparation result, stated THD reset flags do not establish isolation, and used a neutral section title. Source code review and GPU execution stay separate. Follow-up Opus/Neon audit clarified that CP labels in the CPU regression were inert: replaced apparent CP matrix wording with a CP-independent source-body check and explicit isolated distributed helpers."
 }

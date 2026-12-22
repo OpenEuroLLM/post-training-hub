@@ -28,7 +28,7 @@ Assistant loss masking and cross-document attention isolation are separate check
 
 In the [Poro 3 SFT fork](https://github.com/OpenEuroLLM/NVIDIA-Megatron-LM/tree/93e725b73a306b549edbea494e43f911a523c284), the [middle pipeline-stage path](https://github.com/OpenEuroLLM/NVIDIA-Megatron-LM/blob/93e725b73a306b549edbea494e43f911a523c284/pretrain_gpt.py#L184) omits padded sequence-boundary metadata that the first and last stages retain:
 
-- **Reproduced on CPU:** A CPU regression test reproduces this missing padded metadata on middle PP stages in both the identical retained vendor source and the refreshed Poro 3 source (5 passing checks and 3 strict expected failures across CP1, CP2, and CP4).
+- **Reproduced on CPU:** A CPU regression reproduces the omission in both the identical retained vendor source and the refreshed Poro 3 source. It executes the native batch-construction body with distributed helpers isolated; it does not execute CP partitioning or distributed attention.
 - **Current status:** No mask patch is applied yet, and the actual GPU attention-leakage impact has not been measured.
 - **Historical scope:** Historical PP2 had no middle stages and never exercised this path. No historical training failure or attention leakage is inferred here.
 
