@@ -148,15 +148,16 @@ this snapshot is not a live scheduler observation.
   CPU tests reproduce missing middle-stage padded boundaries; the
   [native correction](reviews/native-packed-pp-boundaries-20261222.json)
   preserves mutable-CWD guards (245 Hub tests pass).
-  Our [ordinary-text
-  diagnostic](../qualification/megatron/lumi-packed-ordinary-v6-20261222.json) showed
-  clear progress: all six cases produced finite values, and with document isolation on,
-  changing one document left the other’s outputs and gradients completely unchanged.
-  Merging documents shifted outputs as expected, but repeat gradient noise failed our
-  strict exact-zero check, leaving the overall check undetermined. This variation may
-  reflect ordinary non-determinism rather than a bug, and the earlier v5 failure remains
-  separate and unresolved. Production packing stays unqualified. We will test a
-  separately preregistered structural-isolation protocol; this run remains rejected.
+  A fresh scoped [packed-document check](../qualification/megatron/lumi-packed-structural-v7-20261222.json)
+  has passed on the full BF16 Prelude model (512-token two-document fixture on four
+  LUMI GCDs, TP1/PP4/CP1/DP1) under the preregistered `structural_isolation_v1`
+  protocol: changing one document had no measured effect on the other's outputs
+  or gradients, while removing the boundary changed its outputs. The earlier
+  [v6 run](../qualification/megatron/lumi-packed-ordinary-v6-20261222.json) remains
+  rejected under its older protocol. This independently audited diagnostic pass
+  enables the next step: integrate isolation into the ordinary SFT producer and
+  qualify training, saving, export and reload on the preferred PP1 layout before
+  matched benchmarks. General packing, CP>1, 64K and release qualification remain open.
 
 - **Native RL managed services (22 December):** the [reviewed Hub consumer](reviews/prime-rl-services-20261222.json)
   accepts native optional-judge and multiple-policy metadata, preserving

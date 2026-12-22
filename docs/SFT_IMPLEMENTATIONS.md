@@ -203,8 +203,11 @@ original process evidence, saved checkpoint metadata and tensor/config export
 verification. A collector must never manufacture completion from a directory
 name or a successful source-level check.
 
-The first supported layout is restricted to TP1/PP4/CP1 (the retained diagnostic
-used DP2). Preserve all 262,145 embedding/head rows with divisor 1. TP>1 needs a
+The native preparer accepts explicit layouts whose device world and batch divide
+correctly; GPU qualification applies to each tested layout. The initial short
+diagnostic used TP1/PP4/CP1; PP1 is the preferred next Prelude candidate, with
+fit and throughput still unproven. Preserve all 262,145 embedding/head rows with
+divisor 1. TP>1 needs a
 native vocabulary/softmax solution and new qualification; silent vocabulary
 padding changes the loss. Require explicit packed-row attention boundaries,
 shifted assistant/EOS/tool masks, zero padding loss and global supervised-token

@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "kind": "prelude_packed_document_diagnostic_observation",
+  "date": "2026-12-22",
+  "status": "scoped_structural_isolation_pass",
+  "passed": true,
+  "numerical_status": "finite",
+  "isolation_status": "passed",
+  "native_owner": "LumiOpen/model-factory-projects",
+  "native_commit": "3b08a6c7f13a992e776b723c8daca0888a7fa439",
+  "preparation_id": "6de45d8a1c9112530cd7f19a94f93dbe7b25c0cc05b93949642af2c44f216914",
+  "protocol": "structural_isolation_v1",
+  "settings_schema_version": 3,
+  "layout": {
+    "tensor_parallel": 1,
+    "pipeline_parallel": 4,
+    "context_parallel": 1,
+    "data_parallel": 1,
+    "devices": 4,
+    "sequence_length": 512
+  },
+  "model_dtype": "BF16",
+  "attention_policy": "physical_span_causal_v1",
+  "fixture": {
+    "baseline_sha256": "8c6d963799007921aebe4b7e7582269678706558765783211a8bade51eb0c1a1",
+    "changed_sha256": "fc207a26e685b84c0955c950198c37d4ad9221e3d92b154eb3fb2c5b733c8671",
+    "name": "ordinary_text_v1",
+    "tokenizer": {
+      "bytes": 37807299,
+      "sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+    },
+    "tokenizer_config": {
+      "bytes": 2032,
+      "sha256": "373243fe5fd3bc26a9814e23926b81289390ed8a4eb5a0354c8a1f0f1fa1e39d"
+    }
+  },
+  "phases": {
+    "prepare": {
+      "step": "24638853.226",
+      "state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "proctrack": "proctrack/cgroup"
+    },
+    "launch": {
+      "step": "24638853.229",
+      "state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "proctrack": "proctrack/cgroup"
+    },
+    "collect": {
+      "step": "24638853.232",
+      "state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "proctrack": "proctrack/cgroup"
+    }
+  },
+  "isolated_observations": {
+    "repeat_and_A_intervention_B_logits_exactly_equal": true,
+    "repeat_and_A_intervention_all_parameter_gradients_exactly_equal": true,
+    "repeat_and_A_intervention_B_embedding_gradients_exactly_equal": true,
+    "A_and_padding_embedding_gradients_exact_zero": true
+  },
+  "merged_control": {
+    "B_logits_repeat_max_abs": 0.0,
+    "B_logits_intervention_max_abs": 12.0,
+    "B_logits_intervention_changed_elements": 46336172,
+    "B_embedding_gradient_repeat_max_abs": 1.0,
+    "B_embedding_gradient_intervention_max_abs": 41.5,
+    "A_embedding_gradient_nonzero_in_all_three_cases": true,
+    "gradient_comparisons": "finite_nonbitwise_descriptive_only",
+    "repeatability": {
+      "embedding_gradients": "nonbitwise_finite",
+      "logits": "bitwise",
+      "parameter_gradients": "nonbitwise_finite"
+    }
+  },
+  "evidence": {
+    "collection_manifest": {
+      "bytes": 285111,
+      "sha256": "5079642ef7a648b3052bdc75b190e63601063a0e3b130c9a9cbf576233cb661d"
+    },
+    "archive": {
+      "bytes": 9825569,
+      "sha256": "35d880e26fb60aa312a38f888f0b91b89e61b5fb4d7002adf079104fa24b9272"
+    },
+    "payloads": 1341,
+    "independent_audit": {
+      "bytes": 9497,
+      "sha256": "f7bc5f1d8be81b9f8deb31ece9804f20eac30fd92c1155c9380540e331298693"
+    },
+    "independent_audit_script": {
+      "bytes": 29619,
+      "sha256": "9f126583f43e1dbb0a941ea8733f8640cde04e36a38060c63bacacc936289f76"
+    },
+    "checks": 5345,
+    "rank_cases": 24,
+    "parameter_arrays_per_case": 291,
+    "parameter_gradient_elements_per_case": 9093567488,
+    "merged_embedding_snapshots_recomputed_locally": 3,
+    "large_parameter_snapshots_rehashed_by_native_collector_only": true,
+    "local_cpu_runtime": {
+      "torch": "2.10.0+cpu",
+      "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+      "cuda_available": false
+    },
+    "native_validation_calls": 60,
+    "native_validation_call_audit": {
+      "bytes": 3379,
+      "sha256": "330f673a70d35d0c6551c2f864b0f2993e3e65f6024d32c7c1de755f9ac77b67"
+    }
+  },
+  "backend": {
+    "class": "FlashAttention",
+    "source_sha256": "746c2435d5ee57712146f3444617cc15e768d7fd737b73f65785af2fb618fa66",
+    "observed_deterministic": false,
+    "torch": "2.9.1+rocm6.4",
+    "transformer_engine": "2.4.0+51e3bf61",
+    "flash_attention": "2.8.0.post2"
+  },
+  "prior_run": {
+    "ledger": "lumi-packed-ordinary-v6-20261222.json",
+    "schema_version": 2,
+    "passed": false,
+    "isolation_status": "undetermined",
+    "unchanged": true,
+    "reinterpreted_with_new_checker": false
+  },
+  "interpretation": [
+    "Fresh preregistered structural_isolation_v1 keeps isolated gradient/logit comparisons and merged-forward controls at exact zero; finite merged-gradient repeats are descriptive. No model, attention backend, fixture or native validation guard changed from V6.",
+    "Independent audit authenticates source and execution records, recomputes scalar criteria and parameter aggregates, and decodes three retained BF16 embedding snapshots. Full parameter tensors remain onsite; this is not an independent rerun of GPU arithmetic."
+  ],
+  "execution_simulation": false,
+  "input_lineage_simulation": null,
+  "evidence_only": true,
+  "uninstrumented_qualification_required": true,
+  "production_packing_qualified": false,
+  "pp1_qualified": false,
+  "padded_thd_api_qualified": false,
+  "numerical_ragged_equivalence_qualified": false,
+  "runtime_qualified": false,
+  "release_eligible": false,
+  "next_step": "Integrate explicit physical-span policy in the actual native SFT producer and qualify ordinary train/save/export/reload on the preferred PP1 candidate before matched performance benchmarks.",
+  "protocol_definition": {
+    "path": "ROOT-INSTRUCTIONS.md",
+    "pin": {
+      "bytes": 5163,
+      "sha256": "badfe62a9e93f6c4e12fa0adce21b6d0e6108bc265a4720ea626a5aa74fe919a"
+    },
+    "prelaunch_packet_manifest": {
+      "bytes": 4441,
+      "sha256": "863e1d55481b760833d2c8b1c87c8dd9769aeb97105ce3dce2b0081730f7cecf"
+    },
+    "prelaunch_phase_steps": [
+      "24638853.226",
+      "24638853.229",
+      "24638853.232"
+    ],
+    "gates": "Isolated A/padding gradients zero; isolated B logits/positional gradients and all model gradients repeat/intervention exact; merged B logits repeat exact/intervention nonzero. Merged gradient comparisons descriptive only, all finite/nonempty."
+  }
+}
