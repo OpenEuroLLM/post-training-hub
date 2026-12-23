@@ -17,9 +17,11 @@ Ordinary SFT check/run commands show declared coverage advice, with effective
 configuration and the current host, worker runtime and workload unverified.
 Existing native source/site pin refusals remain independent of that advice.
 This adds no current FSDP2, new-host, RL or release qualification.
-Focused CPU validation passes 474 cases, with all 140 statements and 32 branches
-in the two new modules covered, and no missed changed statements/branches in
-existing first-party modules. The complete Hub CPU suite has not been rerun.
+The focused run and subsequent pairing repair pass 478 distinct CPU cases. The
+pairing repair passes 258 focused cases, with all 143 statements and 34 branches
+in the two new modules covered. The initial changed-path audit found no missed
+changed first-party statements/branches; native source/site checks are unchanged.
+The complete Hub CPU suite has not been rerun.
 
 ## Delivery focus, 22 December
 

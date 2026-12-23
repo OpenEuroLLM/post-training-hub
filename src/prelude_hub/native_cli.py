@@ -321,7 +321,9 @@ def main(argv=None):
         print(json.dumps({"ok": False, "error": exc.as_dict()}) if machine else str(exc))
         return 2
     except (OSError, ValueError, TypeError, KeyError) as exc:
-        hint = ("Inspect the retained preparation and logs. Run hub prime-rl status --help; no evidence was changed."
+        hint = ("For import, choose a new --output in an existing directory; for check, verify --targets. Run hub qualification --help."
+                if "qualification" in values else
+                "Inspect the retained preparation and logs. Run hub prime-rl status --help; no evidence was changed."
                 if "prime-rl" in values and "status" in values else
                 "Retain failed outputs and inspect stage logs; use a fresh --output to retry. Run hub prime-rl postrun --help."
                 if "prime-rl" in values else

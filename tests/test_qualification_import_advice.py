@@ -175,6 +175,43 @@ def test_frontdoor_filters_unrelated_architectures_but_keeps_site_source_differe
     assert advice.advice_for_run(home / "unregistered.json", targets=path)["observations"] == []
 
 
+def test_selected_site_uses_only_its_registered_runtime_and_workload(target):
+    home, spec, original = target
+    spec["architecture"]["id"] = "Prelude-9B"
+    importer.import_receipt(LEDGER, home / "observations.json")
+    second_site = json.loads((home / "site.json").read_bytes())
+    second_site["container"]["image"] = "/second/image.sif"
+    write(home / "second-site.json", second_site)
+    second_runtime = json.loads((home / "runtime.json").read_bytes())
+    second_runtime["cluster"] = "lumi"
+    write(home / "second-runtime.json", second_runtime)
+    write(home / "second-workload.json", {"sequence_lengths": [2048], "supervised_tokens": [15]})
+    second = dict(spec, id="second", site="second-site.json", runtime="second-runtime.json", workload="second-workload.json")
+    path = write(home / "targets.json", {"schema_version": 1, "targets": [spec, second],
+        "evidence": [], "observations": ["observations.json"]})
+    first = advice.advice_for_run(home / "run.json", site=home / "site.json", targets=path)
+    assert {row["target"] for row in first["results"]} == {spec["id"]}
+    assert len(first["observations"]) == 3
+    second_result = advice.advice_for_run(home / "run.json", site=home / "second-site.json", targets=path)
+    assert {row["target"] for row in second_result["results"]} == {"second"}
+    assert all("runtime.cluster" not in item["coverage_differences"] for item in second_result["observations"])
+    unbound = advice.advice_for_run(home / "run.json", targets=path)
+    assert len(unbound["results"]) == 8 and len(unbound["observations"]) == 3
+    assert all(row["status"] == "unknown" and "site" in row["differences"] for row in unbound["results"])
+    assert "runtime.cluster" in unbound["results"][0]["related_observations"][0]["coverage_differences"]
+    assert "runtime.cluster" not in unbound["results"][-1]["related_observations"][0]["coverage_differences"]
+    assert "Scoped observations retained: 3" in advice.brief(unbound)
+    # Even byte-identical site files are distinct bindings until explicitly paired.
+    write(home / "unpaired-site.json", json.loads((home / "site.json").read_bytes()))
+    unpaired = advice.advice_for_run(home / "run.json", site=home / "unpaired-site.json", targets=path)
+    assert len(unpaired["results"]) == 1 and unpaired["observations"] == []
+    assert "for the selected site" in unpaired["results"][0]["differences"][0]
+    # A null intended site does not grant a pairing either.
+    spec["site"] = None
+    write(path, {"schema_version": 1, "targets": [spec], "evidence": []})
+    assert advice.advice_for_run(home / "run.json", site=home / "site.json", targets=path)["results"][0]["capability"] == "site_binding"
+
+
 @pytest.mark.parametrize("field,value", [("sft.max_seq_length", 32768),
     ("new_key", "unclassified")])
 def test_advice_warns_after_material_native_change(target, field, value):
@@ -273,6 +310,19 @@ def test_public_import_and_check_frontdoors(tmp_path, capsys, machine):
 def test_public_readonly_command_refuses_allocation(tmp_path, capsys):
     assert entrypoint.main(["qualification", "check", "--targets", "unused", "--allocation", "42", "--json"]) == 2
     assert json.loads(capsys.readouterr().out)["error"]["code"] == "USAGE"
+
+
+@pytest.mark.parametrize("existing", [True, False])
+def test_import_output_errors_have_local_actionable_hint(tmp_path, capsys, existing):
+    output = tmp_path / "import.json" if existing else tmp_path / "missing" / "import.json"
+    if existing:
+        output.write_text("preserve")
+    assert entrypoint.main(["qualification", "import", str(LEDGER), "--output", str(output), "--json"]) == 2
+    error = json.loads(capsys.readouterr().out)["error"]
+    assert "new --output in an existing directory" in error["hint"]
+    assert "sft status" not in error["hint"]
+    if existing:
+        assert output.read_text() == "preserve"
 
 
 def test_human_output_escapes_controls():

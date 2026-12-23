@@ -55,6 +55,8 @@ Imports are atomic, refuse overwrite, and never modify a collection. The collect
 
 Advice always leaves the current host, worker runtime and workload unverified. It describes declarations before native preparation, not resolved effective configuration or a live-site check. New host/container/source/workload identities require separate evidence; current runtime coverage cannot be inherited from a declaration match. Existing native preparation and source/site pin refusals continue independently. Full observed-runtime capture, automatic production of eligible reviewed assertions, and live runtime comparison remain future native/Hub integration work.
 
+Selected-site advice uses only a catalog pairing whose run and site references resolve to the selected files. An unpaired site remains unknown even if its file contents match another site's. Without bindings, each intended pairing stays unknown; shared observation scopes are counted once while per-target differences remain in JSON/CI output. Native collection imports with no explicit architecture identity appear in the catalog inspection, but remain unbound and do not enter model-specific advice.
+
 To inspect retained native SFT runtime observations locally without changing qualification status, see [OBSERVATIONS.md](OBSERVATIONS.md).
 
 See the [projection and matcher](../../src/prelude_hub/qualification_registry.py) and [contract tests](../../tests/test_qualification_registry.py) for the exact rules and evidence schema.

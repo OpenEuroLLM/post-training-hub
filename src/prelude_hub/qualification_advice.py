@@ -25,6 +25,7 @@ def advice_for_run(run, *, site=None, targets=None):
     if run.is_dir():
         run = run / "run.yaml"
     path = Path(targets).resolve() if targets is not None else DEFAULT_TARGETS
+    selected_site = Path(site).resolve() if site is not None else None
     result = {"kind": "qualification_advice", "results": [], "observations": [],
               "runtime_verified": False, "release_eligible": False,
               "verification_scope": "catalog_declarations_before_native_preparation",
@@ -41,16 +42,23 @@ def advice_for_run(run, *, site=None, targets=None):
         for spec in config["targets"]:
             if (path.parent / spec["run"]).resolve() != run:
                 continue
-            selected = dict(spec, run=str(run), site=str(Path(site).resolve()) if site is not None else None)
+            # A run may have several independent site/runtime/workload pairs.
+            # A new site must never inherit a different pair's declarations,
+            # including when its file happens to contain identical settings.
+            if selected_site is not None and (spec["site"] is None
+                    or (path.parent / spec["site"]).resolve() != selected_site):
+                continue
+            selected = dict(spec, run=str(run), site=str(selected_site) if selected_site is not None else None)
             target = load_target(selected, path.parent)
             for row in match(target, records):
                 row["related_observations"] = related_observations(target, observations)
                 for observation in row["related_observations"]:
-                    relevant[(observation["import_id"], observation["key"], tuple(observation["coverage_differences"]))] = observation
+                    relevant.setdefault((observation["import_id"], observation["key"]), observation)
                 result["results"].append(row)
         result["observations"] = list(relevant.values())
         if not result["results"]:
-            result["results"] = [_unknown("No intended run/site pairing registered.")]
+            result["results"] = [_unknown("No intended run/site pairing registered for the selected site."
+                                          if selected_site is not None else "No intended run/site pairing registered.")]
     except (HubError, OSError, KeyError, TypeError) as error:
         if targets is not None:
             raise HubError("QUALIFICATION_ADVICE", "Explicit qualification catalog is invalid or unavailable.",
