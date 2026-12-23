@@ -649,6 +649,16 @@ GPU compatibility or bit-identical GPU reproduction. Reproducibility levels:
 bytes verified, selected-data replay, preparation rebuild, full-state resume,
 statistically comparable rerun; only evidenced levels are claimed.
 
+Prelude RL training targets at least 32,768 tokens. Shorter integration fixtures
+remain available, with their smaller scope explicit. Context qualification must
+record actual nonpadding trainer inputs and forward/backward execution, together
+with sampler prompt, generated, returned and consumed lengths; a configured cap
+alone is insufficient. The final returned token may not have been consumed by
+the autoregressive sampler, so report that boundary accurately. Preserve explicit
+historical per-arm completion overrides. Size the judge separately for its
+tokenizer, grading prompt and answer budget. Capacity checks do not establish
+numerical agreement, learning quality or recovery.
+
 T08: environment smoke/verification includes RL trainer/sampler agreement for
 each trainer/inference runtime pairing. Re-qualify material backend, container,
 precision, kernel, hardware or distributed-layout changes before RL training.
