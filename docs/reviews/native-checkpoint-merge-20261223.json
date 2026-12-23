@@ -64,6 +64,10 @@
     }
   ],
   "review_scope": "Source and supplied CPU evidence; reviewers did not execute tools. Neon wrote and approved the native human guide. Final documentation clarifies model-card/licence handling; reviewed code and tests are unchanged.",
+  "inventory_contracts": {
+    "native": "output_inventory_sha256 covers inference files excluding merge_manifest.json, using native unprefixed file hashes.",
+    "hub": "model.checkpoint.inventory_sha256 uses the complete Hub inventory including merge_manifest.json and sha256-prefixed file identities. Compute it through the existing Hub inventory instructions; do not copy the native digest."
+  },
   "limitations": [
     "The repeat's three final cooldown exports remain unbound; no new campaign merge was executed.",
     "Only tiny CPU fixtures were merged. Full-size capacity, target-filesystem behavior, readback, evaluation and RL-parent admission remain separate.",

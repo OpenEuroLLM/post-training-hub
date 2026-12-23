@@ -32,6 +32,10 @@ and template files must match. See the
 for memory, sharding and recovery guidance.
 
 Retain `merge_manifest.json` alongside the output inventory and parent evidence.
+For a later Hub run, compute the
+[Hub checkpoint pin](../README.md#model-inventory-pin-and-run-commands) from the
+complete export, including `merge_manifest.json`; the native summary's digest
+covers only inference files.
 Independent readback, evaluation and RL-parent admission follow the merge.
 The [CPU review receipt](../../../../../../docs/reviews/native-checkpoint-merge-20261223.json)
 records 55 passing checks and a golden comparison against the
