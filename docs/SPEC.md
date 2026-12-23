@@ -653,7 +653,12 @@ Prelude RL training targets at least 32,768 tokens. Shorter integration fixtures
 remain available, with their smaller scope explicit. Context qualification must
 record actual nonpadding trainer inputs and forward/backward execution, together
 with sampler prompt, generated, returned and consumed lengths; a configured cap
-alone is insufficient. The final returned token may not have been consumed by
+alone is insufficient. Record supervised-token counts and loss-span lengths too:
+a long prompt with a short supervised answer establishes input capacity, but
+does not establish capacity for the intended long-response RL workload. Before
+claiming that workload ready, exercise its long supervised spans through the
+actual loss and backward path at the intended precision and parallelism.
+The final returned token may not have been consumed by
 the autoregressive sampler, so report that boundary accurately. Preserve explicit
 historical per-arm completion overrides. Size the judge separately for its
 tokenizer, grading prompt and answer budget. Capacity checks do not establish
