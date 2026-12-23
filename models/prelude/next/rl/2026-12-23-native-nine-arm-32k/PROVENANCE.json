@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "kind": "native_recipe_reference",
+  "scope": "Descriptive source and validation reference only; native Prime-RL owns the recipe, commands and execution contracts.",
+  "native_owner": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "revision": "56089f1efb6cd9cab7109d2661671bbb0a3deec7",
+    "tree": "e64cc17589233947b6bf016e9ff5039342d714d6",
+    "guide": "configs/prelude/run3-services/bounded-32k/README.md",
+    "publication": {
+      "status": "verified_public_draft_pr",
+      "branch": "feat/prelude-native-corrected-20261223",
+      "pull_request": "https://github.com/LumiOpen/prime-rl/pull/11",
+      "base": "prelude"
+    },
+    "guide_url": "https://github.com/LumiOpen/prime-rl/blob/56089f1efb6cd9cab7109d2661671bbb0a3deec7/configs/prelude/run3-services/bounded-32k/README.md"
+  },
+  "verifiers": {
+    "repository": "https://github.com/jonabur/verifiers",
+    "revision": "a203ef1500d6f3de258d72705edbe9b962a3caa9",
+    "tree": "ea5dc4ef6d7ea1cbae2f673e5f56bb15f2319998"
+  },
+  "source_artifacts": [
+    {
+      "path": "configs/prelude/run3-services/bounded-32k/README.md",
+      "bytes": 3361,
+      "sha256": "705e4a61a7503dd334017181df81798923147994e5b78eae33b0ce309f93ca66"
+    },
+    {
+      "path": "configs/prelude/run3-services/bounded-32k/PROVENANCE.json",
+      "bytes": 1259,
+      "sha256": "bf7772c78cccd3984406be6a818497480fa940fbb9e14302d23ee5eece3e534f"
+    }
+  ],
+  "validation": {
+    "original_cpu_acceptance": {
+      "cases": 277,
+      "native_revision": "3f8986dff2ed8d3b593acf9fd5209695233f2acb",
+      "scope": "Retained broader native CPU acceptance at its original tested identity."
+    },
+    "publication_leaf_cpu": {
+      "cases": 68,
+      "native_revision": "56089f1efb6cd9cab7109d2661671bbb0a3deec7",
+      "verifiers_revision": "a203ef1500d6f3de258d72705edbe9b962a3caa9",
+      "scope": "Focused researcher-workflow CPU checks with simulated model/GPU boundaries, recorded source/dependency bindings, external dependency checkouts and an existing package cache. Not a fresh public recursive clone or GPU-runtime qualification."
+    },
+    "new_gpu_qualification": false,
+    "full_pipeline_qualification": false,
+    "anonymous_recursive_clone": {
+      "native_revision": "56089f1efb6cd9cab7109d2661671bbb0a3deec7",
+      "status": "passed",
+      "scope": "Publishing lane verified all four dependency gitlinks in a fresh anonymous recursive clone. Existing CPU runtime imported published modules and prepared the unchanged 32768-policy/49152-judge nine-arm eight-update configuration with placeholder asset/provider bindings. No parent/model assets were loaded and no GPU or training work ran."
+    }
+  },
+  "source_equivalence": {
+    "basis": "History metadata rewrite preserves 105 native and two verifier commit trees. The publication gitlink selects the equal-tree verifier rewrite; the final documentation leaf clarifies the provisioned scoring interpreter. Runtime source is unchanged by these publication adjustments.",
+    "historical_mappings": [
+      {
+        "repository": "prime-rl",
+        "original": "1b645e757070da59738a35de7998c8a37e7cc25e",
+        "public_equivalent": "e7811ac0a88ca4060a1b744d93194f9cf28ff697",
+        "identical_tree": "cef7e1ca769bea5fe3b52a34934537a573a788cc",
+        "evidence": "Original GPU receipts retain the original identity and limits."
+      },
+      {
+        "repository": "prime-rl",
+        "original": "3f8986dff2ed8d3b593acf9fd5209695233f2acb",
+        "public_equivalent": "59706e3a9deb286c59b8cf648e1ff2abcfcdd47c",
+        "identical_tree": "0a3d7ecbca9892eb1aab864543acda80045e7103",
+        "evidence": "Original 277-case CPU acceptance retains the original identity."
+      },
+      {
+        "repository": "verifiers",
+        "original": "e9189ad7cf410c26a8f9e27ad935a4ae289edb53",
+        "public_equivalent": "a203ef1500d6f3de258d72705edbe9b962a3caa9",
+        "identical_tree": "ea5dc4ef6d7ea1cbae2f673e5f56bb15f2319998",
+        "evidence": "Original GPU receipts retain the original dependency identity and limits."
+      }
+    ],
+    "final_leaf_differences_from_original_delivery": {
+      "original_delivery": "8a86a3c028124283ff096e79b0009f63b7c1f64d",
+      "changed_entries": [
+        "deps/verifiers",
+        "docs/captured-rollout-scoring.md"
+      ]
+    },
+    "limit": "Source-tree equivalence is not execution identity. Historical native ancestors retain their old verifier gitlinks and are not advertised as working public recursive clones. New runs must freeze new evidence under the actual selected source and dependency pins."
+  },
+  "separate_option": "../2026-12-23-poro-source-async-32k/README.md",
+  "editorial": {
+    "author_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "request_sha256": "a0bf8f5377c1cfaf042188ff423f953516d207c65b5f3ad4600bdbbc1bb33ef6",
+    "response_sha256": "57d97c5fb187517118c7a941850a6cc2881506d52900ac0d1179635447333f53",
+    "disposition": "Neon-authored README and front-door bullet retained verbatim except the verified immutable native-guide URL. Public branch heads, draft PR identity and pinned native guide/provenance bytes independently checked."
+  }
+}
