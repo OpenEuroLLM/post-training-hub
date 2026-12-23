@@ -1,0 +1,10 @@
+[model]
+dtype = "bfloat16"
+name = "${JUDGE_MODEL}"
+max_model_len = 32768
+
+[parallel]
+tp = 1
+
+[server]
+port = ${JUDGE_PORT}

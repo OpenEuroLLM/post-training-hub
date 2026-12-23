@@ -1,0 +1,99 @@
+{
+  "source": {
+    "repository": "LumiOpen/prime-rl",
+    "revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "file": "rl_train_poro3_35b_mtifeval_cotlen_4node.sbatch",
+    "sha256": "82331a10e26d253a6cf06a1812a426ea9369674db384c3c0629a178f6ad9416d"
+  },
+  "native_candidate": {
+    "historical_prelude_base": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+    "selected_reconstruction": "1a380732a123626d3f67d1a861f7a5b9989edb37",
+    "status": "local reconstruction; runtime unqualified",
+    "approved_fix_references": [
+      "#4474 head precision",
+      "#3696 loss stability"
+    ]
+  },
+  "source_facts": {
+    "environment_names": [
+      "english-math",
+      "finnish-math",
+      "ifeval-en",
+      "ifeval-fi",
+      "mtifeval-en",
+      "mtifeval-fi",
+      "rubric-judge-en",
+      "rubric-judge-fi"
+    ],
+    "default_environment_ratio": 1.0,
+    "ifeval_length_penalty": "generated TOML inherits global 0.05; launcher header claims an override that is absent",
+    "schedule": {
+      "batch_size": 512,
+      "group_size": 8,
+      "max_steps": 2000,
+      "max_off_policy_steps": 8,
+      "oversampling_factor": 2.0,
+      "seq_len": 32768,
+      "max_completion_tokens": 32768,
+      "temperature": 1.0,
+      "checkpoint_interval": 100,
+      "checkpoint_keep_last": 20
+    },
+    "trainer": {
+      "learning_rate": 1e-06,
+      "scheduler": "constant",
+      "kl_tau": 0,
+      "dppo_mask_low": 0.2,
+      "dppo_mask_high": 0.2,
+      "adv_tau": 1.0
+    },
+    "reward": {
+      "language_weight": 0.2,
+      "language_scope": "answer",
+      "linear_cot_output_token_weight": 0.05,
+      "linear_cot_input_token_weight": 0,
+      "linear_cot_turn_weight": 0
+    },
+    "judge": {
+      "model": "Qwen3.8-27B",
+      "prompt_style": "legacy",
+      "max_judge_tokens": 64,
+      "max_model_len": 32768,
+      "model_identity_note": "Source path spelling; selected asset identity still requires inventory"
+    },
+    "source_placement": {
+      "nodes": 4,
+      "trainer_nodes": 1,
+      "judge_nodes": 1,
+      "inference_nodes": 2,
+      "policy_instances": 16,
+      "judge_tp": 1,
+      "judge_dp": 8
+    },
+    "filters": [
+      {
+        "type": "gibberish",
+        "enforce": false
+      },
+      {
+        "type": "repetition",
+        "enforce": false
+      },
+      {
+        "type": "zero_advantage",
+        "enforce": true
+      }
+    ]
+  },
+  "adaptations": [
+    "Prelude policy, tokenizer and checkpoint bindings",
+    "native HF model implementation candidate; custom remains separate probe",
+    "default renderer with think parser; think-end 17 and EOS 4",
+    "approved max importance ratio 1e4",
+    "BF16 model weights and inference, FP32 optimization and reduction",
+    "site/output/endpoint bindings; offline metrics",
+    "rehearsal reduces batch 512 to 128 and steps 2000 to 3; checkpoint every step, keep 3; retains 32K and all eight environments",
+    "Policy vLLM model_impl=transformers is a Prelude compatibility candidate from nearby engineering recipes, not the Poro source setting; compare/qualify native inference implementation before run"
+  ],
+  "qualification": "not_run; source paths have site metadata only, no payload sampling or load qualification"
+}

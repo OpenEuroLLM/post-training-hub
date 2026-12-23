@@ -1,0 +1,24 @@
+enable_fp32_lm_head = false
+
+gpu_memory_utilization = 0.85
+
+[model]
+dtype = "bfloat16"
+name = "${POLICY_MODEL}"
+max_model_len = 32768
+
+[parallel]
+tp = 1
+
+[server]
+port = ${POLICY_PORT}
+
+[weight_broadcast]
+type = "nccl"
+
+[vllm_extra]
+generation_config = "vllm"
+model_impl = "transformers"
+
+[vllm_extra.override_generation_config]
+eos_token_id = [4]

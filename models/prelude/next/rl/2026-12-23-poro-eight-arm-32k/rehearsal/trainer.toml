@@ -1,0 +1,52 @@
+output_dir = "${RUN_OUTPUT}"
+max_steps = 3
+matmul_precision = "highest"
+
+[model]
+name = "${POLICY_MODEL}"
+seq_len = 32768
+optim_cpu_offload = false
+compile = "None"
+impl = "hf"
+attn = "flash_attention_2"
+ep = 1
+optimization_dtype = "float32"
+reduce_dtype = "float32"
+
+[tokenizer]
+name = "${POLICY_TOKENIZER}"
+
+[model.ac]
+freq = 1
+
+[wandb]
+project = "reasoning"
+name = "${RUN_NAME}-trainer"
+offline = true
+
+[ckpt]
+interval = 1
+keep_last = 3
+weights_only = false
+resume_step = "None"
+
+[loss]
+type = "default"
+kl_tau = 0
+dppo_mask_low = 0.2
+dppo_mask_high = 0.2
+adv_tau = 1.0
+max_importance_ratio = 1e4
+
+[optim]
+lr = 1e-6
+max_norm = 1.0
+
+[scheduler]
+type = "constant"
+
+[weight_broadcast]
+type = "nccl"
+host = "0.0.0.0"
+port = ${BROADCAST_PORT}
+inference_world_size = ${POLICY_INSTANCE_COUNT}

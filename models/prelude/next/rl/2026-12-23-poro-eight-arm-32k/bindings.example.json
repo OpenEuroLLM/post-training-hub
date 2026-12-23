@@ -1,0 +1,57 @@
+{
+  "note": "Site worksheet only. Replace example assets/hosts and qualify this two-policy, 4 trainer + 2 judge GPU placement; source used 16 policy workers. POLICY_BASE_URLS is a TOML array literal.",
+  "paths": {
+    "POLICY_MODEL": "/replace/policy_model",
+    "POLICY_TOKENIZER": "/replace/policy_tokenizer",
+    "JUDGE_MODEL": "/replace/judge_model",
+    "DATA_MATH_EN": "/replace/data_math_en",
+    "DATA_MATH_FI": "/replace/data_math_fi",
+    "DATA_IFEVAL_EN": "/replace/data_ifeval_en",
+    "DATA_IFEVAL_FI": "/replace/data_ifeval_fi",
+    "DATA_MTIFEVAL_EN": "/replace/data_mtifeval_en",
+    "DATA_MTIFEVAL_FI": "/replace/data_mtifeval_fi",
+    "DATA_JUDGE_EN": "/replace/data_judge_en",
+    "DATA_JUDGE_FI": "/replace/data_judge_fi"
+  },
+  "runtime": {
+    "native_source": "/replace/prime-rl-1a380732",
+    "python": "/replace/runtime/python",
+    "container": "/replace/container",
+    "fasttext_lid_path": "/replace/lid.176.bin"
+  },
+  "placement": {
+    "POLICY_BASE_URLS": "[\"http://127.0.0.1:8000/v1\", \"http://127.0.0.1:8001/v1\"]",
+    "POLICY_INSTANCE_COUNT": 2,
+    "POLICY_PORT": 8000,
+    "JUDGE_PORT": 8100,
+    "JUDGE_URL": "http://127.0.0.1:8100",
+    "TRAIN_HOST": "127.0.0.1",
+    "BROADCAST_PORT": 29501
+  },
+  "output": {
+    "RUN_NAME": "replace-with-unique-run-name",
+    "RUN_OUTPUT": "/replace/unique-output"
+  },
+  "placement_candidate": {
+    "role_indices": {
+      "trainer": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "policy-0": [
+        4
+      ],
+      "policy-1": [
+        5
+      ],
+      "judge": [
+        6,
+        7
+      ]
+    },
+    "status": "unqualified one-node rehearsal candidate",
+    "judge_tp_note": "TOML source TP1 uses one of two assigned GPUs. For both GPUs, override --parallel.tp 2, then record and qualify; no TP2 result is assumed."
+  }
+}
