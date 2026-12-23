@@ -110,6 +110,11 @@ Set `model_path` to that **same export directory** in each corresponding
 deliberately prevent an unbound launch. Do not copy the old run's final-parent
 pin, chain cooldowns, or add resume settings to these fresh bindings.
 
+For synthetic fixtures or a synthetic Stage 1 parent, set `simulation: true`
+in **all three fresh cooldown binding files**. Fresh optimizer state does not
+remove synthetic ancestry. Omitting this field leaves classification unknown;
+it does not establish real execution.
+
 ```bash
 ./hub sft run "$WORK/recipe/safety/run.yaml" \
   --bindings "$WORK/bindings/safety.json" --data "$WORK/data/safety.jsonl" \
