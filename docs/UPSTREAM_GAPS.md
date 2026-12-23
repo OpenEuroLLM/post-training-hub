@@ -7,11 +7,17 @@ Link an issue or PR when one exists, without implying that one has been filed.
 Update the evidence when a tested pin changes, and keep resolved entries so old
 campaign pins remain understandable.
 
-The hub owns campaign choices and evidence checks. Processing and scoring fixes
-belong with the producer. A local patch is an explicit dependency, not an
-unrecorded change to a pinned checkout.
+The [23 December scope decision](VALIDATION_SCOPE.md) keeps our experiment and
+validation tooling in the Hub. Demonstrated bugs in native implementations still
+belong with their owners; a local patch remains an explicit dependency. Obtain
+Jonathan's confirmation before filing an issue, opening a PR or making any other
+external change. This ledger and its historical recommendations do not authorize
+publication.
 
-For the proposed ordering of small native PRs and the rules for retiring temporary Hub overlays on new runs, see [UPSTREAM_PLAN.md](UPSTREAM_PLAN.md) alongside the fixed [patch inventory snapshot](reviews/temporary-native-patches-20261220.json). This ledger remains the authoritative detailed evidence record; `UPSTREAM_PLAN.md` is a proposal rather than an announcement of submitted or accepted native fixes, and live task status stays on GitHub.
+The superseded [upstream proposal](UPSTREAM_PLAN.md) and fixed
+[patch inventory snapshot](reviews/temporary-native-patches-20261220.json) remain
+available as historical context. Their proposed ownership and publication order
+do not override the current scope decision.
 
 ## Training
 

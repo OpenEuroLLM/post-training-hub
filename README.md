@@ -2,6 +2,9 @@
 
 A lightweight hub for post-training experiments. Actual SFT and RL recipes live in small, dated directories under `models/`; offline CPU fixtures and tiny tests stay separate. `./hub sft` handles SFT launch, recovery, and run evidence, while `./hub prime-rl` runs and audits natively prepared Prime-RL bundles.
 
+Our experiment tooling and environment checks belong here. See the agreed
+[scope and pre-training checks](docs/VALIDATION_SCOPE.md).
+
 ## Quickstart: run SFT on a cluster
 
 From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bindings preset for your cluster and local model assets, and a reviewed Prelude Phase 1 JSONL subset:
@@ -33,14 +36,14 @@ assets, reserves allocations, or uploads outputs.
 
 - **SFT walkthrough (`2026-12-18-release-continuation`):** Training, collection, exact export audit, checkpoint readback, and paired evaluation completed. The 64-item screen and four generation probes per checkpoint retain the released incumbent. See [SFT results](qualification/lumi/release_continuation/RESULTS.md) and [evaluation](qualification/lumi/release_continuation/EVALUATION.md).
 - **Full Stage 1 SFT (`prelude-v01-scale`):** Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **Native Prime-RL (`>=32,768` context target):** Active RL targets a minimum 32,768-token training context (trajectories need not all reach 32K) across two native-owned recipes, both under validation and unqualified for release: [Poro-source stock async 32K](models/prelude/next/rl/2026-12-23-poro-source-async-32k/README.md) (two math arms; run/resume diagnostic) and [native 9-arm Run 3d 32K](models/prelude/next/rl/2026-12-23-native-nine-arm-32k/README.md) (nine reward arms, 49K judge; CPU-checked only). See [LUMI](qualification/prime_rl/lumi/README.md) and [TensorWave](qualification/prime_rl/tensorwave/README.md) evidence or [live status](https://github.com/OpenEuroLLM/post-training-hub/issues).
+- **Native Prime-RL (`>=32,768` context target):** Active RL targets a minimum 32,768-token training context (trajectories need not all reach 32K) across two retained recipes, both under validation and unqualified for release: [Poro-source stock async 32K](models/prelude/next/rl/2026-12-23-poro-source-async-32k/README.md) (two math arms; run/resume diagnostic) and [native 9-arm Run 3d 32K](models/prelude/next/rl/2026-12-23-native-nine-arm-32k/README.md) (nine reward arms, 49K judge; CPU-checked only). See [LUMI](qualification/prime_rl/lumi/README.md) and [TensorWave](qualification/prime_rl/tensorwave/README.md) evidence or [live status](https://github.com/OpenEuroLLM/post-training-hub/issues).
 
 ## Where to go next
 
 - **Authoring Prelude experiments:** [Prelude next guide](models/prelude/next/README.md)
 - **Choose TRL or explore Megatron:** [SFT implementations](docs/SFT_IMPLEMENTATIONS.md)
 - **Full Stage 1 SFT recipe:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
-- **32K+ RL recipes (under validation, native-owned):** [Poro-source async math diagnostic](models/prelude/next/rl/2026-12-23-poro-source-async-32k/README.md) or [native 9-arm Run 3d](models/prelude/next/rl/2026-12-23-native-nine-arm-32k/README.md); the earlier shorter-context [ordinary BF16 IFEval smoke](models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md) remains available for its own scope.
+- **32K+ RL recipes (under validation):** [Poro-source async math diagnostic](models/prelude/next/rl/2026-12-23-poro-source-async-32k/README.md) or [native 9-arm Run 3d](models/prelude/next/rl/2026-12-23-native-nine-arm-32k/README.md); the earlier shorter-context [ordinary BF16 IFEval smoke](models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md) remains available for its own scope.
 - **Native Prime-RL CLI (`./hub prime-rl run` / `status` / `postrun`):** [Running native Prime-RL](docs/PRIME_RL_POSTRUN.md). Inspect an existing preparation with `./hub prime-rl status <prep-dir>`; this reads saved evidence without site access or relaunching workers.
 - **First time on a cluster:** [Cluster setup](docs/CLUSTER_SETUP.md)
 - **Offline CPU fixtures and tiny tests:** [CPU workflow](docs/CPU_WORKFLOW.md)

@@ -1,6 +1,11 @@
 # Upstream action plan
 
-This 20 December 2026 proposal sets the order for moving temporary Hub overlays into their owning repositories in small, reviewable PRs and retiring each overlay once a native pin passes. Native repositories own algorithms; the Hub owns integration, pins, and evidence. [UPSTREAM_GAPS.md](UPSTREAM_GAPS.md) remains the authoritative detailed evidence ledger; live work status stays on GitHub. Nothing here announces submitted or accepted fixes.
+**Historical proposal, superseded on 23 December.** The
+[agreed scope](VALIDATION_SCOPE.md) keeps our experiment tooling in the Hub and
+limits native changes to demonstrated bugs or necessary observation hooks.
+The batches below are preserved for context, not an instruction to implement or
+publish them. Jonathan must explicitly confirm external PRs, issues, comments,
+pushes or other writes. [UPSTREAM_GAPS.md](UPSTREAM_GAPS.md) retains the evidence.
 
 ## 1. Start with PR-sized correctness batches
 

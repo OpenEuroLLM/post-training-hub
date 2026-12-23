@@ -1,11 +1,20 @@
 # Post-training hub specification, version 2
 
-This document makes the revised 17 December 2026 design concrete. The hub owns
-T4.6 coordination, campaign configuration, cross-repository contracts and QA.
-Domain repositories own data processing, training/RL, weight conversion and
-canonical evaluation. The implementation includes CPU fixtures and qualified
+This document makes the revised 17 December 2026 design concrete, subject to the
+[23 December scope decision](VALIDATION_SCOPE.md). The Hub owns project-specific
+experiment tooling, including orchestration, canonicalization, checkpoint merging,
+validation, comparisons and reporting. It reuses native training, serving,
+conversion and evaluation through established commands and configuration formats.
+Native changes are reserved for demonstrated bugs or necessary observation hooks.
+The implementation includes CPU fixtures and qualified
 single-device GPU diagnostics; these do not by themselves qualify real releases.
 Simulated artifacts carry `simulation: true` through all descendants.
+
+The detailed interfaces below describe retained implementations and evidence.
+They do not require moving new project tooling into native repositories or making
+every diagnostic a launch gate. Existing code and evidence remain preserved while
+the active workflow is simplified. External publication requires explicit user
+confirmation as recorded in `AGENTS.md`.
 
 ## 0. Independent runs, campaign context and domain ownership
 
@@ -243,8 +252,8 @@ The maintained Prelude proposal is `models/prelude/next/`. It names model, data,
 evaluation, experiment and release files explicitly. Scientific choices live
 there; local paths and cluster settings are separate bindings. Native training
 settings stay in the owning engine's format rather than a second hub training
-language. The hub may host the strict SFT canonicalizer and checkpoint QA until
-they have dedicated domain repositories.
+language. The SFT canonicalizer, checkpoint merger and qualification tooling
+belong in the Hub; no separate domain repository is required for them.
 
 `hub campaign check CAMPAIGN` resolves the authored files without running or
 downloading anything. It reports domain owners, immutable references and open
@@ -351,8 +360,9 @@ For Prelude and Ditty, prefer reuse of each model's observed pretraining
 implementation and runtime. Record the model-specific repository/fork, immutable
 source and patch revisions, container byte identity and shared-kernel provider
 and build pins from actual pretraining evidence. A latest tag or newer staging
-image is not a substitute. Reuse fixes through their native owners and upstream
-them; any necessary deviation records the baseline, exact delta, rationale and
+image is not a substitute. Reuse available native fixes. Discuss new native changes
+before implementation and obtain Jonathan's confirmation before publishing them.
+Any necessary deviation records the baseline, exact delta, rationale and
 validation for the intended post-training workload. Missing identity or
 validation remains unknown. This preference neither changes the TRL SFT decision
 above nor grants qualification or authorizes a wholesale runtime migration.
@@ -364,7 +374,7 @@ separately: byte-exact weights cannot compensate for changed normalization,
 RoPE, vocabulary or architectural semantics. An intentional change produces an
 explicit experiment, not a passing unchanged-handoff claim.
 
-Native-owner requirement (operational integration and qualification remain open):
+Checkpoint-handoff requirement (operational integration and qualification remain open):
 the export auditor must read the actual saved source configuration and its
 resolved loader result. It compares supported architecture fields with the
 exported HF config, including normalization type/epsilon and Q/K normalization,
@@ -390,7 +400,8 @@ a removed attention boundary while holding positions fixed. Test distinct real
 and physical padded lengths, all pipeline stages/tensor-parallel ranks and each
 adopted CP layout. Assistant loss masks and single-span controls do not establish
 attention isolation.
-Native owners implement these checks; the Hub records tested pins and scope.
+The Hub drives these checks through native routines and records their tested scope.
+Add native observation hooks only when the required evidence is otherwise unavailable.
 Gradient/update checks extend training qualification without substituting for the
 source/destination forward comparison. Missing historical source/runtime evidence remains unknown;
 reconstructing Megatron from the destination HF configuration does not prove
@@ -673,17 +684,18 @@ numerical agreement, learning quality or recovery.
 T08: environment smoke/verification includes RL trainer/sampler agreement for
 each trainer/inference runtime pairing. Re-qualify material backend, container,
 precision, kernel, hardware or distributed-layout changes before RL training.
-Every confirmed numerical defect must yield a reusable regression at the
-smallest useful native boundary. Start environment revalidation with cheap
-operator probes (including causal first-query attention identity and singleton
-Q/K/V gradients), then run the applicable full-model and reload/rollout checks.
+Every confirmed numerical defect should yield a useful, maintainable regression.
+Use focused operator probes (such as causal first-query attention identity or
+singleton Q/K/V gradients) when a relevant runtime change or failed comparison
+needs diagnosis. They are not a universal prerequisite for every run. Run the
+applicable full-model and reload/rollout checks for the intended deployment.
 Keep synthetic inputs, shim execution, actual GPU execution and numerical
 acceptance distinct. Provider receipts identify the files actually imported,
 not just package labels; retain build/source/compiler identity where available.
 Never widen a tolerance to accept an environment upgrade. CI may report stale
 or missing GPU coverage, but CPU contracts and declared version matches cannot
-renew numerical qualification. Native tools own these probes; Hub retains
-their scoped results and makes required revalidation visible to users.
+renew numerical qualification. The Hub owns the qualification drivers and scoped
+results, reusing native routines and making required revalidation visible to users.
 The same suite supports a one-time preflight before a serious RL campaign:
 reuse compatible evidence explicitly, run cheap live checks, and require
 model-level scoring, reload and rollout coverage for the intended deployment.

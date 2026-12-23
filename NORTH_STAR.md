@@ -1,5 +1,15 @@
 # North star
 
+**23 December scope correction:** most of our code belongs in this Hub, including
+the checkpoint merger, experiment tooling, environment validation and reporting.
+Use established native training, serving and evaluation commands. Keep necessary
+backend fixes small and discuss them before implementation. The agreed
+[validation scope](docs/VALIDATION_SCOPE.md) keeps qualification before training
+while separating deeper investigations and later performance work. Preserve the
+accumulated code and evidence; this decision does not imply that migration or
+qualification is complete. External PRs, issues, comments, pushes and other writes
+require Jonathan's explicit confirmation; existing Hub branch pushes remain authorized.
+
 **22 December delivery focus:** enable another researcher to repeat the Prelude
 SFT v3 and RL workflow on LUMI or TensorWave, with TRL as the current SFT path
 and the Prelude Megatron fork as an explicit alternative. Finish this path before
@@ -61,12 +71,13 @@ catalogs that cause routine merge conflicts, test concurrent work, and preserve
 a small stable set of user concepts as model counts grow
 ([`docs/OPERATIONS.md`](docs/OPERATIONS.md), [`docs/SPEC.md`](docs/SPEC.md)).
 
-The hub is the thin T4.6 coordination, configuration, contract, evidence, and
-QA layer; domain repositories own data processing, training/RL, weight
-conversion, and canonical evaluation. Reuse native implementations through
-pinned interfaces (the SFT canonicalizer and released-checkpoint verifier may
-start here without changing contracts), keep local patches explicit and pinned,
-and log upstream limitations with reproducible evidence and owners in
+The Hub owns our T4.6 experiment tooling: configuration, orchestration,
+canonicalization, checkpoint merging, qualification and reporting. Reuse native
+data, training, serving, conversion and evaluation implementations through their
+existing interfaces. Keep model, optimizer and kernel changes with their native
+owners when a demonstrated fix is necessary; project tooling need not be added
+to those repositories. Keep local patches explicit and pinned, and record
+confirmed limitations with reproducible evidence in
 [`docs/UPSTREAM_GAPS.md`](docs/UPSTREAM_GAPS.md). Use small pure functions,
 explicit ports, and replaceable filesystem, subprocess, training, and
 evaluation adapters (*Architecture Patterns with Python*) with no central
@@ -137,14 +148,15 @@ padding and CP/PP variants, inspect boundary metadata at every pipeline stage
 and tensor-parallel rank, and require a negative control that detects deliberately removed isolation.
 Single-span controls cannot qualify packing. Keep generalized packing unsupported
 until the actual model/backend and layout pass. Record metadata omissions and
-numerical failures as distinct outcomes; native repositories own the tests
-and fixes, while the Hub records their pins and qualification scope.
+numerical failures as distinct outcomes. The Hub owns qualification drivers and
+records their scope; native routines supply model execution and necessary hooks.
 
 For Prelude and Ditty, prefer the model's actual pretraining codebase, container
 and shared kernels as the post-training reuse baseline. Refresh and pin the
 observed model-specific repositories, commits, image bytes and kernel builds;
-names or newer staging images do not establish that baseline. Develop fixes in
-their native owners and upstream them. Keep necessary deviations minimal, with
+names or newer staging images do not establish that baseline. Discuss necessary
+native fixes before implementation; publishing them requires Jonathan's confirmation.
+Keep necessary deviations minimal, with
 an explicit rationale and their own validation. This direction preserves the
 current TRL SFT decision and does not qualify an untested runtime combination.
 

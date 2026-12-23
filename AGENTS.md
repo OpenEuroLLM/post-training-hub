@@ -6,6 +6,21 @@ recorded in `NORTH_STAR_HISTORY_20261220.md`, `docs/PROGRESS_REVIEW_HISTORY_2026
 progress notes, or inherited chat history; treat archived snapshots as read-only
 context, never live authorization.
 
+**23 December scope decision:** keep project-specific tooling in this Hub,
+including the checkpoint merger, experiment orchestration, validation drivers,
+fixtures, comparisons and reporting. Use the frameworks' normal commands and
+configuration formats. Native changes need a demonstrated bug or necessary
+observation hook, discussed before implementation. Follow
+[`docs/VALIDATION_SCOPE.md`](docs/VALIDATION_SCOPE.md); preserve existing code and
+evidence without making every diagnostic part of the required training path.
+
+**External publication requires Jonathan's explicit confirmation:** do not open
+PRs, file issues, post comments, push to other repositories or make other external
+changes without it. A discovered bug or a proposed upstream plan is not permission.
+The existing instruction to push this Hub branch remains authorized. The requested
+closure of Prime-RL #10/#11 and post-training #85 does not authorize deleting their
+branches or closing the separately approved epsilon-export fix.
+
 **Current execution status, 22 December: LUMI is unavailable.** Continue
 TensorWave and local work; do not try alternate LUMI hosts. Prioritize end-to-end
 Prelude training and a baseline from Poro's retained RL code/settings, including
@@ -68,8 +83,10 @@ coverage exclusions or label upstream/GPU integrations qualified from shims.
 Track confirmed bugs, missing capabilities, environment qualification failures and
 scientific decisions separately. Domain fixes belong in their owning native
 repositories; the Hub retains concise issue/evidence links and tested pins.
-Use GitHub issues for open research questions, follow-up work and live task
-status. Do not maintain a parallel backlog in Markdown. Keep settled decisions
+With Jonathan's confirmation, use GitHub issues for open research questions,
+follow-up work and live task status. Report proposed follow-ups to Jonathan in chat
+while awaiting publication confirmation. Do not maintain a parallel backlog in
+Markdown. Keep settled decisions
 and reproducible run evidence in Git, linked to the relevant issue or PR.
 Existing reconstruction patches are temporary integration artifacts, each with
 an owner and removal plan, not a permanent Hub fork of native algorithms.

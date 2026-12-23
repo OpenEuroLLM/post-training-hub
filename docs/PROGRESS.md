@@ -5,6 +5,22 @@ completion. **Updated 2026-12-23; tested commits are identified below.** Complet
 chronological history, superseded baselines, and earlier audit ledgers are
 preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HISTORY_20261220.md).
 
+## Scope correction, 23 December
+
+The [agreed scope](VALIDATION_SCOPE.md) puts our experiment tooling, checkpoint
+merger and environment qualification in the Hub, using existing native commands.
+Qualification remains required before training; deeper diagnostics and performance
+work remain separate. Preserve existing code and evidence while simplifying the
+active path. This records the decision, not a completed code migration or GPU pass.
+
+At Jonathan's request, [Prime-RL #10](https://github.com/LumiOpen/prime-rl/pull/10),
+[Prime-RL #11](https://github.com/LumiOpen/prime-rl/pull/11) and
+[post-training #85](https://github.com/OpenEuroLLM/post-training/pull/85) are closed
+without merging or deleting their branches. The focused
+[epsilon-export fix](https://github.com/OpenEuroLLM/Megatron-Bridge-utils/pull/5)
+remains open. Future external PRs, issues, comments, pushes and other writes require
+Jonathan's explicit confirmation; pushes to this Hub branch remain authorized.
+
 ## Scoped qualification evidence, 23 December
 
 The [64-case stationary BF16 score](reviews/captured-rollout-64case-bf16-20261223.json)

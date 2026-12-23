@@ -212,9 +212,12 @@ temporary integration packaging, with no upstream publication implied.
 
 ### Ownership invariants and open qualification gates
 
-The native producer must own streaming preparation, source freezing, launch,
-checkpoint collection and inference export. Reuse its actual tokenizer, vendor
-packer, `pretrain_gpt.py` and Bridge; keep optimizer and model algorithms there.
+The retained adapter delegates streaming preparation, source freezing, launch,
+checkpoint collection and inference export to its native producer. That describes
+the existing implementation, not a requirement to add further experiment tooling
+to the native repository; new work follows the [scope decision](VALIDATION_SCOPE.md).
+Reuse the actual tokenizer, vendor packer, `pretrain_gpt.py` and Bridge, keeping
+optimizer and model algorithms there.
 The preparation receipt must preserve source identities, token/mask row identities,
 binding identities and the fully resolved native arguments. Collection needs
 original process evidence, saved checkpoint metadata and tensor/config export
