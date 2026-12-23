@@ -1,7 +1,8 @@
-"""Verify a completed public attempt and reload its HF checkpoint on one GPU.
+"""Verify an attempt and reload its checkpoint or an explicit HF export on one GPU.
 
 Run inside the chosen native worker image. This is a short checkpoint probe,
 not a context-capacity test, evaluator, or exact optimizer/RNG restoration claim.
+An explicit export uses the attempt only as a token reference, not ancestry proof.
 """
 
 import argparse
@@ -171,9 +172,30 @@ def roundtrip(checkpoint, tokens, output, *, torch, model_class):
             "torch_version": str(torch.__version__), "hip_version": torch.version.hip}
 
 
+def export_inventory(checkpoint):
+    """Include every shard the HF loader may select in the recorded file set."""
+    require(checkpoint.is_dir() and (checkpoint / "config.json").is_file(),
+            "Select an existing HF export directory containing config.json.")
+    files = inventory(checkpoint)
+    require("adapter_config.json" not in files,
+            "Select a standalone HF export; adapter base-model dependencies are not covered.")
+    indexes = {"model.safetensors.index.json", "pytorch_model.bin.index.json"}
+    require(bool(({"model.safetensors", "pytorch_model.bin"} | indexes) & files.keys()),
+            "HF export has no supported weights or shard index.")
+    for name in indexes & files.keys():
+        mapping = read(checkpoint / name).get("weight_map")
+        require(isinstance(mapping, dict) and bool(mapping), "HF shard index needs a nonempty weight_map.")
+        require(all(isinstance(shard, str) and shard in files for shard in mapping.values()),
+                "HF shard references escape or are missing from the recorded export files; "
+                "materialize the referenced shards inside the export directory.")
+    return files
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--attempt", type=Path, required=True)
+    parser.add_argument("--export", type=Path,
+                        help="Probe an explicit HF export using this attempt's reference tokens")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--resume-step", type=int, help="Also require nonempty native restoration fingerprints and new resume logs")
     parser.add_argument("--probe-tokens", type=int, default=64)
@@ -186,6 +208,21 @@ def main():
     require(not output.is_relative_to(checkpoint.parent.parent)
             and not output.is_relative_to(args.attempt.resolve()),
             "Keep postflight outputs outside the original native run and attempt.")
+    reference = checkpoint, tokens, evidence
+    if args.export is not None:
+        checkpoint = args.export.resolve()
+        require(not output.is_relative_to(checkpoint), "Keep postflight outputs outside the export.")
+        evidence = {
+            "schema_version": 1, "scope": "explicit_hf_export_short_forward_roundtrip",
+            # A real reference does not establish this separately selected export's ancestry.
+            "simulation": True if reference[2]["simulation"] is True else None,
+            "release_eligible": False, "checkpoint": str(checkpoint),
+            "checkpoint_files": export_inventory(checkpoint), "reference_attempt": reference[2],
+            "probe_token_count": len(tokens), "probe_input_sha256": identity(tokens),
+            "unverified": ["export ancestry", "export weights correspond to trainer weights",
+                           "trainer-logit agreement", "vLLM serving", "full-context capacity",
+                           "model quality", "cross-cluster parity"],
+        }
     output.mkdir(parents=True, exist_ok=False)
     save(output / "inputs.json", evidence)
     import torch
@@ -195,7 +232,10 @@ def main():
               **source_pins,
               "scheduler": {key: os.environ[key] for key in ("SLURM_JOB_ID", "SLURM_STEP_ID", "SLURM_STEP_GPUS", "ROCR_VISIBLE_DEVICES") if key in os.environ}}
     require(inspect_attempt(args.attempt.resolve(), args.resume_step, args.probe_tokens)
-            == (checkpoint, tokens, evidence), "Postflight inputs changed during the GPU roundtrip.")
+            == reference, "Postflight inputs changed during the GPU roundtrip.")
+    if args.export is not None:
+        require(export_inventory(checkpoint) == evidence["checkpoint_files"],
+                "Export inputs changed during the GPU roundtrip.")
     require({name: pin(path) for name, path in sources.items()} == source_pins,
             "Postflight source changed during the GPU roundtrip.")
     save(output / "postflight.json", result)

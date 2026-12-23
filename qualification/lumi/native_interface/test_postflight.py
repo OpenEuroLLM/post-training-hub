@@ -374,3 +374,124 @@ def test_changed_source_during_forward_never_publishes_success(completed_attempt
     with pytest.raises(RuntimeError, match='bytes differ|inputs changed|source changed'):
         postflight.main()
     assert (output / 'inputs.json').exists() and not (output / 'postflight.json').exists()
+
+
+@pytest.mark.parametrize("classification", [True, False, None])
+@pytest.mark.parametrize("change", [None, "tensor", "membership", "reference"])
+def test_explicit_export_roundtrip_keeps_reference_separate_and_detects_drift(
+        completed_attempt, tmp_path, monkeypatch, capsys, change, classification):
+    attempt, run = completed_attempt
+    export = tmp_path / "merged"
+    export.mkdir()
+    (export / "config.json").write_text('{"model_type":"synthetic"}')
+    (export / "model.safetensors").write_bytes(b"synthetic merged weights")
+    before = controller.inventory(export)
+    output = tmp_path / "export-postflight"
+    torch, model, events = fake_runtime(tokens=range(8))
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(AutoModelForCausalLM=model))
+    original = postflight.roundtrip
+    inspect = postflight.inspect_attempt
+
+    def classified_reference(*args):
+        checkpoint, tokens, evidence = inspect(*args)
+        return checkpoint, tokens, {**evidence, "simulation": classification}
+
+    monkeypatch.setattr(postflight, "inspect_attempt", classified_reference)
+
+    def forward(*args, **kwargs):
+        result = original(*args, **kwargs)
+        if change == "tensor":
+            (export / "model.safetensors").write_bytes(b"changed merged weights")
+        elif change == "membership":
+            (export / "another.safetensors").write_bytes(b"unexpected")
+        elif change == "reference":
+            with (attempt / "handoff/preparation-examples.jsonl").open("a") as stream:
+                stream.write("\n")
+        return result
+
+    monkeypatch.setattr(postflight, "roundtrip", forward)
+    monkeypatch.setattr(sys, "argv", ["postflight.py", "--attempt", str(attempt),
+        "--export", str(export), "--output", str(output), "--probe-tokens", "8"])
+    if change:
+        with pytest.raises(RuntimeError, match="inputs changed|bytes changed"):
+            postflight.main()
+        assert (output / "inputs.json").exists() and not (output / "postflight.json").exists()
+        return
+    postflight.main()
+    result = controller.read(output / "postflight.json")
+    assert [value for name, value in events if name == "load"] == [str(export), str(output / "roundtrip")]
+    assert result["scope"] == "explicit_hf_export_short_forward_roundtrip"
+    assert result["checkpoint_files"] == before and result["checkpoint"] == str(export)
+    assert result["reference_attempt"]["checkpoint"] == str(run / "checkpoints/checkpoint-200")
+    assert result["reference_attempt"]["simulation"] is classification
+    assert result["simulation"] is (True if classification is True else None)
+    assert result["checkpoint_roundtrip_logits_exact"] is True
+    assert "export ancestry" in result["unverified"] and "trainer-logit agreement" in result["unverified"]
+    assert json.loads(capsys.readouterr().out) == result
+
+
+@pytest.mark.parametrize("selection", ["missing", "no_config", "output_inside"])
+def test_explicit_export_rejects_invalid_selection_before_gpu(
+        completed_attempt, tmp_path, monkeypatch, selection):
+    attempt, _ = completed_attempt
+    export = tmp_path / "export"
+    output = tmp_path / "output"
+    if selection != "missing":
+        export.mkdir()
+    if selection == "output_inside":
+        (export / "config.json").write_text("{}")
+        output = export / "readback"
+    monkeypatch.setattr(sys, "argv", ["postflight.py", "--attempt", str(attempt),
+        "--export", str(export), "--output", str(output)])
+    with pytest.raises(RuntimeError, match="existing HF export|outside the export"):
+        postflight.main()
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("change", ["escape", "absolute", "missing", "directory_link", "bad_mapping",
+                                    "empty_mapping", "adapter", "no_weights"])
+def test_export_inventory_covers_all_loader_dependencies(tmp_path, change):
+    export = tmp_path / "export"
+    export.mkdir()
+    (export / "config.json").write_text("{}")
+    outside = tmp_path / "outside.safetensors"
+    outside.write_bytes(b"outside weights")
+    shard = "../outside.safetensors"
+    if change == "absolute":
+        shard = str(outside)
+    elif change == "missing":
+        shard = "missing.safetensors"
+    elif change == "directory_link":
+        (export / "linked").symlink_to(tmp_path, target_is_directory=True)
+        shard = "linked/outside.safetensors"
+    mapping = {"weight": shard}
+    if change == "bad_mapping":
+        mapping = [shard]
+    elif change == "empty_mapping":
+        mapping = {}
+    if change == "adapter":
+        (export / "adapter_config.json").write_text('{"base_model_name_or_path":"../outside"}')
+    if change != "no_weights":
+        (export / "model.safetensors.index.json").write_text(json.dumps({"weight_map": mapping}))
+    with pytest.raises(RuntimeError, match="shard|standalone HF|supported weights"):
+        postflight.export_inventory(export)
+
+
+@pytest.mark.parametrize("index", ["model.safetensors.index.json", "pytorch_model.bin.index.json"])
+def test_export_inventory_pins_local_and_file_symlink_shards(tmp_path, index):
+    export = tmp_path / "export"
+    export.mkdir()
+    (export / "config.json").write_text("{}")
+    (export / "shards").mkdir()
+    (export / "shards/one.safetensors").write_bytes(b"first shard")
+    blob = tmp_path / "blob"
+    blob.write_bytes(b"linked second shard")
+    (export / "two.safetensors").symlink_to(blob)
+    (export / index).write_text(json.dumps({"weight_map": {
+        "first": "shards/one.safetensors", "second": "two.safetensors"}}))
+    before = postflight.export_inventory(export)
+    assert before["two.safetensors"] == controller.pin(blob)
+    assert "shards/one.safetensors" in before
+    blob.write_bytes(b"changed linked shard")
+    assert postflight.export_inventory(export) != before
