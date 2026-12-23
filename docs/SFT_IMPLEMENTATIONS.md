@@ -15,9 +15,12 @@ owner:
 `implementation: megatron-prelude` selects the specific retained Prelude source
 composition below. Its reviewed thin prepare/collect adapter is available through
 `sft prepare` and `sft run` for explicit exploration. **Native Megatron resume is
-unsupported.** Actual adapter GPU runtime and release qualification remain open,
-as stated in the resolved `limitation` field. The selector never substitutes
-another implementation.
+unsupported.** Four-GPU training and repeated serialized-export checks have passed
+on TensorWave MI325X with synthetic inputs up to
+[65,536 tokens](../qualification/tensorwave/megatron-pp1-dense64-export-readback-20261223.json).
+This establishes fixture capacity; full runtime and release qualification remain
+open, as reflected in the static capability fields below. The selector never
+substitutes another implementation.
 
 ```yaml
 implementation: megatron-prelude
@@ -225,10 +228,12 @@ verification. A collector must never manufacture completion from a directory
 name or a successful source-level check.
 
 The native preparer accepts explicit layouts whose device world and batch divide
-correctly; GPU qualification applies to each tested layout. The initial short
-diagnostic used TP1/PP4/CP1; PP1 is the preferred next Prelude candidate, with
-fit and throughput still unproven. Preserve all 262,145 embedding/head rows with
-divisor 1. TP>1 needs a
+correctly; GPU qualification applies to each tested layout. The initial LUMI
+structural diagnostic used TP1/PP4/CP1. The preferred PP1 candidate now fits
+synthetic 65,536-token single-conversation inputs on four TensorWave MI325X GPUs
+at TP1/PP1/CP4/DP1 with full uniform one-layer recomputation. PP1 fit on LUMI,
+multi-document isolation and a matched throughput comparison remain open.
+Preserve all 262,145 embedding/head rows with divisor 1. TP>1 needs a
 native vocabulary/softmax solution and new qualification; silent vocabulary
 padding changes the loss. Require explicit packed-row attention boundaries,
 shifted assistant/EOS/tool masks, zero padding loss and global supervised-token
@@ -238,10 +243,15 @@ packing and unsupported multi-conversation packing. A configured flag alone does
 not establish these properties; inspect actual prepared rows and actual trainer
 inputs/loss denominators.
 
-Before claiming the option works, execute the real adapter and verify masking,
-loss and checkpoint export. Numerical/gradient parity, optimizer/RNG recovery,
-full checkpoint-key consumption and 64K remain separate open gates. The short
-512-token timing controls and their successful exports do not close them.
+The [dense 64K comparison](../qualification/tensorwave/trl-dense64-pp1-comparison-20261223.json)
+retains three real GPU updates in both frameworks, each covering 524,288 synthetic
+input tokens. TRL's saved checkpoint and export tensors agree; two exports of the
+same Megatron checkpoint agree and have finite tensors. These capacity and
+serialized-export checks do not establish forward/gradient parity, distributed
+loss-normalization equivalence, optimizer/RNG recovery, full checkpoint-key
+consumption or multi-document isolation. Comparative performance and LUMI 64K
+qualification remain open; `simulation: true` and the static capability flags
+are unchanged.
 
 ## Exact retained source identities
 
