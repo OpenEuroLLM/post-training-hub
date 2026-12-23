@@ -25,6 +25,14 @@ Keep model computation in BF16 for the current Prelude RL deployment. FP32
 references are diagnostics. A configured context ceiling or a short smoke test
 does not establish actual long-context execution.
 
+For Prelude RL, aim for approximately **1 × 10⁻⁴ mean sampled-action K3**
+between trainer and inference scores at the same weights. This is a practical
+target, not a per-token log-probability tolerance or a universal stability
+threshold. Inspect the error distribution as well as the mean. Preserve earlier
+diagnostic limits and failures; passing a looser historical check does not
+establish this target. During async training, report policy lag separately where
+possible so that it is not mistaken for same-weight numerical disagreement.
+
 ## Reuse evidence within its scope
 
 Rerun affected checks when the framework, container, architecture, precision,

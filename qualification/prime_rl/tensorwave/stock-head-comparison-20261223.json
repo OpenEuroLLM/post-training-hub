@@ -1,0 +1,205 @@
+{
+  "conclusion": {
+    "best_case_count_above_target": 63,
+    "best_case_count_failing_original_max_delta": 38,
+    "best_k3_target_multiple": 1.794336476106931,
+    "best_tested_heads": "FP32 output heads in trainer and sampler, with BF16 model computation.",
+    "scope": "Matching output-head precision helps but does not resolve the mismatch or qualify training.",
+    "target_met": false
+  },
+  "date": "2026-12-23",
+  "inputs": {
+    "cases": 64,
+    "checkpoint_evidence_scope": "The exact reviewed driver verifies the source inventory before and after the pair; local preflight and server logs bind that execution. Model bytes remain site-only; this checks retained membership/hash records and their aggregate, not local weights or resident tensors.",
+    "checkpoint_identity": "sha256:6faea77d5558f2d4f654fcf2293c87c3528ea74200bde35bab30286a8b0c83b1",
+    "full_32768_token_sequences": 2,
+    "selected_tokens": 849784,
+    "trainer_score_files": {
+      "head_true": {
+        "bytes": 103324833,
+        "sha256": "27095a96723e070b20101ac87c2bef4372a7af7445e2155073f7dfed1eb7022a"
+      },
+      "original": {
+        "bytes": 103319207,
+        "sha256": "9cabf7c0c3815813fd59efaa3041428b262c85cedd9decc05e8db9ddf3fe48e3"
+      }
+    }
+  },
+  "kind": "retained_actions_stock_head_comparison",
+  "metric": {
+    "delta": "trainer_logp - sampler_logp",
+    "interpretation": "Empirical statistic on retained sampled actions rescored as fixed prefixes. These are not fresh samples from either new engine and this is not exact distribution KL.",
+    "k3": "mean(expm1(delta) - delta), recomputed in FP64 over the original selected positions",
+    "original_descriptive_limits": {
+      "max_abs_delta": 0.2,
+      "mean_abs_delta": 0.02,
+      "mean_k3": 0.002,
+      "p99_abs_delta": 0.1
+    },
+    "policy": "Original descriptive limits are unchanged; their loose K3 check does not establish the separate practical target.",
+    "practical_target_mean_k3": 0.0001
+  },
+  "qualification": false,
+  "release_eligible": false,
+  "results": [
+    {
+      "metrics": {
+        "importance_ratio_max": 1.743165868617812,
+        "importance_ratio_mean": 1.000286742451275,
+        "importance_ratio_min": 0.6193207679613162,
+        "importance_ratio_population_std": 0.028187507859512392,
+        "max_abs_delta": 0.5557029247283936,
+        "mean_abs_delta": 0.01400205719863616,
+        "mean_retained_sampled_action_k3_fp64": 0.00039468763063091984,
+        "p50_abs_delta": 0.002173192799091339,
+        "p95_abs_delta": 0.06486892700195312,
+        "p99_abs_delta": 0.11024445295333862,
+        "signed_mean_delta": -0.00010794517935599796,
+        "tokens": 849784
+      },
+      "sampler_fp32_head": true,
+      "trainer_fp32_head": false
+    },
+    {
+      "metrics": {
+        "importance_ratio_max": 1.9127717563153277,
+        "importance_ratio_mean": 1.0006602221881091,
+        "importance_ratio_min": 0.6106680649609986,
+        "importance_ratio_population_std": 0.034684322709669896,
+        "max_abs_delta": 0.6485533714294434,
+        "mean_abs_delta": 0.015704044301525392,
+        "mean_retained_sampled_action_k3_fp64": 0.0005960494059515909,
+        "p50_abs_delta": 0.0007989299483597279,
+        "p95_abs_delta": 0.087677001953125,
+        "p99_abs_delta": 0.12451648712158203,
+        "signed_mean_delta": 6.417278215756546e-05,
+        "tokens": 849784
+      },
+      "sampler_fp32_head": false,
+      "trainer_fp32_head": false
+    },
+    {
+      "comparison": "Offline pairing of retained trainer scores and new fixed-prefix sampler scores.",
+      "metrics": {
+        "importance_ratio_max": 1.7420524079979398,
+        "importance_ratio_mean": 1.0002669757999234,
+        "importance_ratio_min": 0.6911368496841612,
+        "importance_ratio_population_std": 0.019024610334267587,
+        "max_abs_delta": 0.5550639629364014,
+        "mean_abs_delta": 0.008699710376959735,
+        "mean_retained_sampled_action_k3_fp64": 0.0001794336476106931,
+        "p50_abs_delta": 0.0012771449983119965,
+        "p95_abs_delta": 0.041129350662231445,
+        "p99_abs_delta": 0.07904195785522461,
+        "signed_mean_delta": 8.754215231268418e-05,
+        "tokens": 849784
+      },
+      "sampler_fp32_head": true,
+      "trainer_fp32_head": true
+    },
+    {
+      "comparison": "Offline pairing of retained trainer scores and new fixed-prefix sampler scores.",
+      "metrics": {
+        "importance_ratio_max": 1.911549958628829,
+        "importance_ratio_mean": 1.0006532604131975,
+        "importance_ratio_min": 0.6635358052483662,
+        "importance_ratio_population_std": 0.028173791746504126,
+        "max_abs_delta": 0.6479144096374512,
+        "mean_abs_delta": 0.013988409413074793,
+        "mean_retained_sampled_action_k3_fp64": 0.00039360029937131796,
+        "p50_abs_delta": 0.0021777600049972534,
+        "p95_abs_delta": 0.06486034393310547,
+        "p99_abs_delta": 0.11014556884765625,
+        "signed_mean_delta": 0.00025966011382624757,
+        "tokens": 849784
+      },
+      "sampler_fp32_head": false,
+      "trainer_fp32_head": true
+    }
+  ],
+  "sampler": {
+    "arm_difference": "Only enable_fp32_lm_head differs between the two fresh stock inference engines.",
+    "attention_backend": "ROCM_ATTN",
+    "chunked_prefill": false,
+    "data_parallel": 1,
+    "eager": true,
+    "gpu_memory_utilization": 0.5,
+    "max_model_len": 32769,
+    "max_num_batched_tokens": 32769,
+    "max_num_seqs": 1,
+    "model_dtype": "bfloat16",
+    "model_impl": "auto/native Qwen3",
+    "pipeline_parallel": 1,
+    "prefix_caching": false,
+    "request": "Complete original token array, prompt_logprobs=1, one ignored generated token. No decode/re-encode or replacement actions.",
+    "runtime_versions": {
+      "flash-attn": "2.8.3.post1",
+      "prime-rl": "0.7.0",
+      "prime-rl-configs": "0.4.0",
+      "pydantic": "2.13.4",
+      "pydantic-config": null,
+      "pydantic-core": "2.46.4",
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.14.1",
+      "triton": "3.6.0",
+      "vllm": "0.26.0+rocm722"
+    },
+    "source_repository": "https://github.com/LumiOpen/prime-rl",
+    "source_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "tensor_parallel": 1,
+    "warning": "Both startup logs retain native warning that disabling chunked prefill is not officially supported for this model. Completed numerical diagnosis does not override that warning or qualify rollout."
+  },
+  "scheduler_outcome": {
+    "elapsed": "00:05:07",
+    "exit_code": "0:0",
+    "state": "COMPLETED"
+  },
+  "scheduler_step": "70599.28",
+  "schema_version": 1,
+  "scope": "Configuration-only stock Prime-RL inference diagnosis on unchanged retained actions. No optimizer update, new rollout, historical replay or RL readiness claim.",
+  "simulation": false,
+  "site": "TensorWave",
+  "trainer": {
+    "container": "sha256:bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "producer_revision": "c8cd1093213dc67a0955b6ee430701a75ca9ee77",
+    "scope": "Retained trainer captures from the separately pinned diagnostic producer; the stock source claim applies to the new inference engines only."
+  },
+  "unverified": [
+    "fresh sampled rollouts under the new profiles",
+    "RL updates and recovery",
+    "resident tensor load attestation",
+    "impact on original Prelude RL performance",
+    "LUMI applicability"
+  ],
+  "verification": {
+    "archive_runtime_checks": 872,
+    "cleanup_scope": "Both clients and servers exit0; log SIGTERM follows all64 HTTP200s. Driver completed owned-descendant and both-port checks before continuation/comparison. EngineDeadError and semaphore warning occur during explicit teardown; no standalone process census or resident-tensor attestation.",
+    "matching_heads_report": {
+      "bytes": 49384,
+      "sha256": "06e47257c3f4ff605b926b0d1d91cbf4e491b8ac1e4860a93888f77ee4eb1bb3"
+    },
+    "numerical_audit": {
+      "bytes": 148779,
+      "sha256": "a1338bb2c01f739501d97a1a77ee1fa6e78ead56f0ec31d9b3484db587dd68c1"
+    },
+    "numerical_checks": 2814,
+    "pair_report": {
+      "bytes": 152375,
+      "sha256": "6daf852fe6103d342931763d10e9e1e3fd2b2411e4090d2934971123ce5a48fa"
+    },
+    "raw_archive": {
+      "archive_sha256": "491669083ca5f19684e63eb52bf437dfcaa94f5dbd66e90ac65d951158b87c7b",
+      "bytes": 144640828,
+      "members": 712
+    },
+    "regular_files_verified": 626,
+    "runtime_audit": {
+      "bytes": 67265,
+      "sha256": "3927c41988bdb085e51d574c0ee846b7fb5df955b2f443b74a0b2f096ea48c07"
+    },
+    "supervisor": {
+      "bytes": 10595,
+      "sha256": "8a0ceb8f39a8e7bc8c1fc867f0c80f73c6511f5d98ca465bee38f5f9fa5fd679"
+    }
+  }
+}

@@ -83,9 +83,17 @@ captures: pooled maximum absolute delta is 0.454607 (limit 0.2) and p99 is
 0.101934 (limit 0.1), while mean absolute delta and sampled-action K3 pass. Failures affect 63 of 64 cases and all eight
 engine pairs. The trainer was configured for BF16-rounded head outputs; both
 sampler receipts show FP32 head output from BF16 operands. That asymmetry is a hypothesis
-for the disagreement; a same-capture trainer-head experiment awaits a numerical
-result. The follow-up keeps whole-model BF16, 32K context and the original
-thresholds; Poro historical settings and full-pipeline qualification remain separate.
+for part of the disagreement. The subsequent
+[stock head comparison](../qualification/prime_rl/tensorwave/stock-head-comparison-20261223.json)
+finishes both fresh inference engines and reuses both retained trainer-head
+captures over the same 64 cases, including two complete 32,768-token sequences.
+Matching FP32 output heads with BF16 model computation improves mean retained-action
+K3 to 0.000179434, but still exceeds the practical 0.0001 target and leaves
+38 cases failing the original maximum-error limit. Independent review reproduces
+all metrics and checks the captured runtime and cleanup evidence. These are
+fixed-prefix diagnostics on retained actions, not fresh rollout or training
+qualification. Original thresholds and failures remain unchanged; Poro historical
+settings and full-pipeline qualification remain separate.
 
 Four eligible subsets of the [original Prelude v3 data](../qualification/tensorwave/v3-data-subsets-20261223.json)—
 long-context, safety, short-think and the separate FinePDFs diagnostic—now pass
