@@ -205,16 +205,6 @@
       "long-context": 0.2
     },
     "input_checkpoints_bound": false,
-    "native_repository": "OpenEuroLLM/post-training",
-    "native_revision": "91ce696d3ebda347fd932f337a597d0ac3c3c808",
-    "native_path": "scripts/merge_checkpoints.py",
-    "native_sha256": "05559470b3268fbef7dd090c8e1158bf16014b90fe5960e1ee77c9515d924144",
-    "implementation": {
-      "path": "src/post_training/merge_checkpoints.py",
-      "sha256": "ae35d10714444fd61ef6e0982eadb9b1fc834c52513996254191117da6a911e4"
-    },
-    "pull_request": "https://github.com/OpenEuroLLM/post-training/pull/85",
-    "review": "../../../../../docs/reviews/native-checkpoint-merge-20261223.json",
     "executed": false,
     "historical_implementation": {
       "repository": "OpenEuroLLM/post-training-hub",
@@ -222,7 +212,27 @@
       "path": "scripts/stage2/merge_bf16_linear.py",
       "sha256": "283037a652d028772cd204fbbfad7a1c39af3dee8794ee1208ef3da88d0ff96a"
     },
-    "historical_difference": "Preserves ordered FP32 accumulation and BF16 output; compares the full configuration and retains input configuration/token IDs instead of applying the historical rewrites."
+    "historical_difference": "Preserves ordered FP32 accumulation and BF16 output; compares the full configuration and retains input configuration/token IDs instead of applying the historical rewrites.",
+    "previous_implementation": {
+      "native_repository": "OpenEuroLLM/post-training",
+      "native_revision": "91ce696d3ebda347fd932f337a597d0ac3c3c808",
+      "native_path": "scripts/merge_checkpoints.py",
+      "native_sha256": "05559470b3268fbef7dd090c8e1158bf16014b90fe5960e1ee77c9515d924144",
+      "implementation": {
+        "path": "src/post_training/merge_checkpoints.py",
+        "sha256": "ae35d10714444fd61ef6e0982eadb9b1fc834c52513996254191117da6a911e4"
+      },
+      "pull_request": "https://github.com/OpenEuroLLM/post-training/pull/85",
+      "review": "../../../../../docs/reviews/native-checkpoint-merge-20261223.json",
+      "status": "Preserved source; external PR closed without merging. Use the Hub command below."
+    },
+    "repository": "OpenEuroLLM/post-training-hub",
+    "command": "./hub merge-checkpoints",
+    "implementation": {
+      "path": "src/prelude_hub/merge_checkpoints.py",
+      "sha256": "a1c83af38bc0d6e1a06dba70d4bbf3a83037bdd9507dca0e05947e959e66e863"
+    },
+    "review": "../../../../../docs/reviews/hub-checkpoint-merge-20261223.json"
   },
   "claim": "Descriptive provenance only. The standalone run files own authoring; this record does not resolve parents, launch jobs, override science or define a new campaign schema.",
   "local_checkpoint_contract": "schema_version:2 model.checkpoint.inventory_sha256; complete canonical relative-file inventory; no repository upload required",

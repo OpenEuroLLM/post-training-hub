@@ -1,5 +1,13 @@
 # Independent reviews
 
+The [Hub checkpoint-merger review](reviews/hub-checkpoint-merge-20261223.json)
+records actual Opus 5.5 high acceptance of the migration, reuse of the prior
+Neon-edited guide, and independent review of the restored direct module entrypoint.
+All 196 focused merger/CLI tests pass with complete statement and branch coverage
+of the merger and dispatch. The v3 campaign now uses the Hub command; historical
+source and review records remain preserved. Full-size merging and the complete
+Hub suite were not run for this change.
+
 The [native rollout-yield review](reviews/prime-rl-cohort-yield-20261222.json)
 records Opus 5.5 high acceptance of the tool and final finite-signal checks, plus
 Gemini 4 Neon high authorship and acceptance of its operator guide. Independent

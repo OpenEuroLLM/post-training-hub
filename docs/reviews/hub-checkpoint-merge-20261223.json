@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "kind": "hub_checkpoint_merge_review",
+  "date": "2026-12-23",
+  "reviewed_migration": "e9ceb7fa70c74ddd9593f4845586cae56a191b8f",
+  "preserved_source": "OpenEuroLLM/post-training@91ce696d3ebda347fd932f337a597d0ac3c3c808",
+  "previous_review": "native-checkpoint-merge-20261223.json",
+  "implementation": {
+    "path": "src/prelude_hub/merge_checkpoints.py",
+    "sha256": "a1c83af38bc0d6e1a06dba70d4bbf3a83037bdd9507dca0e05947e959e66e863"
+  },
+  "behavior": "Ordered FP32 accumulation to BF16; original compatibility, finite-tensor, input-stability and atomic no-clobber checks unchanged.",
+  "source_comparison": {
+    "matching_non_cli_function_asts": 12,
+    "normalization": "Producer module identity only"
+  },
+  "validation": {
+    "focused_tests_passed": 196,
+    "test_files": [
+      "tests/test_merge_checkpoints.py",
+      "tests/test_native_cli.py"
+    ],
+    "seconds": 10.89,
+    "junit_sha256": "4ae50bbefbf5d5bfe851fd54198a9b522824367b347c1382199ad9a80b218454",
+    "coverage_sha256": "b9741f4afca7e989dbc1c8491e797a860d13a09684714d4ef1249ad7fd5e0cbe",
+    "coverage": {
+      "src/prelude_hub/entrypoint.py": {
+        "covered_lines": 20,
+        "num_statements": 20,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 6,
+        "num_partial_branches": 0,
+        "covered_branches": 6,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      },
+      "src/prelude_hub/merge_checkpoints.py": {
+        "covered_lines": 247,
+        "num_statements": 247,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 106,
+        "num_partial_branches": 0,
+        "covered_branches": 106,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      }
+    },
+    "ruff": "passed",
+    "locked_dependencies": "passed",
+    "checkout_and_stdlib_help": "passed"
+  },
+  "reviews": [
+    {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "verdict": "ACCEPT",
+      "scope": "Migration e9ceb7f; supplied source and test evidence, no reviewer execution.",
+      "request_sha256": "09802fbaadeaaf4aa674ab96f62b35cd824334cb5b7d4ebf66a7ff60b590954e",
+      "response_sha256": "9ca35f14c89de0eb091f59c7e9ed4e82bdf290a2ed828c290e533b8b0ea6b3d3",
+      "review_sha256": "b819d4a38589c38d8d03b4cfc212f7cbeb600b9f32fddaa05ca4d2bf7ce34ca3"
+    },
+    {
+      "reviewer": "Independent local agent",
+      "verdict": "ACCEPT",
+      "scope": "Exact-source and fixture comparison, offline lock check, reproduced module invocation gap, then inspected the main-guard regression test and campaign guide fix."
+    },
+    {
+      "model": "gemini-4-neon",
+      "scope": "Reused earlier guide edit and acceptance recorded in previous_review; no new Neon review claimed."
+    }
+  ],
+  "findings": [
+    {
+      "finding": "Direct module invocation silently exited zero after migration.",
+      "disposition": "Restored main guard; new test performs an actual CPU fixture merge through it."
+    },
+    {
+      "finding": "Active campaign guide still pointed to closed external PR85.",
+      "disposition": "Guide now uses Hub CLI; previous source pins and review remain historical provenance."
+    }
+  ],
+  "limitations": [
+    "No full-size Prelude merge or completed three-arm campaign.",
+    "No complete Hub suite rerun for this migration.",
+    "CPU results do not qualify cluster filesystems, inference quality, ancestry, release or GPU execution."
+  ]
+}

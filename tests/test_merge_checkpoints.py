@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -661,6 +662,21 @@ def test_hub_entrypoint_merges_and_identifies_its_own_source(inputs, tmp_path, c
     assert result["tensors"] == 3
     assert result["inventory_sha256"] == manifest["output_inventory_sha256"]
     assert manifest["producer"]["module"] == "prelude_hub.merge_checkpoints"
+
+
+def test_direct_module_entrypoint_performs_merge(inputs, tmp_path, monkeypatch, capsys):
+    components, _ = inputs
+    command = [merge.__file__, "--output", str(tmp_path / "output")]
+    for root, weight in components:
+        command.extend(["--component", str(root), str(weight)])
+    monkeypatch.setattr(sys, "argv", command)
+    with pytest.raises(SystemExit) as caught:
+        runpy.run_path(merge.__file__, run_name="__main__")
+    assert caught.value.code == 0
+    result = json.loads(capsys.readouterr().out)
+    manifest = json.loads((tmp_path / "output/merge_manifest.json").read_text())
+    assert result["tensors"] == 3
+    assert result["inventory_sha256"] == manifest["output_inventory_sha256"]
 
 
 @pytest.mark.parametrize("arguments,code,expected", [

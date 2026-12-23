@@ -9,14 +9,14 @@ weights. **The inputs remain unbound; this repeat has no merged checkpoint.**
 | [Short-think](../short-think/run.yaml) final export | The same Stage 1 export | 0.25 |
 | [Long-context](../long-context/run.yaml) final export | The same Stage 1 export | 0.20 |
 
-Use the standalone merger in
-[`OpenEuroLLM/post-training@91ce696`](https://github.com/OpenEuroLLM/post-training/tree/91ce696d3ebda347fd932f337a597d0ac3c3c808)
-([draft PR #85](https://github.com/OpenEuroLLM/post-training/pull/85)). From its
-checkout, in the native Python environment, bind the exact audited inference
-exports directly:
+From the Hub checkout, install the optional CPU dependencies and bind the exact
+audited inference exports:
 
 ```bash
-python scripts/merge_checkpoints.py \
+uv sync --locked --extra checkpoint-merge
+source .venv/bin/activate
+
+./hub merge-checkpoints \
   --component /path/to/safety-final-export 0.55 \
   --component /path/to/short-think-final-export 0.25 \
   --component /path/to/long-context-final-export 0.20 \
@@ -25,20 +25,20 @@ python scripts/merge_checkpoints.py \
 
 This runs on a Linux CPU host. The output must be a fresh path. Keep the inputs
 immutable and retain their stage collections and shared Stage 1 identity.
-The native tool checks content compatibility; the campaign evidence establishes
+The merger checks content compatibility; the campaign evidence establishes
 ancestry. Every configuration field, including RMSNorm epsilon, and the tokenizer
 and template files must match. See the
-[native guide](https://github.com/OpenEuroLLM/post-training/blob/91ce696d3ebda347fd932f337a597d0ac3c3c808/docs/checkpoint-merging.md)
+[checkpoint merging guide](../../../../../../docs/CHECKPOINT_MERGING.md)
 for memory, sharding and recovery guidance.
 
 Retain `merge_manifest.json` alongside the output inventory and parent evidence.
 For a later Hub run, compute the
 [Hub checkpoint pin](../README.md#model-inventory-pin-and-run-commands) from the
-complete export, including `merge_manifest.json`; the native summary's digest
+complete export, including `merge_manifest.json`; the merger summary's digest
 covers only inference files.
 Independent readback, evaluation and RL-parent admission follow the merge.
-The [CPU review receipt](../../../../../../docs/reviews/native-checkpoint-merge-20261223.json)
-records 55 passing checks and a golden comparison against the
+The [Hub migration review](../../../../../../docs/reviews/hub-checkpoint-merge-20261223.json)
+retains the original implementation's source and CPU checks, including a golden comparison against the
 [historical v0.1 merger](https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/stage2/merge_bf16_linear.py).
 The new tool preserves its ordered FP32-to-BF16 arithmetic while preserving the
 inputs' configuration and token IDs. It does not apply the historical tool's

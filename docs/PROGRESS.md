@@ -21,6 +21,16 @@ without merging or deleting their branches. The focused
 remains open. Future external PRs, issues, comments, pushes and other writes require
 Jonathan's explicit confirmation; pushes to this Hub branch remain authorized.
 
+The [checkpoint merger](CHECKPOINT_MERGING.md) now lives in the Hub, with
+`./hub merge-checkpoints` and the optional `checkpoint-merge` CPU dependencies.
+The v3 trio guide uses that command and preserves the closed PR's source as
+historical provenance. All 196 focused merger/CLI tests pass; the merger and
+dispatch have 100% statement and branch coverage. The
+[migration review](reviews/hub-checkpoint-merge-20261223.json) records Opus
+acceptance and the independently reviewed module-entrypoint fix. Arithmetic and
+compatibility checks are preserved; no full-size merge or new GPU qualification
+is claimed, and the complete Hub suite has not been rerun for this migration.
+
 ## Scoped qualification evidence, 23 December
 
 The [64-case stationary BF16 score](reviews/captured-rollout-64case-bf16-20261223.json)

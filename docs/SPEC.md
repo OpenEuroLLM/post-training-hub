@@ -325,6 +325,16 @@ distributed run to the supported bounded profile. Prelude v0.1's native configs
 retain the executed scientific fields; local paths and execution settings are
 separate, unbound requirements. Historical report inputs remain historical.
 
+`hub merge-checkpoints --component PATH WEIGHT ... --output NEW_DIRECTORY`
+merges two or more compatible local BF16 inference exports on Linux CPU.
+Explicit positive weights sum to one; ordered FP32 accumulation produces BF16
+output. Full config equality, matching tokenizer/template/generation sidecars,
+finite tensors, unchanged inputs and atomic no-clobber publication are required.
+The manifest retains input and output inventories. Compatibility does not establish
+campaign ancestry, model quality or release eligibility. See the
+[merger guide](CHECKPOINT_MERGING.md) and
+[CPU review](reviews/hub-checkpoint-merge-20261223.json).
+
 The judge experiment in this model home is an authored proposal, not a reference
 `experiment` artifact accepted by `hub freeze`. The existing fixture/GPU evidence
 flow below remains available while the real domain bridges are qualified.
