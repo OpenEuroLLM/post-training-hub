@@ -1,0 +1,258 @@
+{
+  "schema": "native-stock-async-population-summary-v1",
+  "simulation": false,
+  "qualification": false,
+  "status": "all128-actual-training-samples-reconciled",
+  "executed_revision": "46ef0b20f3227fcec9d1d66cba4e44b5e7677610",
+  "published_identical_tree_revision": "239dd0d3a8198c1b24eb6571f7aa945129322a9b",
+  "native_completion": "four optimizer updates; passing native audit and owned cleanup",
+  "actual_training": {
+    "samples": 128,
+    "sequence_tokens": 1276632,
+    "loss_tokens": 1249368,
+    "prompt_tokens": 27264,
+    "padding_tokens": 0,
+    "zero_advantage_samples_retained": 0,
+    "zero_advantage_loss_tokens_retained": 0
+  },
+  "length_coverage": {
+    "configured_context_tokens": 32768,
+    "max_trained_sequence_tokens": 20505,
+    "max_trained_loss_tokens": 20399,
+    "max_trained_contiguous_supervised_span_tokens": 20399,
+    "trained_sequences_at_context_limit": 0,
+    "scope": "Observed actual training lengths; configured32K alone is not full32K coverage."
+  },
+  "first_batch": {
+    "metrics": {
+      "tokens": 268459,
+      "mean_abs_delta": 0.01246486273179163,
+      "p99_abs_delta": 0.1237335205078125,
+      "max_abs_delta": 0.45711803436279297,
+      "signed_mean_delta": -0.0005615698315785788,
+      "k3": 0.0004886231480350733
+    },
+    "by_env": {
+      "finnish-math": {
+        "tokens": 108562,
+        "mean_abs_delta": 0.01299637787573,
+        "p99_abs_delta": 0.12389898300170898,
+        "max_abs_delta": 0.45711803436279297,
+        "signed_mean_delta": -0.0005976977015561999,
+        "k3": 0.0005084121012113785
+      },
+      "english-math": {
+        "tokens": 159897,
+        "mean_abs_delta": 0.012103990751352735,
+        "p99_abs_delta": 0.12352657318115234,
+        "max_abs_delta": 0.38127779960632324,
+        "signed_mean_delta": -0.0005370408296554002,
+        "k3": 0.0004751874467103078
+      }
+    },
+    "sampling_transport_max_abs_delta": 0.0,
+    "population": "All32 first actual training samples and all their loss-mask tokens; no arithmetic/advantage filtering"
+  },
+  "historical_limits": {
+    "mean_abs_delta": {
+      "limit": 0.02,
+      "observed": 0.01246486273179163,
+      "within_limit": true
+    },
+    "p99_abs_delta": {
+      "limit": 0.1,
+      "observed": 0.1237335205078125,
+      "within_limit": false
+    },
+    "max_abs_delta": {
+      "limit": 0.2,
+      "observed": 0.45711803436279297,
+      "within_limit": false
+    },
+    "k3": {
+      "limit": 0.002,
+      "observed": 0.0004886231480350733,
+      "within_limit": true
+    }
+  },
+  "historical_comparison_scope": "Unchanged descriptive limits and formulas; not newly approved qualification criteria.",
+  "steps": {
+    "1": {
+      "samples": 32,
+      "effective_observation_window": 32,
+      "unshipped_effective_overflow": 0,
+      "groups": 4,
+      "by_env": {
+        "finnish-math": 16,
+        "english-math": 16
+      },
+      "dispatch_versions": {
+        "0": 32
+      },
+      "sequence_tokens": 271179,
+      "loss_tokens": 268459,
+      "prompt_tokens": 2720,
+      "padding_tokens": 0,
+      "max_sequence_tokens": 16353,
+      "max_completion_tokens": 16261,
+      "max_supervised_span_tokens": 16261,
+      "zero_advantage_samples_retained": 0,
+      "zero_advantage_loss_tokens_retained": 0,
+      "nonzero_advantage_tokens": 268459,
+      "dppo_masked_tokens": 0,
+      "trainer_minus_retained_sampling": {
+        "tokens": 268459,
+        "mean_abs_delta": 0.01246486273179163,
+        "p99_abs_delta": 0.1237335205078125,
+        "max_abs_delta": 0.45711803436279297,
+        "signed_mean_delta": -0.0005615698315785788,
+        "k3": 0.0004886231480350733
+      },
+      "native_export_k3_token_mean": 0.0004886197943645503,
+      "sampling_transport_max_abs_delta": 0.0,
+      "metrics_scope": "same-weight first actual training batch"
+    },
+    "2": {
+      "samples": 32,
+      "effective_observation_window": 32,
+      "unshipped_effective_overflow": 0,
+      "groups": 4,
+      "by_env": {
+        "english-math": 8,
+        "finnish-math": 24
+      },
+      "dispatch_versions": {
+        "0": 32
+      },
+      "sequence_tokens": 334429,
+      "loss_tokens": 330453,
+      "prompt_tokens": 3976,
+      "padding_tokens": 0,
+      "max_sequence_tokens": 17029,
+      "max_completion_tokens": 16805,
+      "max_supervised_span_tokens": 16805,
+      "zero_advantage_samples_retained": 0,
+      "zero_advantage_loss_tokens_retained": 0,
+      "nonzero_advantage_tokens": 330453,
+      "dppo_masked_tokens": 1,
+      "trainer_minus_retained_sampling": {
+        "tokens": 330453,
+        "mean_abs_delta": 0.00780096264202778,
+        "p99_abs_delta": 0.11691182851791382,
+        "max_abs_delta": 1.0819123983383179,
+        "signed_mean_delta": -0.000306466719368076,
+        "k3": 0.00032003349784099716
+      },
+      "native_export_k3_token_mean": 0.00032003048587452097,
+      "sampling_transport_max_abs_delta": 0.0,
+      "metrics_scope": "intentional off-policy async batch; not a stationary arithmetic metric"
+    },
+    "3": {
+      "samples": 32,
+      "effective_observation_window": 32,
+      "unshipped_effective_overflow": 0,
+      "groups": 4,
+      "by_env": {
+        "english-math": 16,
+        "finnish-math": 16
+      },
+      "dispatch_versions": {
+        "0": 32
+      },
+      "sequence_tokens": 390183,
+      "loss_tokens": 386815,
+      "prompt_tokens": 3368,
+      "padding_tokens": 0,
+      "max_sequence_tokens": 20505,
+      "max_completion_tokens": 20399,
+      "max_supervised_span_tokens": 20399,
+      "zero_advantage_samples_retained": 0,
+      "zero_advantage_loss_tokens_retained": 0,
+      "nonzero_advantage_tokens": 386815,
+      "dppo_masked_tokens": 0,
+      "trainer_minus_retained_sampling": {
+        "tokens": 386815,
+        "mean_abs_delta": 0.013584366936608422,
+        "p99_abs_delta": 0.12532663345336914,
+        "max_abs_delta": 0.7458229064941406,
+        "signed_mean_delta": -0.000665380783382982,
+        "k3": 0.0005417834869309633
+      },
+      "native_export_k3_token_mean": 0.0005417798720925711,
+      "sampling_transport_max_abs_delta": 0.0,
+      "metrics_scope": "intentional off-policy async batch; not a stationary arithmetic metric"
+    },
+    "4": {
+      "samples": 32,
+      "effective_observation_window": 32,
+      "unshipped_effective_overflow": 0,
+      "groups": 4,
+      "by_env": {
+        "english-math": 16,
+        "finnish-math": 16
+      },
+      "dispatch_versions": {
+        "0": 24,
+        "2": 8
+      },
+      "sequence_tokens": 280841,
+      "loss_tokens": 263641,
+      "prompt_tokens": 17200,
+      "padding_tokens": 0,
+      "max_sequence_tokens": 14855,
+      "max_completion_tokens": 14211,
+      "max_supervised_span_tokens": 14211,
+      "zero_advantage_samples_retained": 0,
+      "zero_advantage_loss_tokens_retained": 0,
+      "nonzero_advantage_tokens": 263641,
+      "dppo_masked_tokens": 0,
+      "trainer_minus_retained_sampling": {
+        "tokens": 263641,
+        "mean_abs_delta": 0.018027851772649192,
+        "p99_abs_delta": 0.12851476669311523,
+        "max_abs_delta": 0.4666414260864258,
+        "signed_mean_delta": -0.0006108252027948552,
+        "k3": 0.000675615293742555
+      },
+      "native_export_k3_token_mean": 0.0006756113829122892,
+      "sampling_transport_max_abs_delta": 0.0,
+      "metrics_scope": "intentional off-policy async batch; not a stationary arithmetic metric"
+    }
+  },
+  "raw_arrivals": {
+    "traces": 191,
+    "errors": 0,
+    "max_sequence_tokens": 27517,
+    "max_completion_tokens": 27333,
+    "scope": "Includes untrained arrivals, including the post-step4 draining window; distinct from actual128 training samples."
+  },
+  "probability_convention": {
+    "server_startup_logs": "Both policies explicitly report processed_logprobs and generation_config=vllm.",
+    "per_call_receipts": null,
+    "scope": "Retained processed-sampler-score comparison. Missing HTTP sampling controls are not reconstructed; full raw-distribution parity is not established."
+  },
+  "limitations": [
+    "Selected native first training cohort is not all dispatched requests or an unbiased dataset sample.",
+    "Sampled-action k3 is an empirical diagnostic, not full-distribution KL.",
+    "Source/log causality establishes pre-update first-batch model state; no independent per-token loaded-weight receipts are present.",
+    "Later batches can mix dispatch generations and use off-policy data; their deltas do not isolate kernel/framework arithmetic.",
+    "Historical thresholds are compared without alteration; no new qualification or learning-quality conclusions."
+  ],
+  "private_analysis": {
+    "bytes": 187968,
+    "sha256": "da57569fab90c5e652f60f9ff572afcbc97e5cb4e146f2723c2efb716a15de19"
+  },
+  "supplement": {
+    "bytes": 2970,
+    "sha256": "370ffafd5b2e657f63e0d79681c43246938f6f465f000c751911f8ff2495945a"
+  },
+  "date": "2026-12-23",
+  "site": "TensorWave",
+  "release_eligible": false,
+  "independent_review": {
+    "replayed_analysis_byte_identical": true,
+    "replayed_supplement_byte_identical": true,
+    "separate_first_batch_recomputation": "stdlib math.fsum, all268459 loss tokens",
+    "review_sha256": "bdc37f6ff38be81558a19f24243a2d4e8e7ef4980109bbf71b1c5423fb33941a"
+  }
+}

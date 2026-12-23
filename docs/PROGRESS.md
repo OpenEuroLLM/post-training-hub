@@ -44,6 +44,15 @@ the 32,768-token setting alone does not establish actual full-length training or
 numerical agreement. Its complete training-population analysis and supported
 step-2 recovery have separate acceptance requirements.
 
+The [complete population audit](../qualification/prime_rl/tensorwave/public-stock-async-population-20261223.json)
+reconciles all 128 actual training samples and 1,249,368 loss-mask tokens, with
+no padding or unshipped effective overflow. Maximum trained length is 20,505
+tokens, including a 20,399-token supervised span; no trained sample reaches
+32,768. First-batch p99 difference is 0.123734 and maximum is 0.457118, exceeding
+the unchanged 0.1/0.2 limits. Sampled-action K3 is 0.000488623. Independent replay
+and a separate numerical recomputation agree. Later batches are off-policy;
+missing per-call sampling controls and processed-score conventions remain explicit.
+
 While LUMI is unavailable, prioritize the end-to-end Prelude path on TensorWave
 and a separately pinned Poro-source async baseline. RL context is at least 32,768
 tokens; shorter smoke cases do not qualify that target. The [fixed math screen](../qualification/prime_rl/tensorwave/math-32k-timeout-20261222.json)

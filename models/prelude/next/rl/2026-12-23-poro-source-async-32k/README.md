@@ -4,7 +4,7 @@ This recipe transfers stock Poro-source asynchronous RL to the released `openeur
 
 The native `trainer.toml`, `orchestrator.toml`, and `inference.toml` files define the scientific configuration and remain independent of site-specific execution settings.
 
-**Status: GPU execution tested; numerical qualification pending.** The native command completed four updates, policy reloads, checkpoint/export writes and its execution audit on TensorWave ([evidence](../../../../../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json)). The tested source tree matches the [published entrypoint](https://github.com/LumiOpen/prime-rl/pull/10). Full-length 32K behavior, numerical agreement, recovery and learning quality require separate evidence; this remains a bounded engineering diagnostic.
+**Status: GPU execution tested; numerical tail limits failed.** The native command completed four updates, policy reloads, checkpoint/export writes and its execution audit on TensorWave ([execution evidence](../../../../../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json)). The tested source tree matches the [published entrypoint](https://github.com/LumiOpen/prime-rl/pull/10). The [128-sample audit](../../../../../qualification/prime_rl/tensorwave/public-stock-async-population-20261223.json) found that first-batch p99 and maximum score differences exceeded the retained limits. Its longest trained sequence was 20,505 tokens; full-length 32K behavior, recovery and learning quality remain unqualified.
 
 ## Before you run
 
