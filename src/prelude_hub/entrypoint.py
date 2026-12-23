@@ -9,6 +9,9 @@ from .errors import HubError
 
 def main(argv=None):
     values = list(sys.argv[1:] if argv is None else argv)
+    if values[:1] == ["merge-checkpoints"]:
+        from .merge_checkpoints import main as merge_main
+        return merge_main(values[1:])
     if native_cli.handles(values):
         return native_cli.main(values)
     try:

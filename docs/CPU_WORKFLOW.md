@@ -26,7 +26,7 @@ uv run hub demo --workspace /tmp/prelude-demo
 To run the offline test suite:
 
 ```bash
-uv run pytest
+uv run --extra checkpoint-merge pytest
 ```
 
 The separately pinned Prelude tokenizer and TRL collator check is documented in [**docs/PRELUDE_CONSUMER.md**](PRELUDE_CONSUMER.md).

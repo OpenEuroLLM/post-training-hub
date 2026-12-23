@@ -41,6 +41,7 @@ assets, reserves allocations, or uploads outputs.
 ## Where to go next
 
 - **Authoring Prelude experiments:** [Prelude next guide](models/prelude/next/README.md)
+- **Merge compatible BF16 exports on CPU:** [Checkpoint merging](docs/CHECKPOINT_MERGING.md)
 - **Choose TRL or explore Megatron:** [SFT implementations](docs/SFT_IMPLEMENTATIONS.md)
 - **Full Stage 1 SFT recipe:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
 - **32K+ RL recipes (under validation):** [Poro-source async math diagnostic](models/prelude/next/rl/2026-12-23-poro-source-async-32k/README.md) or [native 9-arm Run 3d](models/prelude/next/rl/2026-12-23-native-nine-arm-32k/README.md); the earlier shorter-context [ordinary BF16 IFEval smoke](models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md) remains available for its own scope.

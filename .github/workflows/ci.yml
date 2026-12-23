@@ -20,7 +20,7 @@ jobs:
           fi
           bwrap --unshare-all --ro-bind / / -- /usr/bin/true
       - name: Install the locked CPU environment
-        run: uv sync --locked --group dev --python /usr/bin/python3.12
+        run: uv sync --locked --extra checkpoint-merge --group dev --python /usr/bin/python3.12
       - name: Lint
         run: uv run ruff check src tests scripts qualification/gpu qualification/native qualification/prime_rl/parity qualification/lumi/native_interface qualification/environment
       - name: Runtime qualification coverage (advisory)
@@ -30,7 +30,7 @@ jobs:
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
           CUDA_VISIBLE_DEVICES: ''
-        run: uv run python -m pytest tests qualification/gpu/tests --cov=prelude_hub --cov-report=term-missing --cov-report=xml --cov-fail-under=100
+        run: uv run --extra checkpoint-merge python -m pytest tests qualification/gpu/tests --cov=prelude_hub --cov-report=term-missing --cov-report=xml --cov-fail-under=100
       - name: Offline RL environment parity contracts
         env:
           CUDA_VISIBLE_DEVICES: ''

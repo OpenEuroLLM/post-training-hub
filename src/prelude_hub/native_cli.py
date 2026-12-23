@@ -24,7 +24,7 @@ def launcher():
 
 
 def command_text(text):
-    return re.sub(r"(?<![A-Za-z0-9_./-])hub (?=sft\b|prime-rl\b|--help-all\b)",
+    return re.sub(r"(?<![A-Za-z0-9_./-])hub (?=sft\b|prime-rl\b|merge-checkpoints\b|--help-all\b)",
                   lambda match: launcher() + " ", text)
 
 
@@ -66,7 +66,7 @@ class Parser(argparse.ArgumentParser):
 
 def parser():
     root = Parser(prog=launcher(), formatter_class=argparse.RawDescriptionHelpFormatter, description="Run native SFT or Prime-RL and inspect the retained results.",
-        epilog=command_text("SFT: hub sft run --help\nPrime-RL: hub prime-rl run --help\nAfter native RL: hub prime-rl postrun --help\nMore workflows: hub --help-all (installed hub environment)"))
+        epilog=command_text("SFT: hub sft run --help\nPrime-RL: hub prime-rl run --help\nAfter native RL: hub prime-rl postrun --help\nMerge exports: hub merge-checkpoints --help\nMore workflows: hub --help-all (installed hub environment)"))
     root.add_argument("--workspace", type=Path, default=Path.cwd(), help="Resolve command paths from this directory")
     root.add_argument("--allocation", help="Existing owned Slurm allocation; no new nodes are requested")
     root.add_argument("--json", action="store_true", help="One JSON result on stdout; progress on stderr")
