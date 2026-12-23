@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-23",
+  "site": "TensorWave",
+  "status": "passed",
+  "qualification": "capacity_only",
+  "native_revision": "b1fc6f37d7398a47a53db9d5e0a281fd0ebf6245",
+  "workload": {
+    "cases": 4,
+    "trainer_ranks": 4,
+    "nonpadding_input_tokens_per_rank": 32768,
+    "prompt_tokens_per_case": 32736,
+    "generated_supervised_tokens_per_case": 32,
+    "learning_rate": 0,
+    "advantages": "unit diagnostic advantages",
+    "optimization_dtype": "float32",
+    "reduce_dtype": "float32"
+  },
+  "sampler": {
+    "returned_tokens_per_case": 32768,
+    "maximum_consumed_context": 32767,
+    "full_32768_input_boundary_qualified": false,
+    "http_request_response_and_native_journal_identity_checked": true,
+    "attention_receipts": 4608
+  },
+  "trainer": {
+    "full_input_forward_backward_completed_on_all_ranks": true,
+    "finite_gradient_receipts": 4,
+    "gradient_norm": 0.14110970497131348,
+    "zero_gradient_ratio": 0.11803761124610901,
+    "logged_peak_memory_gib_per_rank": 49.2,
+    "memory_scope": "Measured with 32,736 prompt and 32 supervised tokens per input. This does not establish memory requirements for training on a full 32K response or general deployment fit."
+  },
+  "terminal": {
+    "native_owned_cleanup_completed": true,
+    "inputs_unchanged": true,
+    "scheduler_completed_exit_zero": true
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 3781101,
+      "sha256": "097a6379291af2da08977a206e70fe3203e8003a044c1905797c951a4fdf9a5b"
+    },
+    "manifest": {
+      "bytes": 15436,
+      "sha256": "ebc88bffc2d5b1bbfcb6cdbf4badacbcadeafbcb04ace9bfb8f0ccb4806cc568"
+    },
+    "locally_verified_packet_files": 91,
+    "locally_verified_native_evidence_files": 32,
+    "observation_journals": 7,
+    "stable_marker": "Native collector checked existence; zero-byte marker omitted from retained packet."
+  },
+  "prior_failed_attempt": "Retained separately; native response IDs use generate-tokens-UUID. The corrected collector preserves HTTP bytes before validating identity.",
+  "limits": [
+    "No learning, numerical parity, realistic long-completion loss workload, performance or general deployment qualification.",
+    "Returned context and sampler-consumed context remain distinct.",
+    "The failed original attempt remains failed; this is a separate corrected run.",
+    "This diagnostic does not qualify the separate public stock-async CLI."
+  ],
+  "release_eligible": false
+}

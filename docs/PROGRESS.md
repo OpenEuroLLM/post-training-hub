@@ -61,7 +61,7 @@ and 1,237,862 loss tokens. One zero-advantage sample bypassed filtering because
 a monitoring check ended the stock filter loop. The existing native correction
 at `78baef28`, included in `42498a67`, excludes that exact retained case in replay.
 The original trained cohort and first-batch metrics remain unchanged. Its longest
-trained sequence was 22,642 tokens; full 32K execution still needs qualification.
+trained sequence was 22,642 tokens, below the full 32K input boundary.
 
 The [first full-length capacity attempt](../qualification/prime_rl/tensorwave/full-32k-capacity-protocol-failure-20261223.json)
 stopped before training because its client expected a bare request UUID while
@@ -72,11 +72,30 @@ is partial journal evidence. The original attempt remains failed, with no
 four-case or trainer-capacity pass. A CPU-only check in the actual container
 confirms the installed request/response protocol for the correction.
 
-The native timeout/terminal-closure correction at `42498a67`, with verifiers
-`e9189ad7`, passed 178 CPU tests and Opus 5.5/high follow-up review. The unchanged
-64-rollout screen is running in a fresh attempt with the original budgets and
-criteria. Full-population scoring still requires a healthy complete capture and
-both native policy closures; no new numerical pass is claimed.
+The [corrected 32K math screen](../qualification/prime_rl/tensorwave/math-32k-complete-yield-20261223.json)
+completed all 64 rollouts in 16 groups with no native errors. It produced 24
+pre-batch eligible payloads per language, without training. Numerical scoring
+remains blocked: the screen saved policy-close responses but omitted the durable
+controller acknowledgement journal records required by the native reader. Both
+independent readback and actual scoring preparation refused this capture. The
+original 178-test source review did not catch this producer/reader integration gap;
+its yield result remains separate from scoring acceptance.
+
+The [full-length capacity retry](../qualification/prime_rl/tensorwave/full-32k-capacity-20261223.json)
+completed finite forward/backward on four nonpadding 32,768-token inputs. Each
+contained **32,736 prompt tokens and only 32 generated/supervised tokens**, with
+learning rate zero and unit diagnostic advantages. The logged 49.2 GiB peak per
+rank applies to this workload; full 32K-response training memory remains untested.
+The sampler returned 32,768 tokens and consumed at most 32,767. This establishes
+bounded input capacity, with the earlier failed attempt retained separately.
+
+The [observed Poro checkpoint resume](../qualification/prime_rl/tensorwave/poro-observed-resume-20261223.json)
+restored step-2 trainer and orchestrator state with five matched load receipts,
+completed updates 3 and 4, and joined the startup policy-v2 transfer. All four
+roles exited successfully, native cleanup completed, and the original checkpoint
+hashes remained unchanged. This does not establish RNG/cursor/trajectory recovery,
+numerical parity, inference-weight identity or export equivalence. The new public
+async CLI has separate execution qualification.
 
 The [48K judge-capacity probe](../qualification/prime_rl/tensorwave/judge-48k-capacity-20261222.json)
 completed on two MI325X GPUs: the server accepted the exact 37,594-token native

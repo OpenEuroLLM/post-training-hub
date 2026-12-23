@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-23",
+  "site": "TensorWave",
+  "status": "completed_bounded_observed_recovery",
+  "qualification": false,
+  "native_revision": "828c7c5943e69890ccb049397cfed2247f273652",
+  "checkpoint_step": 2,
+  "optimizer_updates": [
+    3,
+    4
+  ],
+  "loaded_state": {
+    "trainer_ranks": 4,
+    "matched_receipts": 5,
+    "trainer_tensor_entries": 1596,
+    "trainer_scalar_entries": 24,
+    "full_planned_shard_coverage": true,
+    "orchestrator_progress_matched": true
+  },
+  "startup_transfer": {
+    "version": 2,
+    "trainer_markers": 4,
+    "successful_policy_update_rpcs": 2,
+    "later_watcher_reloads": 0,
+    "scope": "Joined native startup protocol; inference tensor identity is not established."
+  },
+  "terminal": {
+    "role_exit_codes": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "native_owned_process_cleanup_completed": true,
+    "original_checkpoint_before_after_equal": true,
+    "scheduler_completed_exit_zero": true
+  },
+  "artifacts": {
+    "step_4_optimizer_checkpoint": "native metadata/range checks and retained hashes",
+    "step_4_hf_export": "stable artifact presence and retained hashes",
+    "updates_with_four_rank_token_exports": [
+      3,
+      4
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 51724070,
+      "sha256": "64347928016da23b2c5d861c865b392f30093a70c8ffa91fbcf2ac0048a4d4f6"
+    },
+    "manifest": {
+      "bytes": 18605,
+      "sha256": "27a198bb35ea9e18bb4de1b511a076e74c170b013989f906f273faa3f04cdbc3"
+    },
+    "locally_verified_files": 94,
+    "runtime_identity_supplement": {
+      "bytes": 969,
+      "sha256": "ac30854f2f9a485509b5b0e7a56b165830c4e5d5bcb18b8067543d270afd0b96"
+    },
+    "tensor_payloads_locally_rehashed": false
+  },
+  "limits": [
+    "Single completed-run step-2 recovery diagnostic only; no arbitrary interrupted-job recovery.",
+    "No RNG, data cursor, pending-rollout or exact asynchronous trajectory restoration claim.",
+    "No inference-weight identity, numerical parity, learning or HF export-equivalence acceptance.",
+    "This used the previously accepted observed-resume owner; it does not qualify the new public async CLI.",
+    "Native owned-process cleanup is retained compute evidence; the local review did not make a new live port/process observation."
+  ],
+  "release_eligible": false
+}

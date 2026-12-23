@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-23",
+  "site": "TensorWave",
+  "native_revision": "42498a67242d2d2614f6259ddd59eb307197efe2",
+  "status": "yield_completed_capture_admission_blocked",
+  "qualification": false,
+  "rollouts_completed": 64,
+  "groups_completed": 16,
+  "environments": {
+    "english-math": {
+      "completed": 32,
+      "pre_batch_eligible_not_trained": 24,
+      "distinct_usable_tasks": 6
+    },
+    "finnish-math": {
+      "completed": 32,
+      "pre_batch_eligible_not_trained": 24,
+      "distinct_usable_tasks": 6
+    }
+  },
+  "native_errors": 0,
+  "nonfinite_rollouts": 0,
+  "optimizer_updates": 0,
+  "quota_batches": 0,
+  "capture_blocker": "The screen retained both API closure responses but omitted the durable controller acknowledgement journal events. The native capture reader and actual scoring preparation correctly refuse this evidence.",
+  "evidence": {
+    "archive": {
+      "bytes": 19862077,
+      "sha256": "d7be81217b5e6547b4787896c03f5ae6d9713cb245788596940d0550d3c3dcea"
+    },
+    "manifest": {
+      "bytes": 7795,
+      "sha256": "939c225b532c8f17c5b1c4c1af4d39f1c31fe2cde1735e4c4ba9258f223a4a25"
+    },
+    "locally_verified_files": 42
+  },
+  "limits": [
+    "Yield observations only; no accepted captured numerical scoring, optimizer training or nine-arm qualification.",
+    "No acknowledgement is reconstructed or manufactured for this retained attempt.",
+    "This diagnostic does not qualify the separate public stock-async CLI."
+  ],
+  "release_eligible": false
+}
