@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "kind": "native_source_review",
+  "date": "2026-12-23",
+  "repository": "https://github.com/LumiOpen/prime-rl",
+  "pull_request": "https://github.com/LumiOpen/prime-rl/pull/10",
+  "previous_revision": "239dd0d3a8198c1b24eb6571f7aa945129322a9b",
+  "tested_revision": "5d90f6917c1e3cdb151591b82e74d1997364cbc2",
+  "published_revision": "594ce6aa6b21e4bb894d1fd0057c07030424eb0b",
+  "identical_git_tree": "0a4d777c4ae86a12d6043498677514a78f4244d4",
+  "change": "The public resumed launch verifies every declared runtime artifact once and reuses the returned package identities in that invocation. Python, uv, source, checkpoint, configuration and input checks remain. No global or serialized verification cache is introduced.",
+  "validation": {
+    "focused_native_tests_passed": 133,
+    "independent_native_tests_passed": 133,
+    "cpu_workflow": [
+      "fresh run and independent audit",
+      "failed run and audit refusal",
+      "step-2 recovery with five matched load receipts and updates 3/4",
+      "owned process cleanup",
+      "incomplete-parent recovery refusal"
+    ],
+    "cpu_workflow_simulation": true,
+    "final_format_change_full_module_ast_equivalence": true,
+    "ruff_0_13_0_changed_files": "passed",
+    "opus_5_5_high_review": "accepted",
+    "root_publication_check": "All three published commits have identical trees and messages to the reviewed commits; commit author/committer metadata differs."
+  },
+  "read_accounting": {
+    "runtime_file_hash_passes_before": 3,
+    "runtime_file_hash_passes_after": 1,
+    "scope": "Declared runtime files at public resumed-launch entry only; checkpoint preparation and later audit checks remain separate. No measured storage traffic or wall-time claim."
+  },
+  "hosted_ci": {
+    "checked_revision": "594ce6aa6b21e4bb894d1fd0057c07030424eb0b",
+    "unit_tests": "blocked before tests by a site-local amdsmi dependency path",
+    "slim_install": "fails because the resolved verifiers.v1 lacks EnvServerConfig",
+    "ruff": "fails in files unchanged from the Poro source base",
+    "scope": "Dependency manifests and lockfile are unchanged from 499fb3dd. Local focused acceptance does not establish hosted CI success."
+  },
+  "gpu_execution_of_successor": false,
+  "numerical_qualification": false,
+  "full_32k_training_qualification": false,
+  "prior_gpu_evidence": [
+    "../../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json",
+    "../../qualification/prime_rl/tensorwave/public-stock-async-population-20261223.json",
+    "../../qualification/prime_rl/tensorwave/public-stock-async-resume-20261223.json"
+  ]
+}

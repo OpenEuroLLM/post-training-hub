@@ -34,6 +34,14 @@ the missing execution capabilities; the Hub retains recipes and their evidence.
 
 ## TensorWave 32K RL target, 22 December
 
+The current public recipe pins `594ce6aa`, which removes repeated runtime-file
+hashing during a resumed launch while retaining the complete verification. The
+[reviewed change](reviews/prime-async-runtime-io-20261223.json) passed 133 focused
+native tests and a simulated CPU workflow, with independent tests and Opus review.
+The GPU receipts below retain their actual earlier revision `239dd0d3`; the
+successor has not yet run on GPUs. Hosted CI remains failed for the separately
+recorded dependency and style issues.
+
 The [public Poro-source async command](../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json)
 completed four real updates, two policy reloads, final optimizer checkpoint and
 HF export, followed by a matched native audit and owned cleanup. All 110 files

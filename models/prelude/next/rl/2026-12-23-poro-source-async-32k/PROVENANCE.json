@@ -30,13 +30,15 @@
   "qualification": false,
   "native_owner": {
     "repository": "https://github.com/LumiOpen/prime-rl",
-    "revision": "239dd0d3a8198c1b24eb6571f7aa945129322a9b",
+    "revision": "594ce6aa6b21e4bb894d1fd0057c07030424eb0b",
     "entrypoint": "prime_rl.utils.async_run",
     "base_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
-    "changes": "Opt-in checkpoint observation and native preparation, supervision, audit and recovery; scientific implementation retained",
+    "changes": "Opt-in checkpoint observation and native preparation, supervision, audit and recovery; one complete runtime verification per resumed launch; scientific implementation retained",
     "publication": "published draft pull request",
     "pull_request": "https://github.com/LumiOpen/prime-rl/pull/10",
-    "validated_revision": "46ef0b20f3227fcec9d1d66cba4e44b5e7677610",
-    "identical_git_tree": "c4c337530147ac8c3314b4fc6518de500f1fbae8"
+    "validated_revision": "5d90f6917c1e3cdb151591b82e74d1997364cbc2",
+    "identical_git_tree": "0a4d777c4ae86a12d6043498677514a78f4244d4",
+    "validation_scope": "CPU and source review for runtime-verification change; prior GPU execution and resume receipts retain revision 239dd0d3 and do not qualify this successor",
+    "review": "../../../../../docs/reviews/prime-async-runtime-io-20261223.json"
   }
 }

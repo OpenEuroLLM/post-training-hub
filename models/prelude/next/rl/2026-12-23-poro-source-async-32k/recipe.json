@@ -7,5 +7,5 @@
   "inference": "inference.toml",
   "parent": "parent.json",
   "qualification": false,
-  "native_revision": "239dd0d3a8198c1b24eb6571f7aa945129322a9b"
+  "native_revision": "594ce6aa6b21e4bb894d1fd0057c07030424eb0b"
 }
