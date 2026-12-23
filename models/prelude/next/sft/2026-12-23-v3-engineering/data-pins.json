@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "required_private_engineering_inputs",
+  "raw_data_in_repository": false,
+  "access": "Obtain the retained, access-controlled subsets from their custodian. This manifest identifies bytes; it neither grants access nor reconstructs the selection from public corpora.",
+  "admission": "Quality and licensing not assessed; no release eligibility.",
+  "selection": {
+    "stage1_original_rows": 141,
+    "stage1_excluded_rows": 2,
+    "reason": "Two ambiguous tool-result associations; one also has an unsupported hyphenated tool name. Originals retained privately.",
+    "finepdfs_diagnostic_rows_excluded": 3,
+    "retained_selection_manifest": {
+      "bytes": 30544,
+      "sha256": "sha256:f7476dc42d0b758ac235501d44f2f3190f1ac552a624c93e8cdef1c6999e303d"
+    },
+    "retained_selection_policy": {
+      "bytes": 1738,
+      "sha256": "sha256:b91f3a18c9db73278861ced3bdce4daa789475f74c10e763c70f7986d0e75bc0"
+    }
+  },
+  "files": {
+    "stage1.jsonl": {
+      "bytes": 1008549,
+      "sha256": "sha256:d6f51a867102c15368664f865c87e8f27c4843ddaf3628bbcc2e804230a6eb9f"
+    },
+    "safety.jsonl": {
+      "bytes": 11395,
+      "sha256": "sha256:ed22d3b1f56e6167487446be9c0bca8a6cb255eb1f8a7719ff0d149690346aba"
+    },
+    "short-think.jsonl": {
+      "bytes": 8657,
+      "sha256": "sha256:e618925e9ef3595d24a51305004fd8af05680896d06ecfff5b908d87bcfb037c"
+    },
+    "long-context.jsonl": {
+      "bytes": 6672,
+      "sha256": "sha256:f4a9a34291e4208b16d100788686c30591a4a0bf089aa03d00020349f742f18b"
+    }
+  },
+  "rows": {
+    "stage1.jsonl": 139,
+    "safety.jsonl": 3,
+    "short-think.jsonl": 3,
+    "long-context.jsonl": 3
+  },
+  "prepared_examples": {
+    "stage1": 140,
+    "safety": 4,
+    "short-think": 3,
+    "long-context": 4
+  }
+}

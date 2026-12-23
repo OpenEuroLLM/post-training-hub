@@ -1,0 +1,13 @@
+# Stage 1 pins the observed base; cooldowns must bind a newly accepted Stage 1 export.
+schema_version: 2
+kind: model
+checkpoint:
+  inventory_sha256: sha256:ff008f46e8832ec37bf4b64a7062b96ccc176f82285f186dd2dfa8d481cf9062
+tokenizer:
+  repository: openeurollm/tokenizer-256k
+  revision: 94bae05cf351c4feb435d6a73c2aa8edfd88ae04
+chat_template:
+  repository: OpenEuroLLM/post-training
+  revision: 491f3a402f610a92889f396e8c5dac6115e4a5ce
+  path: src/post_training/chat_templates/templates/qwen3.jinja
+  sha256: 9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56

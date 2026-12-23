@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "kind": "engineering_recipe_provenance",
+  "historical_replay": false,
+  "release_eligible": false,
+  "completed_evidence_hub_commit": "782f3b58cdeea33f9423ec141908e94d6e717045",
+  "executed_controller_hub_commit": "5bae337d8aff60b17794928fd0d86a522bb35723",
+  "training_owner": {
+    "repository": "OpenEuroLLM/post-training",
+    "revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+  },
+  "native_integration_patch": {
+    "bytes": 104980,
+    "sha256": "sha256:d838c4c96ad915341213ac88617a095fc09e4de1e91b72e13c68dd1f5c61e65f"
+  },
+  "native_source_inventory_id": "sha256:76ea159f72a71c89bc93acb214ec1d5671bf296d01391904f8ec93d6b326d10b",
+  "copied_native_configs": {
+    "stage1": {
+      "train.yaml": {
+        "bytes": 2237,
+        "sha256": "sha256:b7135ea1c1a627f193a2f4bd824196d234fc0be57a15151643e8c3d8539d0981"
+      },
+      "source.yaml": {
+        "bytes": 333,
+        "sha256": "sha256:3e9aa764d571f1157b3365b288b4b69c0f847ef09824f8c39dd837249d00b66a"
+      }
+    },
+    "safety": {
+      "train.yaml": {
+        "bytes": 2239,
+        "sha256": "sha256:6baf662250c52dca15c03047a7cc9dcb317f57ac8c31fbee3d737a355f20cf27"
+      },
+      "source.yaml": {
+        "bytes": 333,
+        "sha256": "sha256:3e9aa764d571f1157b3365b288b4b69c0f847ef09824f8c39dd837249d00b66a"
+      }
+    },
+    "short-think": {
+      "train.yaml": {
+        "bytes": 2239,
+        "sha256": "sha256:17b8b90a0e3d089d21b9190a93f7f86a39ed049e048875b7fc6d05e351ff00a2"
+      },
+      "source.yaml": {
+        "bytes": 333,
+        "sha256": "sha256:3e9aa764d571f1157b3365b288b4b69c0f847ef09824f8c39dd837249d00b66a"
+      }
+    },
+    "long-context": {
+      "train.yaml": {
+        "bytes": 2239,
+        "sha256": "sha256:f81e300c5729a3704bf02989927a69ca2dfa950aaf7b7bdee2959592e69c8acb"
+      },
+      "source.yaml": {
+        "bytes": 333,
+        "sha256": "sha256:3e9aa764d571f1157b3365b288b4b69c0f847ef09824f8c39dd837249d00b66a"
+      }
+    }
+  },
+  "packaging_changes": [
+    "Run names omit the private packet version suffix.",
+    "Stage 1 retains the actually used base inventory; its original historical ancestry remains unknown.",
+    "Cooldown parent pins are deliberately null; bind one newly accepted Stage 1 export to all three.",
+    "No paths, original attempt IDs, datasets or ready-made runtime are bundled."
+  ],
+  "training_runtime": {
+    "image": {
+      "name": "primus_v26.2_moefix.sif",
+      "bytes": 12872732672,
+      "sha256": "sha256:bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+    },
+    "packages": {
+      "accelerate": "1.12.0",
+      "deepspeed": "0.18.6",
+      "flash-attn": "2.8.3",
+      "liger-kernel": "0.7.0",
+      "torch": "2.10.0a0+git449b176",
+      "transformers": "5.2.0",
+      "trl": "0.29.0"
+    },
+    "nodes": 1,
+    "gpus": 8,
+    "hardware": "AMD Instinct MI325X",
+    "precision": "BF16 model; FP32 optimizer master state",
+    "parallelism": "DeepSpeed ZeRO3 data parallel",
+    "gradient_checkpointing": true,
+    "global_batch": 8,
+    "microbatch_per_rank": 1
+  },
+  "tokenizer_files": {
+    "special_tokens_map.json": {
+      "bytes": 2088,
+      "sha256": "sha256:f73be11ea5da101b0dda538f7558ffaf078b1a6fe547f7e0aca73e057cb6199c"
+    },
+    "tokenizer.json": {
+      "bytes": 37807300,
+      "sha256": "sha256:9f689afc8015be706ca3fe2bb7884534b9c4dc983af3a4bd015dab8435761b98"
+    },
+    "tokenizer_config.json": {
+      "bytes": 24339,
+      "sha256": "sha256:9e41253de9d9cb1e42e29f57535616e2cd11c72e33729c8dbc176e5bdd3f8d9f"
+    }
+  },
+  "effective_template_sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+  "evidence": {
+    "stage1": "../../../../../qualification/tensorwave/trl-sft-resume-export-20261223.json",
+    "cooldowns": "../../../../../qualification/tensorwave/trl-three-cooldown-training-20261223.json",
+    "merge_readback_evaluation": "../../../../../qualification/tensorwave/trl-cooldowns-merge-readback-eval-20261223.json",
+    "evaluation_overlay": "../../../../../qualification/tensorwave/readonly-eval-overlay-20261223.json"
+  }
+}

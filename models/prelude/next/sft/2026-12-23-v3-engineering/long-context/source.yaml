@@ -1,0 +1,16 @@
+adapter: dolci
+identity_fields:
+- source
+kind: conversation_source
+mapping:
+  rename:
+    lang: language
+  retain:
+    id: original_id
+    license: license
+    n_tokens: n_tokens
+    source: source
+    upstream_dataset: upstream_dataset
+    upstream_revision: upstream_revision
+    upstream_subset: upstream_subset
+schema_version: 1

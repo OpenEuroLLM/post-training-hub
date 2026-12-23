@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "kind": "required_private_evaluation_inputs",
+  "scope": "Four local 32-row test subsets, first 16 evaluated; separate 32-row dev subsets for five-shot MMLU. No dataset payloads included.",
+  "selection": "ordinary lm_eval --limit 16 with seed 464; this differs from older wrapper hash-selected cohorts.",
+  "files": {
+    "sources/belebele-en/test.jsonl": {
+      "bytes": 31316,
+      "sha256": "sha256:19c565116cdba4fe1c4170040bc5275bb74c61e717f0816add17939eb935932a"
+    },
+    "sources/belebele-fi/test.jsonl": {
+      "bytes": 32748,
+      "sha256": "sha256:aebd66c65294cd1d3baa2614842013a9c485a0b44b563bafa39b1b8410373f1d"
+    },
+    "sources/global-mmlu-lite-de/dev.jsonl": {
+      "bytes": 22693,
+      "sha256": "sha256:247cfabd020d45af26a978572e347ded468afd21cb7baed2a7435d5e1ccce8d9"
+    },
+    "sources/global-mmlu-lite-de/test.jsonl": {
+      "bytes": 26431,
+      "sha256": "sha256:8991a5ca77b4eeea5468c8a1c7053aca22159f038c638ed1a963d282406dbf8a"
+    },
+    "sources/global-mmlu-lite-en/dev.jsonl": {
+      "bytes": 21471,
+      "sha256": "sha256:96c1d44671ad28eed0e61e2f17946116d1e94606c09d5b464233a07e3094d4e5"
+    },
+    "sources/global-mmlu-lite-en/test.jsonl": {
+      "bytes": 24927,
+      "sha256": "sha256:1411bce4478ef0951536c62a048a096a892e527c39e3ebc2ce228a29209826c1"
+    },
+    "tasks/belebele-en.yaml": {
+      "bytes": 678,
+      "sha256": "sha256:931f1bf8b3389325fd494b7e4409724b73fda03864dd404c7a16616b065804e2"
+    },
+    "tasks/belebele-fi.yaml": {
+      "bytes": 678,
+      "sha256": "sha256:fafb322ed88f163aac72c7a7c240817975057f460832feec623ec19105f472ef"
+    },
+    "tasks/global-mmlu-lite-de.yaml": {
+      "bytes": 569,
+      "sha256": "sha256:b00e7d7590e273d425c37dcced1cb9a6318172762bbc720776f6853b59ddba49"
+    },
+    "tasks/global-mmlu-lite-en.yaml": {
+      "bytes": 569,
+      "sha256": "sha256:6590b53dd7b433b1e72b33fd3b24e2787394796539d5d13aa639c81f0df6d530"
+    }
+  },
+  "source_manifest": {
+    "bytes": 3102,
+    "sha256": "sha256:a9e01f238bb63807f977bd6d4ac763e54e330db07637c845534fafd85c4400bc"
+  },
+  "runtime": {
+    "lm_eval": "0.4.12",
+    "transformers": "5.2.0",
+    "torch": "2.10.0a0+git449b176"
+  },
+  "overlay": {
+    "bytes": 20824064,
+    "sha256": "sha256:94dd15d6088d4d018d68fe7f5af03586a00c8f9178f2d0b8b93b4ac42f5e0af4"
+  }
+}
