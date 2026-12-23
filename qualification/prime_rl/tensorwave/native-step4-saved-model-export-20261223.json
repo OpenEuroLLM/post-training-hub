@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "kind": "native_saved_model_dcp_to_hf_export_comparison",
+  "date": "2026-12-23",
+  "site": "TensorWave",
+  "status": "saved_model_export_correspondence_passed",
+  "simulation": false,
+  "qualification": false,
+  "release_eligible": false,
+  "scope": "On-site CPU comparison of saved checkpoint-4 model tensors with its HF export: complete same-name FP32 DCP model coverage, finite source/cast/export values and exact bytes after explicit BF16 casting. This does not establish restored resident state, optimizer/RNG recovery or numerical forward parity.",
+  "related_receipt": {
+    "receipt": "native-step4-resume-readback-eval-20261223.json",
+    "pin": {
+      "bytes": 16796,
+      "sha256": "6b3eeea7edb6b92c25ad7d04385520f750537da28cd143a0b8bd0d8002603806"
+    },
+    "prior_receipt_unchanged": true
+  },
+  "source": {
+    "hub_revision": "9a90fe7548012d3983823bb97aca6df7604ccf8c",
+    "comparator": "qualification/prime_rl/compare_saved_model_export.py",
+    "comparator_pin": {
+      "bytes": 19587,
+      "sha256": "cb0f2e5bce2d49f4c61b67b2e1b60b9dc20a21539b74d993c79809286e0512a4"
+    },
+    "native_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "native_source_pins": {
+      "src/prime_rl/trainer/ckpt.py": {
+        "bytes": 23858,
+        "sha256": "96056a04b8980fbe116698117a1c42f61acfa18f9dabd8fdc2a47fe79bd07247"
+      },
+      "src/prime_rl/trainer/weights.py": {
+        "bytes": 5698,
+        "sha256": "279b6d54c0647f583ca3626b620e769e207c3b7a27fd65145353a78eeacf3f9a"
+      }
+    },
+    "native_modifications": false,
+    "native_package_imports": false,
+    "export_semantics": "Stock ckpt.py requests bfloat16 from gather_weights_on_master; weights.py casts before gathering. Saved source model tensors are FP32; serialized HF tensors are BF16.",
+    "profile": "prime-rl-fp32-to-bf16"
+  },
+  "runtime": {
+    "device": "cpu",
+    "python": "3.12.3",
+    "safetensors": "0.8.0",
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "torch_git_version": "70d99e998b4955e0049d13a98d77ae1b14db1f45",
+    "runtime_asset_pins": {
+      "primus_v26.2_moefix.sif": {
+        "bytes": 12872732672,
+        "sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+      },
+      "dependencies.squashfs": {
+        "bytes": 7489146880,
+        "sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d"
+      }
+    },
+    "gpu_visibility": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "HIP_VISIBLE_DEVICES": "",
+      "ROCR_VISIBLE_DEVICES": ""
+    },
+    "cuda_initialized_by_controls": false,
+    "runtime_prefix_pin": {
+      "bytes": 4609,
+      "sha256": "3613d6f678deb1fb768dd0f7178058140145df358fd9e7df20dc292f30890486"
+    },
+    "scope": "Pinned stock writer runtime, executed on CPU; no GPU computation requested."
+  },
+  "execution": {
+    "allocation": "70617",
+    "diagnostic_step": "70617.7",
+    "nodes": 1,
+    "tasks": 1,
+    "cpus": 8,
+    "memory_requested_gib": 64,
+    "gpus": 0,
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit": "0:0",
+    "scheduler_start_utc": "2026-12-23T13:25:35Z",
+    "scheduler_end_utc": "2026-12-23T13:28:41Z",
+    "scheduler_elapsed_seconds": 186,
+    "comparator_exit_code": 0,
+    "comparator_elapsed_seconds": 186.1668847342953,
+    "peak_child_rss_kib": 7187516,
+    "child_user_cpu_seconds": 468.25507,
+    "child_system_cpu_seconds": 126.441585,
+    "measurement": "time.monotonic and RUSAGE_CHILDREN for one comparator child on Linux",
+    "measurement_scope": "One comparator child in a fresh retry wrapper process; excludes earlier fixture controls and runtime asset hashing. This is an observed correctness-run footprint, not a throughput benchmark.",
+    "retry_wrapper_pin": {
+      "bytes": 5079,
+      "sha256": "be7828b2ba97864bd354cb3d84719bdbb48f122e031d9d59573c56f434903869"
+    },
+    "exact_retry_command_pin": {
+      "bytes": 5910,
+      "sha256": "a94a1d9c9e4f9063d24c2acb33a9cd83f0ec5741e1f310132a1a7b562d2c1586"
+    },
+    "scheduler_accounting_pin": {
+      "bytes": 1296,
+      "sha256": "191d7dc91b5671f7949a3edc5d142ef3a6f047a80fec34d5ff1ba8562811be83"
+    },
+    "allocation_release_verified": false,
+    "allocation_scope": "Terminal diagnostic step accounting collected while the shared allocation remained active for separate work."
+  },
+  "initial_attempt_preserved": {
+    "step": "70617.3",
+    "scheduler_state": "FAILED",
+    "scheduler_exit": "127:0",
+    "elapsed_seconds": 27,
+    "start_utc": "2026-12-23T13:19:40Z",
+    "end_utc": "2026-12-23T13:20:07Z",
+    "controls_completed": true,
+    "full_comparator_started": false,
+    "reason": "Container lacks /usr/bin/time; shell failed before invoking the full comparator.",
+    "stderr_pin": {
+      "bytes": 175,
+      "sha256": "85acd2b21db042780e843e487f1dd9633d0f2af7ad39f335083967508db55399"
+    },
+    "exact_initial_command_pin": {
+      "bytes": 142,
+      "sha256": "cd95236d5e0872d2f32aee869a28a83c0184a082eb985c3cef05b22d1570ee6b"
+    },
+    "remedy": "Separate stdlib timing/resource wrapper reused the unchanged comparator and successful controls, writing a fresh sibling output directory. Original packet and failure outputs were retained; no installs or native changes."
+  },
+  "inputs": {
+    "checkpoint_step": 4,
+    "export_step": 4,
+    "model_type": "qwen3",
+    "tie_word_embeddings": false,
+    "source_dtype": "float32",
+    "serialized_export_dtype": "bfloat16",
+    "hf_config_declared_dtype": "float32",
+    "config_dtype_discrepancy_preserved": true,
+    "metadata_repair_performed": false,
+    "rms_norm_eps": 1e-06,
+    "checkpoint_files": {
+      ".metadata": {
+        "bytes": 1323571,
+        "sha256": "57c38342123f7485489ad4a033534a4e01953143d845c77738c087f2b01ff5c1"
+      },
+      "__0_0.distcp": {
+        "bytes": 27282663861,
+        "sha256": "d72eb6ae93585dcd5620a74bb9b44ad3b1c35a6d0348f773eba01b22cbf6bd5d"
+      },
+      "__1_0.distcp": {
+        "bytes": 27282902122,
+        "sha256": "a8cf115bca4b6e8c11580106e89cf30451b5c04c32262a3870c5854f9bc35ad3"
+      },
+      "__2_0.distcp": {
+        "bytes": 27282883690,
+        "sha256": "45828d2230aa0dd05509c58bd95d2610c481a31a70da362a79d5fab79f1a34f0"
+      },
+      "__3_0.distcp": {
+        "bytes": 27282588778,
+        "sha256": "808222b1df4f8aff8a198bf6d3e04b5e3365f6877a888d4d9485a5277295cb39"
+      }
+    },
+    "export_files": {
+      "STABLE": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "chat_template.jinja": {
+        "bytes": 4709,
+        "sha256": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+      },
+      "config.json": {
+        "bytes": 1631,
+        "sha256": "2196674477abb60c2a875a4d86ab703d37702b2aac185015e5de5f34244abbc5"
+      },
+      "generation_config.json": {
+        "bytes": 242,
+        "sha256": "5a237e4e267796d71780b02798ec453952ee4d8a3cd67521518e1f33c86f906b"
+      },
+      "model-00001-of-00004.safetensors": {
+        "bytes": 4932638160,
+        "sha256": "10379f71e8fc0b5ead5ae926660c8d972c405baede34dc2b96e9205490df4c18"
+      },
+      "model-00002-of-00004.safetensors": {
+        "bytes": 4983068472,
+        "sha256": "77afdea26a691edcacea1131b1e71374c343da48905303814b86243cbf126b4c"
+      },
+      "model-00003-of-00004.safetensors": {
+        "bytes": 4999846336,
+        "sha256": "5ee9b6aa24db4b4e7921a22efe78a72128f72c47d21d7eb6d5abcde4e63657a8"
+      },
+      "model-00004-of-00004.safetensors": {
+        "bytes": 3271628120,
+        "sha256": "478c4c4fa41729cc355e164b556892d461f4bd2ffff01c03299fea4fb0dd0ab5"
+      },
+      "model.safetensors.index.json": {
+        "bytes": 32878,
+        "sha256": "3eebbd9b8aca9e0e730d0214de30654a730cb7738c16733056a766d2e5c8f6fa"
+      },
+      "tokenizer.json": {
+        "bytes": 37807299,
+        "sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+      },
+      "tokenizer_config.json": {
+        "bytes": 2489,
+        "sha256": "d0b770fe3148f040ff4e0b5d716ff01d2c1522880445fba9f2830b39d5847946"
+      }
+    },
+    "expected_input_manifest_pin": {
+      "bytes": 4512,
+      "sha256": "0fc96b2cd75e4240510337c5424ddb0b692da4a83c94d354aeebd42d504bdf9a"
+    },
+    "hf_inventory_matches_prior_accepted_step4": true,
+    "dcp_metadata_matches_prior_accepted_step4": true,
+    "historical_full_dcp_payload_hashes_available": false,
+    "input_identity_scope": "Retained DCP metadata hash and payload size/mtime/ctime matched the accepted recovery observation; full DCP file hashes were established by this audit. HF file hashes match the prior accepted export inventory. Current full-input hashes plus final file identity, size, mtime/ctime and membership checks bind this comparison."
+  },
+  "comparison": {
+    "model_tensors": 399,
+    "model_elements": 9093567488,
+    "model_chunks": 1596,
+    "unselected_dcp_entries": 1221,
+    "complete_nonempty_same_name_key_coverage": true,
+    "raw_model_chunk_dtype_and_full_shape_checked": true,
+    "chunk_bounds_nonoverlap_and_full_coverage_checked": true,
+    "stream_transforms_supported": false,
+    "source_nonfinite_elements": 0,
+    "cast_nonfinite_elements": 0,
+    "export_nonfinite_elements": 0,
+    "different_cast_export_bytes": 0,
+    "equal_cast_export_digests": 399,
+    "failed_tensors": [],
+    "signed_zero_differences_would_fail": true,
+    "inputs_unchanged_during_audit": true,
+    "comparison_rule": "HF[name] bytes == DCP[app.model. + name].to(torch.bfloat16) bytes",
+    "method": "Selected serialized model chunks are checked for actual dtype and full shape before standard FileSystemReader reconstruction can cast or crop them. One logical model tensor is compared at a time in blocks; optimizer/scheduler payloads are not deserialized.",
+    "largest_model_tensor_elements": 1073745920,
+    "comparison_block_elements": 4194304
+  },
+  "writer_runtime_controls": {
+    "status": "passed",
+    "count": 4,
+    "synthetic_fixtures": true,
+    "torch": "2.11.0+rocm7.2",
+    "cases": [
+      {
+        "name": "real_tiny_dcp_to_bf16_export",
+        "expected_exit": 0,
+        "observed_exit": 0,
+        "status": "passed"
+      },
+      {
+        "name": "one_serialized_bf16_payload_byte_corrupted",
+        "expected_exit": 1,
+        "observed_exit": 1,
+        "status": "detected"
+      },
+      {
+        "name": "serialized_bf16_hidden_by_fp32_metadata",
+        "expected_exit": 1,
+        "observed_exit": 1,
+        "status": "detected_by_raw_chunk_dtype_guard"
+      },
+      {
+        "name": "oversized_serialized_chunk_hidden_by_smaller_metadata",
+        "expected_exit": 1,
+        "observed_exit": 1,
+        "status": "detected_by_raw_chunk_shape_guard"
+      }
+    ],
+    "controls_helper_pin": {
+      "bytes": 8730,
+      "sha256": "a38e59a01c9019eb87c5bc5cc11cc7878d44a92e9efaf10c6b291c0ece06e772"
+    },
+    "controls_report_pin": {
+      "bytes": 2975,
+      "sha256": "92f2aee3022cab6cefc399fc500cdb768f61cbd60cc3ba43fc615c5a6b1ccd3a"
+    },
+    "full_focused_pytest_suite_run_in_site_runtime": false,
+    "scope": "Four pytest-free controls ran in the exact writer runtime before the full comparison. Synthetic controls qualify the diagnostic checks only."
+  },
+  "local_validation": {
+    "focused_tests_passed": 69,
+    "python": "3.12.3",
+    "torch": "2.9.1+cpu",
+    "safetensors": "0.8.0",
+    "comparator_statements": 243,
+    "comparator_branches": 46,
+    "statement_and_branch_coverage_percent": 100,
+    "actual_two_process_cpu_dtensor_dcp_control": true,
+    "separate_real_control_runtime": "2.10.0+cpu",
+    "scope": "Local diagnostic tests, including dtype/shape relabel regressions; no full model payloads or GPU workload were locally rerun."
+  },
+  "evidence": {
+    "collection_manifest": {
+      "bytes": 6439,
+      "sha256": "22d60e32e7a903bed50dbf81cf72318c7308ac5026ec78cc5eee4df0369eaebe"
+    },
+    "collected_files": 49,
+    "reports": {
+      "results-retry-01/execution.json": {
+        "bytes": 2218,
+        "sha256": "746a0b9db63b63dc97172f47283642a4be4181f4cbb18e0800813625f31574b9"
+      },
+      "results-retry-01/full/report.json": {
+        "bytes": 6675,
+        "sha256": "4456002d7b6091b26244408acc9680466b8538331308f06ca315bd155b43dfd9"
+      },
+      "results-retry-01/full/tensor-records.jsonl": {
+        "bytes": 324248,
+        "sha256": "918667bc3da601d4d27075f6432e02c3560ea752f23d6e6088af0706d6b85239"
+      },
+      "results/controls/controls.json": {
+        "bytes": 2975,
+        "sha256": "92f2aee3022cab6cefc399fc500cdb768f61cbd60cc3ba43fc615c5a6b1ccd3a"
+      },
+      "results/controls/positive/report.json": {
+        "bytes": 3203,
+        "sha256": "5bb9fbc7d20787feeb3eb1ca3269e90ea97030479bf4237363c33bb7b1e7a01b"
+      },
+      "results/controls/negative/report.json": {
+        "bytes": 3234,
+        "sha256": "8c1faba3e0e3a772e82d35da538349bcf84d547262faccc669a5785fabcc83aa"
+      },
+      "results/controls/mislabeled-dtype/report.json": {
+        "bytes": 4408,
+        "sha256": "855ad2b85c2c3ae7b74637c96410707a0f75f3ef51103b308dcd1ac05a9ad8e6"
+      },
+      "results/controls/mislabeled-shape/report.json": {
+        "bytes": 4400,
+        "sha256": "dff210edd0b24792dbc7c7ded78e7d5cf8009e51761d2dafe4fbcd0a7ae55d49"
+      }
+    },
+    "full_model_payloads_collected_locally": false,
+    "raw_synthetic_control_payloads_collected_locally": true,
+    "independent_review": {
+      "status": "accepted",
+      "pin": {
+        "bytes": 304372,
+        "sha256": "7967e30e2f175885f03c383e0e2b3320217e9c670b4d69613e15fe8e349cb491"
+      },
+      "checks": 4913,
+      "collected_files_verified": 49,
+      "architecture_shapes_independently_derived": 399,
+      "original_pinned_dcp_metadata_matched": true,
+      "prior_step4_hf_inventory_matched": true,
+      "raw_tiny_controls_recomputed_locally": true,
+      "full_model_payloads_recomputed_locally": false,
+      "scope": "Independent review checked collected source, metadata, all399 tensor records and raw tiny fixtures, including0-byte positive and1-byte negative controls. Full native/HF model payloads remain on site; their9.09B-element correspondence was not recomputed locally."
+    },
+    "privacy": "Private site paths, commands, raw fixtures and model payloads are retained separately; this receipt publishes sanitized observations and content pins only."
+  },
+  "limitations": [
+    "Saved model correspondence does not validate optimizer moments, optimizer reconstruction, scheduler/RNG restoration, data cursor recovery or deterministic replay.",
+    "Hashing full DCP files includes optimizer bytes but is not optimizer payload validation.",
+    "No resident trainer/sampler weight equality or forward/logit comparison is performed by this diagnostic.",
+    "The previously failed trainer/sampler numerical parity targets remain failed; byte-exact saved export correspondence does not repair or supersede them.",
+    "The FP32 HF config declaration and BF16 serialized tensors remain unchanged.",
+    "Raw full model tensors remain on site. Local independent review can check retained reports, metadata and tiny controls, not reproduce the full 9.09B-element comparison.",
+    "No model-quality, learning-gain, throughput, full-pipeline or release qualification."
+  ]
+}

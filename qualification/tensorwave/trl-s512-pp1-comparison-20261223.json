@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_trl_s512_training_and_megatron_pp1_comparison",
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "status": "accepted_scoped_training_and_serialized_export_evidence",
+  "simulation": true,
+  "release_eligible": false,
+  "scope": "Actual four-GPU, three-update TRL training on a synthetic S512 fixture, serialized checkpoint/export comparison, and descriptive comparison with the completed Megatron TP1/PP1/CP4 arm. TRL remains the current SFT implementation. No framework selection or numerical parity decision.",
+  "ancestry": {
+    "model": {
+      "repository": "openeurollm/prelude-sft-v0.1",
+      "revision": "facb28df6367b7b60da08343903be29f6905f744"
+    },
+    "parent_weight_file": {
+      "bytes": 18187181568,
+      "sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+    },
+    "raw_fixture": {
+      "bytes": 37828,
+      "sha256": "954a165d723dd74be63635ec1a015ad1845a1c89692c5b245dfd36c978101a70"
+    },
+    "handoff_id": "sha256:9e7939560d254f005ce138e1125f29dafa9fd1a83b5807cc168d01c6b810641e",
+    "collection_id": "sha256:01751eae12c39d7b044699995de7b45c0841498951faab5f39e5447af53e5d25",
+    "effective_template": {
+      "bytes": 4709,
+      "sha256": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+    }
+  },
+  "implementation": {
+    "name": "post-training-trl",
+    "hub_executed_revision": "2cc95e9367839e32b8d7be396c6e5f950e67c763",
+    "declared_training_owner": {
+      "repository": "OpenEuroLLM/post-training",
+      "revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+    },
+    "reconstructed_native_revision": "8106d403565a2c7d40327f83cf0bde6eda0c0f3a",
+    "integration_patch": {
+      "bytes": 104980,
+      "sha256": "d838c4c96ad915341213ac88617a095fc09e4de1e91b72e13c68dd1f5c61e65f"
+    },
+    "container_image": {
+      "bytes": 12872732672,
+      "sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+    },
+    "observed_versions": {
+      "torch": "2.10.0a0+git449b176",
+      "hip": "7.2.26015",
+      "trl": "0.29.0",
+      "transformers": "5.2.0",
+      "accelerate": "1.12.0",
+      "deepspeed": "0.18.6",
+      "flash-attn": "2.8.3",
+      "liger-kernel": "0.7.0"
+    },
+    "observed_device": "AMD Instinct MI325X",
+    "model_forward_hook": "liger_kernel.transformers.model.qwen3.lce_forward",
+    "parameter_dtype": "torch.bfloat16",
+    "configured_attention": "flash_attention_2",
+    "attention_kernel_execution": "not_observed"
+  },
+  "execution": {
+    "actual_gpu_execution_reported": true,
+    "training_scheduler_terminal": "COMPLETED",
+    "training_exit_code": 0,
+    "training_signal": 0,
+    "training_restart_count": 0,
+    "completed_ranks": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "microsteps_per_rank": 12,
+    "checkpoint_global_step": 3,
+    "training_receipt": {
+      "bytes": 5192,
+      "sha256": "7d0a9f205dbff80f4f0d2d0b64a2481aa9f8a458885c9a7cc5ac3f2543193591"
+    },
+    "process_result": {
+      "bytes": 658,
+      "sha256": "996326c7b64e3c1dedac8eb8d41c6aef64db24f1e7ef3fb7a8579c563dc2bb09"
+    },
+    "postrun_scheduler_accounting": "unavailable_in_selected_worker; separate training terminal evidence is retained"
+  },
+  "supervision": {
+    "sequence_length": 512,
+    "synthetic_conversations_per_update": 16,
+    "exact_preparation_fields_equal_to_megatron": [
+      "input_ids",
+      "assistant_mask",
+      "assistant_masks",
+      "attention_mask",
+      "labels"
+    ],
+    "metadata_difference": "Only variant_id differs in each canonical row; all other canonical fields match. Whole JSONL hashes therefore differ.",
+    "native_megatron_padded_rows_independently_checked": 16,
+    "native_trl_preparation_exact": true,
+    "observed_per_update": [
+      {
+        "update": 1,
+        "rows": 16,
+        "real_input_tokens": 5588,
+        "causal_shift_supervised_tokens": 1998,
+        "unique_length_target_pairs": 16
+      },
+      {
+        "update": 2,
+        "rows": 16,
+        "real_input_tokens": 5588,
+        "causal_shift_supervised_tokens": 1998,
+        "unique_length_target_pairs": 16
+      },
+      {
+        "update": 3,
+        "rows": 16,
+        "real_input_tokens": 5588,
+        "causal_shift_supervised_tokens": 1998,
+        "unique_length_target_pairs": 16
+      }
+    ],
+    "total_real_input_tokens": 16764,
+    "total_supervised_targets": 5994,
+    "runtime_identity_scope": "Each update has all 16 unique authored length/target-count pairs. The runtime trace does not contain token digests; exact array checks belong to native preparation.",
+    "packing_scope": "Packing was configured, but no two conversations fit S512; every observed batch has one position reset. This arm does not test multi-document isolation."
+  },
+  "normalization": {
+    "source_review": {
+      "bytes": 5617,
+      "sha256": "75b3e464b096045b6fac88986da5993250f0ff8a6c242225440564d1adc35f0a"
+    },
+    "source_chain": "Trainer sums nonignored labels across the full GA4/DP4 window, passes the global denominator to Liger summed CE and multiplies by DP4. Accelerate adds no GA divisor in the DeepSpeed branch; scale_wrt_gas=False suppresses the DeepSpeed GA divisor; reduce_scatter_coalesced predivides by DP4 before SUM.",
+    "count_consistency_per_update": 1998,
+    "actual_runtime_global_denominator_observed": false,
+    "model_accepts_loss_kwargs_runtime_observed": false,
+    "empirical_reducer_pass": false,
+    "arithmetic_limit": "Configured FP32 communication and gradient accumulation do not imply all-FP32 gradient arithmetic. Liger head-gradient accumulation uses BF16, and DeepSpeed casts FP32-reduced shards back to model BF16 before adding to FP32 accumulation buffers."
+  },
+  "comparison": {
+    "reference": "qualification/tensorwave/megatron-pp1-export-readback-20261223.json",
+    "reference_receipt": {
+      "bytes": 10351,
+      "sha256": "032c22a503c0b8a2d63cd35ddd2682afc2438153249c0ad71a34517734e82fc5"
+    },
+    "common_authored_settings": {
+      "global_batch_size": 16,
+      "micro_batch_size": 1,
+      "updates": 3,
+      "learning_rate": 1e-05,
+      "lr_schedule": "constant",
+      "warmup_steps": 0,
+      "adam_betas": [
+        0.9,
+        0.999
+      ],
+      "adam_epsilon": 1e-08,
+      "weight_decay": 0.0,
+      "gradient_clipping": 1.0,
+      "seed": 1234
+    },
+    "trl": {
+      "world_size": 4,
+      "data_parallel": 4,
+      "gradient_accumulation_steps": 4,
+      "zero_stage": 3,
+      "recomputation": "nonreentrant checkpointing with early stop",
+      "loss": "Liger fused linear cross entropy",
+      "executed_input_positions_per_update": 5588,
+      "observed_updates": [
+        {
+          "step": 1,
+          "loss": 0.4097084701061249,
+          "grad_norm": 12.495174321747614,
+          "learning_rate": 1e-05,
+          "num_input_tokens_seen": 5588
+        },
+        {
+          "step": 2,
+          "loss": 0.3112092614173889,
+          "grad_norm": 61.65425108075361,
+          "learning_rate": 1e-05,
+          "num_input_tokens_seen": 11176
+        },
+        {
+          "step": 3,
+          "loss": 0.13873587548732758,
+          "grad_norm": 8.781975165193499,
+          "learning_rate": 1e-05,
+          "num_input_tokens_seen": 16764
+        }
+      ],
+      "explicit_skipped_or_nan_update_counter": null
+    },
+    "megatron": {
+      "world_size": 4,
+      "tensor_parallel": 1,
+      "pipeline_parallel": 1,
+      "context_parallel": 4,
+      "data_parallel": 1,
+      "gradient_accumulation_steps": 16,
+      "recomputation": "full uniform one layer",
+      "loss": "native nonfused cross entropy",
+      "gradients": "FP32 main buffers and reduction",
+      "padded_input_slots_per_update": 8192,
+      "observed_updates": [
+        {
+          "consumed_samples": 16,
+          "global_batch_size": 16,
+          "grad_norm": 12.372,
+          "learning_rate": 1e-05,
+          "loss": 0.4092363,
+          "loss_scale": 1.0,
+          "nan_updates": 0,
+          "skipped_updates": 0,
+          "update": 1
+        },
+        {
+          "consumed_samples": 32,
+          "global_batch_size": 16,
+          "grad_norm": 59.638,
+          "learning_rate": 1e-05,
+          "loss": 0.3562104,
+          "loss_scale": 1.0,
+          "nan_updates": 0,
+          "skipped_updates": 0,
+          "update": 2
+        },
+        {
+          "consumed_samples": 48,
+          "global_batch_size": 16,
+          "grad_norm": 8.666,
+          "learning_rate": 1e-05,
+          "loss": 0.1366034,
+          "loss_scale": 1.0,
+          "nan_updates": 0,
+          "skipped_updates": 0,
+          "update": 3
+        }
+      ]
+    },
+    "interpretation": "All three TRL logged losses and gradient norms are finite. Losses differ, especially update 2 (TRL 0.3112092614, Megatron 0.3562104). These are descriptive values from different computation and reduction paths; there is no matched fixed-score or mapped-gradient comparison and no parity tolerance protocol. Unsynchronized host timings and different executed position counts do not establish relative performance."
+  },
+  "checkpoint_export": {
+    "helper": "qualification/megatron/verify_hf_roundtrip.py",
+    "helper_pin": {
+      "bytes": 4508,
+      "sha256": "0301e15c5fa9ed736f35061bf689bdc01af04d9149d978dc839c7d4dd6dc902d"
+    },
+    "tensor_report": {
+      "bytes": 186621,
+      "sha256": "6762334159087f41ccc577c00df2ba0f176b8b885c0622180cfec2e996672a46"
+    },
+    "reported_exact_bf16_tensor_pairs": 399,
+    "logical_parameters": 9093567488,
+    "physical_embedding_and_head_shape": [
+      262145,
+      4096
+    ],
+    "recorded_checkpoint_and_export_weight_file": {
+      "bytes": 18187181568,
+      "sha256": "009b2fafd81088597cc87a1aef2641d75c693218645f31debc469d5934598906"
+    },
+    "recorded_whole_weight_file_identity_equal": true,
+    "checkpoint_and_export_full_config_equal": true,
+    "tokenizer_and_effective_template_preserved": true,
+    "rms_norm_eps": 1e-06,
+    "rope_parameters": {
+      "rope_theta": 20000000,
+      "rope_type": "default"
+    },
+    "parent_config_differences": {
+      "use_cache": {
+        "parent": true,
+        "trained": false
+      },
+      "torch_dtype": {
+        "parent": "bfloat16",
+        "trained": null
+      },
+      "transformers_version": {
+        "parent": "5.20.2",
+        "trained": "5.2.0"
+      }
+    },
+    "tensor_finiteness_checked": false,
+    "model_forward_executed": false,
+    "optimizer_recovery_exercised": false
+  },
+  "audit": {
+    "selected_metadata_files_rehashed": 364,
+    "checks_passed": 256,
+    "manifest": {
+      "bytes": 79166,
+      "sha256": "4aa2c7e00247c7295c8d0bc266cfdf00e0d63b9d6cfc42aee66e383d5ea35fa7"
+    },
+    "collection_report": {
+      "bytes": 42606,
+      "sha256": "b54302c64a7626c2066a311b88e0afc9affa67aca4d7fe90f70c67b5bab418ab"
+    },
+    "trace_files": {
+      "0": {
+        "bytes": 31388,
+        "sha256": "532331b3bdbebe34731f75ee7c57910848570ca185068bb6b186b800c2f6e700"
+      },
+      "1": {
+        "bytes": 31394,
+        "sha256": "1bcab6af574cc2ba6d37f9f7c6809c7dd34b3cd0a60fc90f263c234e7d7edbbb"
+      },
+      "2": {
+        "bytes": 31396,
+        "sha256": "dde2737fa2127fc1314afe075e9afce8409329debb54d320ea55aaedc4fe9691"
+      },
+      "3": {
+        "bytes": 31393,
+        "sha256": "b5e6d2f5ebf758043abbd10cdc4aa68d45b6d47886dff7c3f9de627c1d087e2f"
+      }
+    },
+    "scope": "Independent local recomputation of selected metadata pins, identities, rank/update populations, canonical/native preparation equivalence, finite logged metrics and all 399 tensor-report hash/dtype/shape assertions. Weight payloads remain remote; they were not transferred or locally rehashed."
+  },
+  "not_qualified": [
+    "fixed-score or mapped-gradient numerical parity",
+    "all-FP32 gradient arithmetic or actual optimizer-state dtype",
+    "multi-document packing isolation in this arm",
+    "finite checkpoint/export weights or inference forward",
+    "optimizer recovery",
+    "dense long-context capacity",
+    "performance or framework/layout selection",
+    "real-data training, RL or release"
+  ]
+}

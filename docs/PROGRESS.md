@@ -93,6 +93,19 @@ checkpoint evidence, not HF forward parity, optimizer recovery, multi-document
 isolation, dense long-context capacity, a selected layout or serious-training
 qualification. The final scheduler accounting record was not collected.
 
+The [TRL S512 counterpart](../qualification/tensorwave/trl-s512-pp1-comparison-20261223.json)
+completed three four-GPU updates with the same parent, 16 synthetic conversations
+and global batch as the Megatron PP1/CP4 arm. Each update contains 5,588 input
+tokens and 1,998 supervised targets; prepared token/mask/label arrays match
+across frameworks. All three TRL logged losses and gradient norms are finite,
+and the on-site helper reports 399 exact BF16 checkpoint/export tensor pairs.
+Independent review verifies 364 collected metadata files and the report
+assertions; full weights remain on site. Step-two losses differ (`0.3112093`
+TRL, `0.3562104` Megatron). Different kernels, parallelism and gradient arithmetic
+remain explicit, and numerical agreement, performance and export finiteness
+are unqualified. This short synthetic fixture does not establish multi-document
+isolation, recovery or dense long-context capacity.
+
 Shared Slurm `Site` configurations now support explicit [read-only container
 overlays](../qualification/tensorwave/readonly-eval-overlay-20261223.json). All 314 focused checks pass, with 26 independently repeated cases and
 unchanged identities/rendering for sites without overlays. A real CPU step using
@@ -184,6 +197,17 @@ BF16/SDPA export readback passed, and the same 64-item evaluation scored 49
 versus the SFT parent's 50. The allocation was released. Original receipts stay
 unchanged; resident tensor equality, RNG/cursor replay, learning gain and
 full-pipeline qualification remain unverified.
+
+The separate [saved RL checkpoint-to-export comparison](../qualification/prime_rl/tensorwave/native-step4-saved-model-export-20261223.json)
+passes on TensorWave with Hub `9a90fe7` in the stock writer's Torch 2.11 ROCm
+runtime. All 399 saved FP32 model tensors are finite and match the HF export
+byte-for-byte after the native BF16 cast. Four CPU controls pass, including
+corruption and misleading dtype/shape metadata. The full check takes 186 seconds
+and 6.85 GiB peak host memory; the initial missing-timing-tool failure is retained.
+HF config still declares FP32 while serialized tensors are BF16. Full weights
+remain on site; independent local review covers metadata, reports and tiny
+fixtures. Saved-model correspondence is now checked. Optimizer/RNG recovery,
+resident equality and the previously failed numerical parity remain unqualified.
 
 Four eligible subsets of the [original Prelude v3 data](../qualification/tensorwave/v3-data-subsets-20261223.json)—
 long-context, safety, short-think and the separate FinePDFs diagnostic—now pass
