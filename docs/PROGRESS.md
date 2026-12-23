@@ -7,6 +7,17 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 
 ## Scoped qualification evidence, 23 December
 
+The [64-case stationary BF16 score](reviews/captured-rollout-64case-bf16-20261223.json)
+completed native computation but failed the original numerical tail gates.
+Independent audit reproduces all 849,784 token deltas from retained normalized
+captures: pooled maximum absolute delta is 0.454607 (limit 0.2) and p99 is
+0.101934 (limit 0.1), while mean absolute delta and sampled-action K3 pass. Failures affect 63 of 64 cases and all eight
+engine pairs. The trainer was configured for BF16-rounded head outputs; both
+sampler receipts show FP32 head output from BF16 operands. That asymmetry is a hypothesis
+for the disagreement; a same-capture trainer-head experiment awaits a numerical
+result. The follow-up keeps whole-model BF16, 32K context and the original
+thresholds; Poro historical settings and full-pipeline qualification remain separate.
+
 Four eligible subsets of the [original Prelude v3 data](../qualification/tensorwave/v3-data-subsets-20261223.json)—
 long-context, safety, short-think and the separate FinePDFs diagnostic—now pass
 CPU-only native token/mask checks on TensorWave, with 12 rows yielding 14 matching

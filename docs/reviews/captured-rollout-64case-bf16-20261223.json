@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-23",
+  "kind": "captured_rollout_stationary_numerical_audit",
+  "status": "failed_original_tail_gates",
+  "simulation": false,
+  "actual_gpu_scoring_completed": true,
+  "scoring_exit_code": 2,
+  "scope": "Stationary scoring of all 64 retained English/Finnish math rollouts against their original parent with four trainer ranks and two original sampler engines. Authored 32768-token context; unit diagnostic advantages and zero learning rate. No regenerated or text-reencoded trajectories. This is not the complete nine-arm training workflow.",
+  "population": {
+    "cases": 64,
+    "groups": 16,
+    "cases_per_group": 4,
+    "environments": [
+      "english-math",
+      "finnish-math"
+    ],
+    "cases_per_environment": 32,
+    "compared_tokens": 849784,
+    "trainer_ranks": 4,
+    "original_sampler_engines": 2,
+    "engine_pairs": 8,
+    "ambiguous_request_attributions": 0,
+    "authored_context": 32768,
+    "sequence_tokens_min": 2697,
+    "sequence_tokens_max": 32768,
+    "cases_at_full_context": 2,
+    "compared_tokens_per_case_min": 1390,
+    "compared_tokens_per_case_max": 32680
+  },
+  "identities": {
+    "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+    "checkpoint": "sha256:6faea77d5558f2d4f654fcf2293c87c3528ea74200bde35bab30286a8b0c83b1",
+    "inputs": "sha256:21cc9c3daf2b1c7108db84a0998ca540bae953d6a9d41ed6a64f2b891e45b7f5",
+    "policy_version": 0,
+    "tokenizer": "sha256:a76c295bbb6d11f893657b9fc2a782f73b22177bd5099918c4f7d33b367adb69"
+  },
+  "source": {
+    "trainer_actual_revision": "c8cd1093213dc67a0955b6ee430701a75ca9ee77",
+    "sampler_actual_revision": "1b645e757070da59738a35de7998c8a37e7cc25e",
+    "trainer_source_inventory_sha256": "f6b102b917a1ac65e25b2cbf6dbf80ebf8490e2f398c6bddaf542f3253b21752",
+    "sampler_source_inventory_sha256": "6691304cb5fa35de841b406578116ca20a2563fb8ead48abc8242a00ce3bab06",
+    "capture_verifier_revision": "e9189ad7cf410c26a8f9e27ad935a4ae289edb53",
+    "comparison_module_sha256": "d65425da82cb322082ce5ff63ad788be0b41a023d6aaad6136621e6c3cec104e",
+    "checker_sha256": "201b5aa627929295e19e1e0db09f58b3a02089ce0d51653262508de8a2c6fdf9",
+    "public_scorer_followup": "https://github.com/LumiOpen/prime-rl/pull/11",
+    "public_source_reference": "1d5e5d30e3dfc945c638d3ee5a27c7071d3590a8",
+    "boundary": "Execution used the retained actual trainer/sampler source identities above. The newer public reference was not the checkout executed by this run and inherits no GPU qualification."
+  },
+  "runtime": {
+    "site": "tensorwave",
+    "model_compute_dtype": "bfloat16",
+    "trainer_matmul_precision": "highest",
+    "container_sha256": "sha256:bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "trainer_environment_manifest": "sha256:1332bc0ae7cde0b6be02b73deb29a1c66202f7eda7c5d016a61bbaa17f9eed65",
+    "sampler_environment_manifest": "sha256:bc2aa04467c5520265a4bbc0645772102b5173db3348755fd5513f07b696dbfa",
+    "native_bf16_recipe": {
+      "blas_preference": "cublas",
+      "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+      "provider_sha256": "3e26de580413ee8087790b851441622068caf766873bcefcbe7fd7d4fbb30cf3",
+      "sampler_linear": "torch",
+      "sampler_runtime_sha256": "d564d81e75b2b4ed1a9a8b097e542dd0f6faa2dd8583ba65d4b9bc899e2f3e93",
+      "trainer_runtime_sha256": "27f72d050c282aad1dbad1176ba3f4cd94ae5991002e5060aab788792a0153e1"
+    }
+  },
+  "sampling_admission": {
+    "settings": "observed_server_resolved",
+    "client_sampling_observation": "absent",
+    "temperature": 1,
+    "normalization": "full_vocabulary",
+    "logprob_transport": "exact_after_declared_cast",
+    "limitations": "Server-resolved receipts establish the scored sampling convention; absent client observations are not reconstructed."
+  },
+  "thresholds": {
+    "limits": {
+      "max_abs_delta": 0.2,
+      "mean_abs_delta": 0.02,
+      "mean_sampled_action_k3_fp64": 0.002,
+      "p99_abs_delta": 0.1
+    },
+    "unchanged": true,
+    "min_cases": 4,
+    "min_compared_tokens_per_case": 16,
+    "logprob_floor": -100,
+    "preregistration": "not_verified",
+    "scope": "Original engineering tripwires applied unchanged to pooled tokens, every case and every engine pair; this audit does not independently establish preregistration."
+  },
+  "metrics": {
+    "importance_ratio_max": 1.437083317132151,
+    "importance_ratio_mean": 1.0000339677763168,
+    "importance_ratio_min": 0.634697500048942,
+    "importance_ratio_population_std": 0.02616995401716904,
+    "max_abs_delta": 0.4546067714691162,
+    "mean_abs_delta": 0.013189093306838132,
+    "mean_sampled_action_k3_fp64": 0.0003419897140455123,
+    "p50_abs_delta": 0.0020603761076927185,
+    "p95_abs_delta": 0.061128199100494385,
+    "p99_abs_delta": 0.10193395614624023,
+    "signed_mean_delta": -0.0003080219377286841,
+    "tokens": 849784
+  },
+  "failed_gate_counts": {
+    "cases": {
+      "max_abs_delta": 55,
+      "mean_abs_delta": 0,
+      "mean_sampled_action_k3_fp64": 0,
+      "p99_abs_delta": 48,
+      "units_with_any_failure": 63
+    },
+    "engine_pairs": {
+      "max_abs_delta": 8,
+      "mean_abs_delta": 0,
+      "mean_sampled_action_k3_fp64": 0,
+      "p99_abs_delta": 7,
+      "units_with_any_failure": 8
+    },
+    "pooled": {
+      "max_abs_delta": 1,
+      "mean_abs_delta": 0,
+      "mean_sampled_action_k3_fp64": 0,
+      "p99_abs_delta": 1,
+      "units_with_any_failure": 1
+    }
+  },
+  "failed_comparisons": 120,
+  "tail_token_counts": {
+    "absolute_delta_over_0_1": 9186,
+    "absolute_delta_over_0_2": 202
+  },
+  "distribution_observations": {
+    "both_languages_fail_max_and_p99": true,
+    "all_four_8192_token_sequence_length_bands_fail_max_and_p99": true,
+    "largest_error_environment": "finnish-math",
+    "largest_error_absolute_token_index_zero_based": 70,
+    "largest_error_completion_index_zero_based": 2,
+    "largest_error_repeats_across_cases": true,
+    "interpretation": "Failures occur in short and long sequences. These descriptive aggregates do not identify a numerical cause."
+  },
+  "metric_definition": "delta=trainer_logp-sampler_logp; ratio=exp(delta); k3_fp64_recomputed=expm1(delta)-delta. Algebra follows Prime's mismatch diagnostic; fp64 recomputation is not its fp32 arithmetic. Fixed-score k3 is pointwise; rollout k3 is an empirical sampled-action diagnostic, never exact KL.",
+  "aggregation": "Unweighted token pooling; nearest-rank percentiles; population standard deviation. Limits also apply per case and engine pair.",
+  "head_precision": {
+    "trainer_source_and_scoring_flag": false,
+    "sampler_configured_flag": true,
+    "sampler_observed_fp32_head_engines": 2,
+    "sampler_observed_projection_modules_per_engine": 252,
+    "sampler_observed_logits_method": "monkey_patch_fp32_lm_head.<locals>._patched_get_logits",
+    "sampler_logits_source_sha256": "05adefb9d652712761c31d68027bbc64ffb59376b03335e40211bedcea0f1fa1",
+    "trainer_path": "FusedOutputLinear with fp32_output=false: BF16 matrix product is cast to FP32 after output rounding.",
+    "sampler_path": "BF16 operands with torch.mm(out_dtype=torch.float32), retaining FP32 output before normalization.",
+    "config_transport": "Complete source_trainer and scoring trainer configurations both retain false; no dropped flag was found in native model_dump/TOML transport.",
+    "causal_status": "Unproven. The observed arithmetic asymmetry motivates a controlled comparison; it does not establish the cause of the failed tails."
+  },
+  "controlled_followup": {
+    "scientific_delta": "trainer.model.enable_fp32_lm_head: false -> true",
+    "status": "awaiting_new_numerical_result",
+    "scope": "Same 64 retained captures, original checkpoint, sampling settings, providers, 32768-token context and thresholds. Whole-model compute remains BF16.",
+    "native_runtime_source_changed": false,
+    "poro_historical_recipe_changed": false,
+    "qualification": "No follow-up GPU result or numerical pass is claimed by this receipt."
+  },
+  "independent_audit": {
+    "collection_files_verified": 242,
+    "original_report_fields_and_all_token_deltas_recomputed_exactly": true,
+    "independent_numpy_summary_agrees_within_floating_summation_rounding": true,
+    "method": "Verified all collected hashes and archive, reran the pinned offline comparator over normalized trainer/sampler captures, independently recomputed numerical summaries and grouped by case, engine, language, sequence length and token position. No GPU work or threshold changes in the audit.",
+    "receipt": {
+      "sha256": "3ecab42cd4cf9dd55d4f66e85f8d8d2d4d4eee9c39cc2b4595befb2856421a5f",
+      "bytes": 92158
+    },
+    "precision_source_audit": {
+      "sha256": "fd31f0cfe57359c0f6e72c7146e59578c35cc9babf8bb24affb18d44cbd6cc92",
+      "bytes": 4388
+    },
+    "audit_program": {
+      "sha256": "0f974ea045f945ebf3d6354da207655115673dc019f4cb030d2e6492f6ab9271",
+      "bytes": 6627
+    }
+  },
+  "evidence": {
+    "collection_archive": {
+      "sha256": "baf0fdf8f79a07a68f80d646e0431ac620b2334001fe530f839709506cb9d15c",
+      "bytes": 70789821
+    },
+    "result.json": {
+      "sha256": "89bdb8659c6c3adf63ccd0739f14ed897df8984e76d27708d6eefaa0c7503a49",
+      "bytes": 220883251
+    },
+    "trainer.json": {
+      "sha256": "9cabf7c0c3815813fd59efaa3041428b262c85cedd9decc05e8db9ddf3fe48e3",
+      "bytes": 103319207
+    },
+    "sampler.json": {
+      "sha256": "548ea7353819c1447ff4fd878d5ae96c6bbbf50c8bcf84d503946c561c37491b",
+      "bytes": 77752684
+    },
+    "probes.json": {
+      "sha256": "980770df92d5264a55b9eea4bbccd918d794c504da6bde0a31856c0292a506eb",
+      "bytes": 24896687
+    },
+    "scoped-tolerance.json": {
+      "sha256": "4f2c97a6eb69604c308c947a82db40ccf877362808573dae174c860c9c0779cc",
+      "bytes": 19291
+    },
+    "effective-configs.json": {
+      "sha256": "ef568507440915162fe2fc6c78622ad268a1b71af55cae41ee3710f6dd948ba9",
+      "bytes": 12541
+    },
+    "captured.json": {
+      "sha256": "ef4ecca7bbc6001e00179aa797ce2bbf0e81391278309f31e0043d1c8f841c38",
+      "bytes": 64180349
+    },
+    "collection_manifest": {
+      "sha256": "fa8cabd6492fe46bb075e3eea025920163ce05ac633519767602bcc7a2a0fca0",
+      "bytes": 38023
+    }
+  },
+  "limits": [
+    "Sampled-action K3 is an empirical diagnostic, not exact distribution KL; FP64 recomputation is not the trainer logged FP32 reduction.",
+    "The collection intentionally excludes the trainer subtree. Complete normalized captures and retained journals were audited; raw rank token exports were not independently recovered in this collection.",
+    "A stationary comparison does not qualify checkpoint reloads, nonzero-learning-rate updates, optimizer recovery, learning stability, throughput or the complete nine-arm workflow.",
+    "Original failure and thresholds remain retained. No public recipe correction or whole-current-head GPU qualification is implied."
+  ],
+  "scope_review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "verdict": "ACCEPT",
+    "scope": "Compared supplied receipt/prose with supplied audit summaries; no tools, GPU work, raw-evidence inspection or recomputation by the reviewer.",
+    "packet_sha256": "68af940192928178df1793ef41b9a9fcb119760bf3ae55c268e501360d1a2739",
+    "review_sha256": "94ab8c23bffd60d13d09e74739edf9242a31399b9dd608c59ea3989c1c5e1820",
+    "response_sha256": "dcf19c71ce7028e0fbf8630f5fac1e706b02917f385062c03851ee9629db2e9b",
+    "disposition": "All four non-blocking wording clarifications applied: normalized-capture attribution, unambiguous failure-unit key, narrower distribution sentence and explicit follow-up scope."
+  }
+}
