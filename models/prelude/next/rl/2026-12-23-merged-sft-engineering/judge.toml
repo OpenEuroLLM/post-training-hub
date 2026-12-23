@@ -1,0 +1,24 @@
+data_parallel_rpc_port = 13372
+gpu_memory_utilization = 0.75
+output_dir = "${RUN_OUTPUT}/native/judge"
+
+[model]
+name = "${JUDGE_MODEL}"
+dtype = "bfloat16"
+max_model_len = 49152
+enforce_eager = true
+
+[parallel]
+tp = 2
+dp = 1
+
+[server]
+host = "127.0.0.1"
+port = 8242
+
+[vllm_extra]
+generation_config = "vllm"
+max_num_seqs = 8
+
+[log]
+json_logging = true

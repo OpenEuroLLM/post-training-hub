@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "kind": "merged_sft_stock_rl_recipe_packaging_validation",
+  "date": "2026-12-23",
+  "scope": "Documentation/configuration packaging of the retained run. No native changes, GPU execution or full-suite rerun in this packaging task.",
+  "native_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+  "qualification": false,
+  "release_eligible": false,
+  "focused_validation": {
+    "status": "passed",
+    "checks_passed": 268,
+    "python": "3.12.3",
+    "pydantic": "2.14.4",
+    "recorded_site_pydantic": "2.13.4",
+    "scope_limit": "CPU config validation is not a reconstruction of the GPU runtime; its effective dumps equal all seven retained site-preflight dumps.",
+    "checks": [
+      "Seven templates reconstruct sealed original TOML bytes and parsed values through only five path substitutions, including both unexecuted resume configs.",
+      "All seven configs pass the actual pinned native classes and match retained effective JSON; imported native source files match sealed source inventory.",
+      "Five start and five planned resume argv match retained commands after only runtime/config path binding.",
+      "Operator snippet handles escaped paths, refuses missing pins and relative paths under optimized Python, rejects WORK/RUN_OUTPUT mismatch, existing config directory and populated native output tree.",
+      "Exact two data hashes and row counts; image and overlay pins; 31 judge file pins; observed package versions and overlay math module pin.",
+      "Source gitlinks, JSON syntax, local Markdown link targets and private-path scan."
+    ],
+    "retained_validation_evidence": {
+      "bytes": 71253,
+      "sha256": "28442e362c03308eb8501d01abb99dc07b014701249e9cfbbf5c6cd8b5b6d443"
+    }
+  },
+  "reviews": [
+    {
+      "actual_model": "gemini-4-neon",
+      "requested_model": "gemini-4-neon",
+      "reasoning_effort": "high",
+      "finish_reason": "stop",
+      "input_pins": {
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/README.md": "6e7be556a76e058a241289157ba727420ce9c8cb6b383c39a054a61aa852866f",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/OPERATOR.md": "aa9c50610ab672d65531094c62e47aae35a7de4d250c012699b8064d6c13d1e9",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/RECOVERY.md": "258b09edcf656c348684f522efb7681908f08cef0f7dae2d9910eb47b5adc5b8",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/bindings.example.json": "fb3891e429a42decc52e38ff3232740c3504ce25e3bb2b0008ebde7ab04f44e5",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/input-pins.json": "3aaacce5bc18399cc4e41d34c9215bfa6a54d5ae136f252e4f17055e0ef27d77",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/PROVENANCE.json": "a97fe81050461549e662db6ec729448b2b59c53e7caad2b016f90846bb2292c9",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/runtime-pins.json": "cd783049d0d9f57bbf156d05eed6e23f41fd7568f14573d0eeff37102ed5aba8"
+      },
+      "response_sha256": "3fc3bfc21ef30f5d50fbd1b491bd1824408bc94770af1a460ef6e42f3622a840",
+      "tools": false,
+      "round": 1,
+      "verdict": "Usable with revisions",
+      "scope": "Reading-only human guide review",
+      "review_text_sha256": "7a1e51d395b837b6a2cf356e21ebd8b4e889d1ec09abd1f938d42749925ebe55"
+    },
+    {
+      "actual_model": "claude-opus-5-5",
+      "requested_model": "Claude-Opus-5-5",
+      "reasoning_effort": "high",
+      "finish_reason": "stop",
+      "input_pins": {
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/README.md": "6e7be556a76e058a241289157ba727420ce9c8cb6b383c39a054a61aa852866f",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/OPERATOR.md": "aa9c50610ab672d65531094c62e47aae35a7de4d250c012699b8064d6c13d1e9",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/RECOVERY.md": "258b09edcf656c348684f522efb7681908f08cef0f7dae2d9910eb47b5adc5b8",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/bindings.example.json": "fb3891e429a42decc52e38ff3232740c3504ce25e3bb2b0008ebde7ab04f44e5",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/input-pins.json": "3aaacce5bc18399cc4e41d34c9215bfa6a54d5ae136f252e4f17055e0ef27d77",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/PROVENANCE.json": "a97fe81050461549e662db6ec729448b2b59c53e7caad2b016f90846bb2292c9",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/runtime-pins.json": "cd783049d0d9f57bbf156d05eed6e23f41fd7568f14573d0eeff37102ed5aba8",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/judge.toml": "43578a5cdd0f6c4efc8f78517da40eba468c6ad955cc7752b97ef03469d6ae8f",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/orchestrator.resume.toml": "b29c0b4432525b2c4cd2e38e3ea2f1220f6f4c9bb7435f2e874f8d772fa9f9f4",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/orchestrator.start.toml": "49ec77038e63486f486445dbd15e7f01799e71034f0d01312b32401cc03a02b9",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/policy-0.toml": "db3ced0bb07736d1c4fed6da6ad72f2f1d1ab295abaa02604293d8defadf25a4",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/policy-1.toml": "d773627fb89ea6d7701485411cc28ff708c2625aa5bbbd5e958b489335173a26",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/trainer.resume.toml": "74acd9e7d41cc475ea0f3f9e2a00ed7a9a201453e9cf4dc03dbe7c29e989d57f",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/trainer.start.toml": "009fba94a5fa2790714af7a6ad9113ac3da5f766af2c558e1a5f7a23d6c19a4c"
+      },
+      "response_sha256": "48085de087a6e0cc489ed92e35d3e6439239aa0f835ffb0bcdfc314ce3b3ce7b",
+      "tools": false,
+      "round": 1,
+      "verdict": "Changes requested: minor documentation/preparation",
+      "scope": "Reading-only correctness/configuration review",
+      "review_text_sha256": "5bb43a9d2d7ea5cae43f4b0640e81d8470f26ab54498779130ddead6c984acaf"
+    },
+    {
+      "actual_model": "gemini-4-neon",
+      "requested_model": "gemini-4-neon",
+      "reasoning_effort": "high",
+      "finish_reason": "stop",
+      "input_pins": {
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/README.md": "9df9aab8c0cd33d4f7804efc273ceda8357aef4390c363e10c39e7e0b53d6910",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/OPERATOR.md": "b245afac1e43d8f6e49ddc9dd50c8dbb29a4b7b01409fa3f9c1fb17d65f673af",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/RECOVERY.md": "1fb9d1de4ed436c445053e011381d4b1e5dd9f843259abb6d53c9e5142d4c136",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/bindings.example.json": "ecb036063a8759a750e6a892d2f819293ce3cf59d15b099c06e7b688723a0b47",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/input-pins.json": "3aaacce5bc18399cc4e41d34c9215bfa6a54d5ae136f252e4f17055e0ef27d77",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/PROVENANCE.json": "a97fe81050461549e662db6ec729448b2b59c53e7caad2b016f90846bb2292c9",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/runtime-pins.json": "dfcab183768667c7b86ab9093ede20c35b187ec57d677f33ca48b6bea5a9be62",
+        "qualification/prime_rl/tensorwave/native-merged-sft-updates-20261223.json": "8b2d19f95c4a57417a7669a3c10765e1958879b4ed536552c5a324d562842df0"
+      },
+      "response_sha256": "91ac6a36b0baefddfa502edd877a8bf674542de3d8327f9adaeb44a5dad1a66b",
+      "tools": false,
+      "round": 2,
+      "verdict": "Usable as-is; minor non-blocking polish",
+      "scope": "Reading-only human guide review",
+      "review_text_sha256": "f8c1733029135f9121f6d2c6f1af2467823ec4e4ec7a416d3867ea354b259a59"
+    },
+    {
+      "actual_model": "claude-opus-5-5",
+      "requested_model": "Claude-Opus-5-5",
+      "reasoning_effort": "high",
+      "finish_reason": "stop",
+      "input_pins": {
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/README.md": "9df9aab8c0cd33d4f7804efc273ceda8357aef4390c363e10c39e7e0b53d6910",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/OPERATOR.md": "b245afac1e43d8f6e49ddc9dd50c8dbb29a4b7b01409fa3f9c1fb17d65f673af",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/RECOVERY.md": "1fb9d1de4ed436c445053e011381d4b1e5dd9f843259abb6d53c9e5142d4c136",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/bindings.example.json": "ecb036063a8759a750e6a892d2f819293ce3cf59d15b099c06e7b688723a0b47",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/input-pins.json": "3aaacce5bc18399cc4e41d34c9215bfa6a54d5ae136f252e4f17055e0ef27d77",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/PROVENANCE.json": "a97fe81050461549e662db6ec729448b2b59c53e7caad2b016f90846bb2292c9",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/runtime-pins.json": "dfcab183768667c7b86ab9093ede20c35b187ec57d677f33ca48b6bea5a9be62",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/judge.toml": "43578a5cdd0f6c4efc8f78517da40eba468c6ad955cc7752b97ef03469d6ae8f",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/orchestrator.resume.toml": "b29c0b4432525b2c4cd2e38e3ea2f1220f6f4c9bb7435f2e874f8d772fa9f9f4",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/orchestrator.start.toml": "49ec77038e63486f486445dbd15e7f01799e71034f0d01312b32401cc03a02b9",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/policy-0.toml": "db3ced0bb07736d1c4fed6da6ad72f2f1d1ab295abaa02604293d8defadf25a4",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/policy-1.toml": "d773627fb89ea6d7701485411cc28ff708c2625aa5bbbd5e958b489335173a26",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/trainer.resume.toml": "74acd9e7d41cc475ea0f3f9e2a00ed7a9a201453e9cf4dc03dbe7c29e989d57f",
+        "models/prelude/next/rl/2026-12-23-merged-sft-engineering/trainer.start.toml": "009fba94a5fa2790714af7a6ad9113ac3da5f766af2c558e1a5f7a23d6c19a4c",
+        "qualification/prime_rl/tensorwave/native-merged-sft-updates-20261223.json": "8b2d19f95c4a57417a7669a3c10765e1958879b4ed536552c5a324d562842df0"
+      },
+      "response_sha256": "8b1bd648f16e971b275a356d3630b0c7ba6ac90654ff78acf714cceb6f9e0b0f",
+      "tools": false,
+      "round": 2,
+      "verdict": "Approve with minor non-blocking follow-ups",
+      "scope": "Reading-only correctness/configuration review",
+      "review_text_sha256": "bbf8bc4ee6cba163dffd4fd4108ab7d796a89b62671864ed16668daf9c7d17e8"
+    }
+  ],
+  "disposition": {
+    "neon_round1": [
+      "Moved binding and setup to OPERATOR.md; shortened researcher README to scope, inputs, overview and separate inspection.",
+      "Documented sha256:<64 lowercase hex digits>; final worksheet uses an explicit nonmatching replacement marker.",
+      "Added exact source-relative PYTHONPATH and environment variable table.",
+      "Split unchanged argv into three readiness phases; named native config classes and interpreter.",
+      "Enforced WORK/RUN_OUTPUT equality and defined standalone readback interpreter/reference paths."
+    ],
+    "opus_round1": [
+      "Replaced assert-based materialization checks with explicit refusals.",
+      "Rejected mismatched WORK and existing native output tree.",
+      "Reviewer withdrew the missing training-receipt finding in round 2 after reading the existing committed receipt; new standalone receipt is separate.",
+      "Defined explicit Hub checkout, readback interpreter, Stage 1 reference and fresh standalone output.",
+      "Clarified original pre-substitution config hashes versus template/bound-copy hashes."
+    ],
+    "neon_round2": [
+      "Added worksheet SHA format marker; clarified that WORK is chosen next and writable runtime subdirectories must be created before launch."
+    ],
+    "opus_round2": [
+      "Linked separate export observation receipt and added float32-config/BF16-header caveat without asserting trainer tensor correspondence.",
+      "Named exact tomllib.loads plus native model_validate/model_dump loader and pinned BaseConfig None-sentinel validator; seven effective dumps already compared successfully.",
+      "Recovery reuses already-bound resume files in original WORK/config; preparation is not rerun over an existing attempt.",
+      "Explained recorded argv has no configured VLLM_API_KEY and native unset fallback; deployment backend/router ports do not launch listeners in standalone mode.",
+      "Public readback instructions assign the bounded step to its operator and point to the existing probe; private team root ownership is not a public API requirement."
+    ],
+    "parent_review": [
+      "Corrected ROCm device mapping: ROCR physical tokens, HIP/CUDA/GPU_DEVICE_ORDINAL local indices.",
+      "Removed unnecessary separately-agreed wording from unexecuted recovery instructions."
+    ],
+    "post_review_scope": "Round-2 reviewed input pins are retained above. Final non-blocking follow-ups, standalone receipt link and this validation record were checked locally; no third model review or new GPU execution was claimed."
+  },
+  "source_coordinator_review": "Stock rl has one inference config. Directly composing the recorded policy config with two inference GPUs changes it to DP2/api_server_count2, while the recorded deployment has two independent TP1 API/RPC services. A coordinator experiment must set native shared fields explicitly and qualify that different deployment; it does not replace the recorded argv.",
+  "preserved_limits": [
+    "Three trainer updates with 32K signal; overall worker shutdown failed.",
+    "Mean first-batch K3 and original maximum-error limit failed; trainer BF16 output head and sampler FP32 output head differ.",
+    "Planned checkpoint-3 resume through update 4 never ran.",
+    "Data/runtime acquisition prerequisites remain operator supplied; no raw assets included.",
+    "Standalone export readback/evaluation does not admit the failed attempt to ordinary Hub postrun or establish learning quality."
+  ],
+  "evidence": [
+    "../../../../../qualification/prime_rl/tensorwave/native-merged-sft-updates-20261223.json",
+    "../../../../../qualification/prime_rl/tensorwave/native-step3-export-readback-eval-20261223.json"
+  ],
+  "final_recipe_input_pins": {
+    "OPERATOR.md": {
+      "bytes": 12265,
+      "sha256": "b5f2dc2321b2af6e3b88ed294f77f65a86c870e6e46bd0928140b418ba6d2690"
+    },
+    "PROVENANCE.json": {
+      "bytes": 3712,
+      "sha256": "a97fe81050461549e662db6ec729448b2b59c53e7caad2b016f90846bb2292c9"
+    },
+    "README.md": {
+      "bytes": 5344,
+      "sha256": "170fc40eb368da971cc07110a79b9ba660a1c8c5a1b7f3f5869be8f12c689161"
+    },
+    "RECOVERY.md": {
+      "bytes": 2505,
+      "sha256": "d7e86c06792bbfe4a53b252fa5768eb881e3439d74bd4bcec5630cef6da84f0d"
+    },
+    "bindings.example.json": {
+      "bytes": 1741,
+      "sha256": "fb9e83e3c8c20614f8f56c3e68339a7ac21f21c855e9bcb6ebcc0bf9128ffe9e"
+    },
+    "input-pins.json": {
+      "bytes": 1128,
+      "sha256": "3aaacce5bc18399cc4e41d34c9215bfa6a54d5ae136f252e4f17055e0ef27d77"
+    },
+    "judge.toml": {
+      "bytes": 350,
+      "sha256": "43578a5cdd0f6c4efc8f78517da40eba468c6ad955cc7752b97ef03469d6ae8f"
+    },
+    "orchestrator.resume.toml": {
+      "bytes": 5610,
+      "sha256": "b29c0b4432525b2c4cd2e38e3ea2f1220f6f4c9bb7435f2e874f8d772fa9f9f4"
+    },
+    "orchestrator.start.toml": {
+      "bytes": 5614,
+      "sha256": "49ec77038e63486f486445dbd15e7f01799e71034f0d01312b32401cc03a02b9"
+    },
+    "policy-0.toml": {
+      "bytes": 1483,
+      "sha256": "db3ced0bb07736d1c4fed6da6ad72f2f1d1ab295abaa02604293d8defadf25a4"
+    },
+    "policy-1.toml": {
+      "bytes": 1483,
+      "sha256": "d773627fb89ea6d7701485411cc28ff708c2625aa5bbbd5e958b489335173a26"
+    },
+    "runtime-pins.json": {
+      "bytes": 6433,
+      "sha256": "dfcab183768667c7b86ab9093ede20c35b187ec57d677f33ca48b6bea5a9be62"
+    },
+    "trainer.resume.toml": {
+      "bytes": 2250,
+      "sha256": "74acd9e7d41cc475ea0f3f9e2a00ed7a9a201453e9cf4dc03dbe7c29e989d57f"
+    },
+    "trainer.start.toml": {
+      "bytes": 2254,
+      "sha256": "009fba94a5fa2790714af7a6ad9113ac3da5f766af2c558e1a5f7a23d6c19a4c"
+    }
+  }
+}

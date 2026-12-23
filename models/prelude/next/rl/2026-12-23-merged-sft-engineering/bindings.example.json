@@ -1,0 +1,68 @@
+{
+  "note": "Operator worksheet, not a native or Hub runtime schema. The OPERATOR.md snippet substitutes only paths; the operator applies runtime and placement explicitly.",
+  "paths": {
+    "POLICY_MODEL": "/models/newly-audited-sft-merge",
+    "JUDGE_MODEL": "/models/pinned-Qwen3.8-27B",
+    "DATA_MATH_EN": "/datasets/retained-math-en",
+    "DATA_JUDGE": "/datasets/retained-judge-eu31-think.jsonl",
+    "RUN_OUTPUT": "/scratch/new-merged-sft-rl"
+  },
+  "policy_inventory_sha256": "sha256:REPLACE_WITH_AUDITED_POLICY_INVENTORY",
+  "runtime": {
+    "native_source": "/source/prime-rl-499fb3d",
+    "python": "/runtime/python/bin/python",
+    "uv": "/runtime/bin/uv",
+    "image": "/containers/primus_v26.2_moefix.sif",
+    "dependency_overlay": "/containers/dependencies.squashfs",
+    "dependency_pythonpath": "/opt/prime-deps",
+    "nltk_data": "/resources/nltk_data",
+    "fasttext_lid_path": "/resources/lid.176.bin",
+    "network_interface": "SITE_INTERFACE"
+  },
+  "placement": {
+    "site": "tensorwave",
+    "nodes": 1,
+    "backend": "rocm",
+    "allocation_visible_devices": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "role_indices": {
+      "trainer": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "policy-0": [
+        4
+      ],
+      "policy-1": [
+        5
+      ],
+      "judge": [
+        6,
+        7
+      ],
+      "orchestrator": []
+    },
+    "ports": {
+      "policy-0_api": 8240,
+      "policy-1_api": 8241,
+      "judge_api": 8242,
+      "policy-0_rpc": 13370,
+      "policy-1_rpc": 13371,
+      "judge_rpc": 13372,
+      "nccl": 29541,
+      "torchrun": 29542
+    },
+    "start_budget_seconds": 1800,
+    "cleanup_reserve_seconds": 300
+  }
+}

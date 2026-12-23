@@ -1,0 +1,133 @@
+output_dir = "${RUN_OUTPUT}/native/trainer"
+matmul_precision = "highest"
+max_steps = 3
+enable_router_replay = false
+memory_profiler_path = "None"
+bench = "None"
+trace_path = "None"
+dist_timeout_seconds = 3600
+heartbeat = "None"
+metrics_server = "None"
+max_concurrent_runs = 1
+enable_token_export = true
+
+[wandb]
+project = "prelude-disposable-qualification"
+name = "merged-stock-start-trainer"
+offline = true
+
+[model]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+vlm = "None"
+conversion_dir = "None"
+seq_len = 32768
+attn = "flash_attention_2"
+compile = "None"
+fsdp_cpu_offload = false
+optim_cpu_offload = false
+reshard_after_forward = true
+dp_replicate = 1
+ep = 1
+ep_comm_backend = "torch"
+deepep_num_sms = 20
+deepep_token_chunk_size = "None"
+cp = 1
+cp_style = "ring"
+impl = "hf"
+optimization_dtype = "float32"
+reduce_dtype = "float32"
+moe_router_dtype = "float32"
+moe_use_grouped_mm = true
+quantization = "None"
+index_cache = "None"
+freeze_moe_router = false
+lora = "None"
+fused_lm_head_token_chunk_size = 1024
+
+[model.ac]
+mode = "full"
+freq = 1
+targets = [
+    "norm",
+]
+
+[model.ac_offloading]
+pin_memory = true
+max_inflight_activations = 5
+
+[model.debug]
+num_layers = "None"
+random_init = false
+force_balanced_routing = false
+
+[tokenizer]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+chat_template = "None"
+
+[data]
+fake = "None"
+replay = false
+
+[loss]
+type = "default"
+dppo_mask_low = 0.2
+dppo_mask_high = 0.2
+adv_tau = 1.0
+kl_tau = 0.0
+
+[optim]
+lr = 1e-06
+weight_decay = 0.01
+max_norm = 1.0
+type = "adamw"
+betas1 = 0.9
+betas2 = 0.999
+
+[scheduler]
+type = "constant"
+
+[ckpt]
+output_dir = "None"
+interval = 1
+skip_gather_master_weights = false
+weights_only = false
+resume_step = "None"
+keep_last = 4
+keep_interval = "None"
+skip_progress = false
+skip_scheduler = false
+skip_dataloader = false
+skip_optimizer = false
+
+[ckpt.weights]
+save_sharded = true
+save_format = "safetensors"
+save_adapter_separately = false
+
+[weight_broadcast]
+type = "nccl"
+host = "0.0.0.0"
+port = 29541
+timeout = 1200
+inference_world_size = 2
+quantize_in_weight_transfer = false
+
+[rollout_transport]
+type = "filesystem"
+
+[log]
+level = "info"
+vf_level = "info"
+json_logging = true
+log_data = false
+interval = 5.0
+ranks_filter = [
+    0,
+]
+
+[gc]
+interval = 50
+
+[env_vars]

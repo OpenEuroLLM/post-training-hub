@@ -1,0 +1,304 @@
+pool_size = "None"
+eval = "None"
+pre_batch_filters = [
+    { type = "gibberish", enforce = false, token_id_threshold = 100000, logprob_offset = 2.0 },
+    { type = "repetition", enforce = false, window = 3000, prob_threshold = 0.99 },
+    { type = "zero_advantage", enforce = true },
+]
+post_batch_filters = [
+    { type = "gibberish", enforce = false, token_id_threshold = 100000, logprob_offset = 2.0 },
+    { type = "repetition", enforce = false, window = 3000, prob_threshold = 0.99 },
+    { type = "zero_advantage", enforce = true },
+]
+prime_monitor = "None"
+collect_inference_metrics = true
+inference_metrics_roles = "None"
+output_dir = "${RUN_OUTPUT}/native/trainer/run_default"
+tasks_per_minute = "None"
+batch_size = 16
+token_batch_size = "None"
+oversampling_factor = 2.0
+max_inflight_rollouts = 32
+group_size = 8
+seq_len = 32768
+num_train_workers = 4
+max_steps = 3
+max_off_policy_steps = 8
+bench = false
+heartbeat = "None"
+
+[wandb]
+project = "prelude-disposable-qualification"
+name = "merged-stock-start-orchestrator"
+offline = true
+
+[wandb.log_extras]
+samples = true
+distributions = true
+interval = 1
+sample_ratio = 1.0
+
+[algo]
+type = "grpo"
+min_group_reward = "None"
+max_group_reward = "None"
+min_group_reward_std = "None"
+
+[algo.sampling]
+source = "policy"
+
+[algo.length_penalty]
+type = "linear"
+num_output_tokens_weight = 0.05
+num_input_tokens_weight = 0.0
+num_turns_weight = 0.0
+think_end_token_id = 17
+
+[model]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+vlm = "None"
+lora = "None"
+
+[model.client]
+wait_for_ready_timeout = 1800
+base_url = [
+    "http://127.0.0.1:8240/v1",
+    "http://127.0.0.1:8241/v1",
+]
+api_key_var = "VLLM_API_KEY"
+skip_model_check = false
+dp_rank_count = 1
+admin_base_url = "None"
+elastic = "None"
+router_url = "None"
+
+[model.client.headers]
+
+[model.client.headers_from_env]
+
+[model.client.extra_headers_from_state]
+X-Session-ID = "trajectory_id"
+
+[[train.env]]
+max_turns = "None"
+max_input_tokens = "None"
+max_output_tokens = "None"
+max_total_tokens = "None"
+id = "math-env"
+name = "english-math"
+address = "None"
+ratio = 1.0
+group_size = 8
+
+[train.env.taskset]
+id = ""
+
+[train.env.taskset.task]
+judges = []
+
+[train.env.harness]
+id = "bash"
+forward_env = []
+disabled_tools = "None"
+edit = true
+search = false
+
+[train.env.harness.runtime]
+type = "subprocess"
+
+[train.env.harness.env]
+
+[train.env.timeout]
+setup = "None"
+rollout = "None"
+finalize = "None"
+scoring = "None"
+
+[train.env.retries.rollout]
+max_retries = 0
+include = []
+exclude = []
+
+[train.env.interception]
+type = "elastic"
+multiplex = 32
+
+[train.env.args]
+dataset_name = "${DATA_MATH_EN}"
+dataset_subset = "default"
+question_key = "problem"
+answer_key = "answer"
+math_verify_max_workers = 64
+math_verify_timeout = 60
+
+[train.env.extra_env_kwargs]
+max_seq_len = 32768
+
+[train.env.pool]
+type = "elastic"
+max_workers = "None"
+multiplex = 128
+
+[train.env.sampling]
+temperature = 1.0
+max_completion_tokens = 32768
+
+[train.env.sampling.extra_body]
+top_k = -1
+min_p = 0.0
+return_token_ids = true
+
+[train.env.algo]
+type = "grpo"
+min_group_reward = "None"
+max_group_reward = "None"
+min_group_reward_std = "None"
+
+[train.env.algo.sampling]
+source = "policy"
+
+[train.env.algo.length_penalty]
+type = "linear"
+num_output_tokens_weight = 0.05
+num_input_tokens_weight = 0.0
+num_turns_weight = 0.0
+think_end_token_id = 17
+
+[[train.env]]
+max_turns = "None"
+max_input_tokens = "None"
+max_output_tokens = "None"
+max_total_tokens = "None"
+id = "rubric-judge-env"
+name = "judge-eu31-think"
+address = "None"
+ratio = 1.0
+group_size = 8
+
+[train.env.taskset]
+id = ""
+
+[train.env.taskset.task]
+judges = []
+
+[train.env.harness]
+id = "bash"
+forward_env = []
+disabled_tools = "None"
+edit = true
+search = false
+
+[train.env.harness.runtime]
+type = "subprocess"
+
+[train.env.harness.env]
+
+[train.env.timeout]
+setup = "None"
+rollout = "None"
+finalize = "None"
+scoring = "None"
+
+[train.env.retries.rollout]
+max_retries = 0
+include = []
+exclude = []
+
+[train.env.interception]
+type = "elastic"
+multiplex = 32
+
+[train.env.args]
+custom_rm = true
+judge_model_path = "${JUDGE_MODEL}"
+rm_server_url = "http://127.0.0.1:8242"
+judge_prompt_style = "legacy"
+max_judge_tokens = 256
+dataset_path = "${DATA_JUDGE}"
+use_finnish = false
+system_prompt = ""
+language_reward_weight = 0.3
+language_reward_scope = "answer"
+
+[train.env.extra_env_kwargs]
+max_seq_len = 32768
+
+[train.env.pool]
+type = "elastic"
+max_workers = "None"
+multiplex = 128
+
+[train.env.sampling]
+temperature = 1.0
+max_completion_tokens = 32768
+
+[train.env.sampling.extra_body]
+top_k = -1
+min_p = 0.0
+return_token_ids = true
+
+[train.env.algo]
+type = "grpo"
+min_group_reward = "None"
+max_group_reward = "None"
+min_group_reward_std = "None"
+
+[train.env.algo.sampling]
+source = "policy"
+
+[train.env.algo.length_penalty]
+type = "linear"
+num_output_tokens_weight = 0.05
+num_input_tokens_weight = 0.0
+num_turns_weight = 0.0
+think_end_token_id = 17
+
+[train.sampling]
+temperature = 1.0
+max_completion_tokens = 32768
+
+[train.sampling.extra_body]
+
+[tokenizer]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+chat_template = "None"
+
+[renderer]
+thinking_retention = "None"
+name = "default"
+tool_parser = "qwen3"
+reasoning_parser = "think"
+enable_thinking = true
+
+[optim]
+lr = 1e-06
+
+[log]
+level = "info"
+vf_level = "info"
+json_logging = true
+log_data = false
+interval = 5.0
+
+[env_vars]
+
+[ckpt]
+interval = 1
+resume_step = "None"
+wait_for_weights_timeout = 1800
+keep_last = 4
+keep_interval = "None"
+skip_progress = false
+
+[weight_broadcast]
+type = "nccl"
+host = "127.0.0.1"
+port = 29541
+timeout = 1200
+quantize_in_weight_transfer = false
+inference_world_size = 2
+
+[rollout_transport]
+type = "filesystem"

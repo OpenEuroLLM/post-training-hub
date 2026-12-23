@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "scope": "Two exact 64-row engineering subsets; no raw data or acquisition credentials bundled.",
+  "selection": "First 64 physical JSONL rows from each retained source, copied without reserialization.",
+  "dataset_admission": "not assessed; no representative quality or release-data qualification",
+  "acquisition": "Obtain the authorized retained subsets from the data custodian. Immutable upstream revisions and public download locations were not retained; a similarly named download is not an exact reproduction. Different bytes require a separately named experiment and provenance.",
+  "files": {
+    "math-en/train.jsonl": {
+      "source_label": "klear_math_30k_en/train.jsonl",
+      "bytes": 26805,
+      "rows": 64,
+      "sha256": "d2ab4f220b2c24be71b38ac89704361ad842d233f2b0cd5cbad0d854b639f3df"
+    },
+    "judge-eu31-think.jsonl": {
+      "source_label": "prelude_rl_eu34_think_weighted.jsonl",
+      "bytes": 58844,
+      "rows": 64,
+      "sha256": "20797cb258720760c8014305f4c2927a58315107335c08ee8e1ce434bc1b82fd",
+      "raw_native_category_passrate_eligible_rows": 64
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "kind": "merged_sft_stock_rl_engineering_recipe",
+  "native": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "submodules": {
+      "deps/pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+      "deps/renderers": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+      "deps/research-environments": "e40d32690f74f4cdefff9dec4cdb654d63a59170",
+      "deps/verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a"
+    },
+    "files": {
+      "src/prime_rl/entrypoints/inference.py": {
+        "bytes": 7234,
+        "sha256": "9ebb20ea0a2918b4e4cae11a986b8d203ce9bf0c9d7ff37964749460c7ed473c"
+      },
+      "src/prime_rl/entrypoints/orchestrator.py": {
+        "bytes": 830,
+        "sha256": "b9d30fd71d3b836f1912b1488a8bd3e39122d8cf0d3239c12cd5b461c91597c5"
+      },
+      "src/prime_rl/entrypoints/trainer.py": {
+        "bytes": 784,
+        "sha256": "e94549c67544f9a17f21519be83f11b8ae6cef6cd422eb5f4efc8b8be4190767"
+      },
+      "src/prime_rl/trainer/rl/train.py": {
+        "bytes": 38998,
+        "sha256": "9389fe0f2c1392fcdfc4130f5725c55c232800d301b9db49f37776033c3209c6"
+      },
+      "src/prime_rl/trainer/rl/loss.py": {
+        "bytes": 16446,
+        "sha256": "102b14539a2aa7e4b807967f9c9caeaaa974373391a21602ce45b24414fb7863"
+      },
+      "src/prime_rl/orchestrator/orchestrator.py": {
+        "bytes": 45699,
+        "sha256": "2fdbda92aefe2051ab06d8f38695ccfb6e7e87ea86f16f36f4f19a7f77e81ae2"
+      },
+      "src/prime_rl/orchestrator/train_sink.py": {
+        "bytes": 14260,
+        "sha256": "55df3d3ea4eaa7c628d50e3380bfb870b5ec04b868e79a4e0897f0b139fb4413"
+      }
+    },
+    "source_modified_for_recorded_run": false
+  },
+  "recorded_config_pins": {
+    "trainer.start.toml": {
+      "bytes": 2500,
+      "sha256": "e5af3245b10a378076f8ec192ad949cf265259be08072733651ceeece859a68f"
+    },
+    "orchestrator.start.toml": {
+      "bytes": 6098,
+      "sha256": "302d38631f2919e78cc44b616996204e5c3f3562b24b02f21b5018980e26635b"
+    },
+    "policy-0.toml": {
+      "bytes": 1644,
+      "sha256": "c77fdb5234c7eaef26dd9daa6a4e690737e4277f504cffb8e8bdf06473d079f0"
+    },
+    "policy-1.toml": {
+      "bytes": 1644,
+      "sha256": "4eba70840aaabf89bf35f456f97df234a6f84e81248f053782fdd986765fbfda"
+    },
+    "judge.toml": {
+      "bytes": 451,
+      "sha256": "76902345eac40e51806cdf750ca4c93a9f0605e8dcece86d3d803b5612ef6dcd"
+    },
+    "trainer.resume.toml": {
+      "bytes": 2496,
+      "sha256": "52f72f4865cdca7937f50df1895db1052bf9d35331c8bea835cd6ac3a19c06fa"
+    },
+    "orchestrator.resume.toml": {
+      "bytes": 6094,
+      "sha256": "b442088de077e7aa6c6e2e22572cd045c52124d8411b4cfe8d39ce47cbb6a706"
+    }
+  },
+  "template_changes": [
+    "Replace five site path prefixes with explicit binding placeholders; all other TOML bytes remain unchanged."
+  ],
+  "recorded_parent": {
+    "inventory_sha256": "566edd05ab996b5daaf8a2af403c060fac6b398f00dc8612a178bb8ba8ad7ea4",
+    "merge_manifest": {
+      "bytes": 8879,
+      "sha256": "255d15dbce6241dd56102f95e6b4e66ddf16288974e00d251a43675c0bc2b4a7"
+    },
+    "reuse": "Historical identity only; bind the newly audited engineering merge and record its own inventory."
+  },
+  "recorded_packet_manifest_sha256": "e8b7d6978ae852f0a88b68b663f21aa849c0e3f8000619c6dbe3701bfefb6f67",
+  "evidence": "../../../../../qualification/prime_rl/tensorwave/native-merged-sft-updates-20261223.json",
+  "original_plan": "Three initial updates, then native resume from explicit checkpoint3 through update4. Only the three initial trainer updates ran.",
+  "historical_replay": false,
+  "qualification": false,
+  "release_eligible": false
+}

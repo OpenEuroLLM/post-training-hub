@@ -181,6 +181,9 @@ exports and affected runtime changes separately. Add `--resume-step 2` only when
 requiring the recorded step-2 recovery checks for an actually resumed reference attempt.
 
 After that check, follow the [ordinary lm_eval recipe](evaluation/README.md).
+To continue into the bounded stock RL experiment, use the
+[three-update merged-SFT recipe](../../rl/2026-12-23-merged-sft-engineering/README.md).
+It retains the observed numerical/shutdown failures and the untested recovery plan.
 The original cooldown packs contained only 1,620–3,432 tokens; Stage 1 packed
 rows reached 65,532 tokens but individual documents reached 32,429. Neither the
 arm names nor configured ceilings establish dense 64K capacity. Keep this
