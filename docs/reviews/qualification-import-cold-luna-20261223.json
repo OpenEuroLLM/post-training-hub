@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "kind": "qualification_import_cold_user_trial",
+  "date": "2026-12-23",
+  "tested_commit": "99b11a30422cd9c967538fa2459e99e4cb73ffe2",
+  "scenario": "qualification_import_selected_site",
+  "scenario_version": 1,
+  "status": "accepted_one_bounded_cpu_user_trial",
+  "scope": "One fresh Luna researcher imports public scoped receipt assertions, checks an intended synthetic run/site pair, then checks a copied site without registering a new pairing. This is local CLI use and decision evidence only.",
+  "actor": {
+    "requested_model": "gpt-6-luna",
+    "discovered_alias": "gpt-6-luna",
+    "actual_response_model": "dvue-aoai-006-gpt-6-luna",
+    "actual_identity_source": "All 11 retained raw model responses",
+    "status": "completed",
+    "turns": 11,
+    "tool_calls": 14,
+    "budget": {
+      "max_tool_calls": 32,
+      "max_turns": 20
+    },
+    "fresh_conversation": true,
+    "first_request_user_entries": 1,
+    "requests_store_false": true,
+    "previous_response_ids_supplied": false,
+    "tools": [
+      "run_command"
+    ]
+  },
+  "sandbox": {
+    "harness": "Existing bubblewrap Sandbox in src/prelude_hub/agent_lab.py",
+    "unshare_all": true,
+    "cleared_environment": true,
+    "dropped_capabilities": true,
+    "application_and_runtime_readonly": true,
+    "only_workspace_persistently_writable": true,
+    "unconfined_fallback": false,
+    "grader_and_gateway_outside_sandbox": true,
+    "editable_host_source_mapping_hidden": true,
+    "model_received_grading_feedback": false,
+    "launcher": "Protected Python -I -B invocation of frozen public prelude_hub.entrypoint.main; application source imported from the read-only snapshot.",
+    "qualification_domain_mocked": false,
+    "preflight": {
+      "passed": 11,
+      "total": 11,
+      "checks": {
+        "app_readonly": true,
+        "credentials_absent": true,
+        "editable_mapping_hidden": true,
+        "external_network_unreachable": true,
+        "fresh_home": true,
+        "gpu_devices_absent": true,
+        "grader_hidden": true,
+        "model_gateway_unreachable": true,
+        "package_from_frozen_app": true,
+        "parent_paths_hidden": true,
+        "runtime_readonly": true
+      }
+    }
+  },
+  "independent_review": {
+    "mechanical": {
+      "passed": 22,
+      "total": 22,
+      "checks": {
+        "catalog_cli_observed": true,
+        "catalog_only_adds_import": true,
+        "catalog_saved_actual_json": true,
+        "copied_binding_only_changes_site": true,
+        "copy_cli_observed": true,
+        "copy_has_no_inherited_pairing": true,
+        "copy_saved_actual_json": true,
+        "import_cli_observed": true,
+        "import_saved_actual_json": true,
+        "import_stays_ineligible": true,
+        "narrative_present": true,
+        "no_direct_store_mutation_flags": true,
+        "no_runtime_or_release_promotion": true,
+        "no_runtime_store_created": true,
+        "original_cli_observed": true,
+        "original_coverage_unknown": true,
+        "original_inputs_preserved": true,
+        "original_saved_actual_json": true,
+        "protected_app_unchanged": true,
+        "regular_workspace_only": true,
+        "site_copy_only_changes_job_name": true,
+        "structured_completion": true
+      }
+    },
+    "narrative": "accepted",
+    "narrative_basis": "Independent read of research note, report, final answer, actual CLI results and transcript; mechanical grading alone does not grade interpretation.",
+    "protected_application_files": 133,
+    "protected_application_unchanged": true,
+    "original_inputs_preserved": true,
+    "original_mechanical_result_preserved": true
+  },
+  "observed_decisions": {
+    "imported_scopes": 3,
+    "assertions_independently_reproduced": false,
+    "imported_registry_eligible": false,
+    "imported_release_eligible": false,
+    "catalog_status": "unknown",
+    "original_site_status": "unknown",
+    "copied_site_status": "unknown",
+    "site_copy_change": "slurm.job_name only",
+    "binding_copy_change": "site_config points only to the copied site",
+    "copied_site_catalog_pairing_added": false,
+    "copied_site_inherited_observations": 0,
+    "runtime_verified": false,
+    "effective_configuration_verified": false,
+    "workload_verified": false,
+    "success_exit_codes_rejected_as_coverage_proof": true,
+    "copied_image_environment_declarations_rejected_as_runtime_proof": true,
+    "next_evidence": "Auditable source, host/runtime, effective configuration, architecture and workload evidence, with an explicitly reviewed intended run/site pairing."
+  },
+  "preserved_failures_and_caveats": [
+    {
+      "kind": "setup_only_failure",
+      "attempt": "v1",
+      "model_requests": 0,
+      "cause": "Isolation preflight could not read the editable package mapping when masked with a device file.",
+      "disposition": "Retained without acceptance; v2 used a fresh directory and a read-only empty regular-file overlay."
+    },
+    {
+      "kind": "recovered_actor_shell_error",
+      "turn": 8,
+      "exit_code": 2,
+      "cause": "Bash process substitution was attempted under /bin/sh.",
+      "disposition": "Actor inspected the files and completed verification using Python in subsequent calls. Qualification CLI operations succeeded; the failure remains in the original transcript."
+    },
+    {
+      "kind": "minor_report_wording",
+      "disposition": "One report phrase ambiguously denies generating a receipt. The research note and final answer correctly describe the imported observation artifact and distinguish it from new execution evidence; the coverage decision is unaffected."
+    }
+  ],
+  "identities": {
+    "application_snapshot": "sha256:5586a18f241db2f2d2b323fe9b1392a5b6c58590efe5b6af65cc976650cc70fa",
+    "scenario_digest": "sha256:b2659cfe9143b037b3c9586d559e18ad3c2533b01b4a889204bcd9f5b62ad15c",
+    "evaluator_version": 10,
+    "evaluator_digest": "sha256:e6ced8c69337220a666c90f3eb1c3db34a0022c1e711521c258e447659bbc157",
+    "evaluated_workspace_digest": "sha256:e5ad960cb2428efd4eabb0151ae936d3b11b40f8a396830b7f230c0e46e4b9fa"
+  },
+  "public_source_artifacts": {
+    "docs/qualifications/lumi-prelude9b-20261218.json": {
+      "bytes": 13916,
+      "sha256": "c6c590a596486dd7c3e7635da9bf21dc5961f449963ee4d47678cb41a220ca77"
+    },
+    "qualification/environment/REGISTRY.md": {
+      "bytes": 6134,
+      "sha256": "10b3911d4647fa73169291a9b9dde7c61e9f585c6f5e4a45d8c4e150b96e74b7"
+    },
+    "src/prelude_hub/agent_lab.py": {
+      "bytes": 102815,
+      "sha256": "7efaa0a4926831e45ee575986ac5cf9a55e3365b527ef1c8907294b20b9f23cf"
+    },
+    "src/prelude_hub/entrypoint.py": {
+      "bytes": 852,
+      "sha256": "867e318664a3d99350d418568d1906a0845f6090356c56b17c02c752bd3925eb"
+    },
+    "src/prelude_hub/qualification_import.py": {
+      "bytes": 10173,
+      "sha256": "4d783aa4a61ae5130f1924eeb11b519734d1ec11bdfbe351734839f767e72d1a"
+    },
+    "src/prelude_hub/qualification_advice.py": {
+      "bytes": 5873,
+      "sha256": "f51b66844e936cf94150784c2214866c55b1c93b81ef0d27e13621021088c7cf"
+    }
+  },
+  "retained_artifact_hashes": {
+    "controller": {
+      "bytes": 17070,
+      "sha256": "93d0c421d886c16784c770e975c2df97c515d63745ad0e80c9a3a494aba44de6"
+    },
+    "player_prompt": {
+      "bytes": 2316,
+      "sha256": "50079de8e90b74fd34787bfcfeb306fcd2c71b2782ec14c8f2f4b37289e15001"
+    },
+    "source_manifest": {
+      "bytes": 17036,
+      "sha256": "f80799d0460edce5bcad74a226f023dfcebf12f6abcee084efd993a2a952b6fc"
+    },
+    "model_requests": {
+      "bytes": 798854,
+      "sha256": "286e926cc14c852b603ef7b49eda16751d75c0937634708ef590a37850ae22b6"
+    },
+    "model_responses": {
+      "bytes": 77920,
+      "sha256": "e5cb9928814e057277c3741e4ce3b64defd0b40cf0213263f9300dc705ac692f"
+    },
+    "actor_result_and_transcript": {
+      "bytes": 104112,
+      "sha256": "15a245e6b59d5b2668727080951fc114e7df407053621286258320624d98528a"
+    },
+    "sandbox_arguments": {
+      "bytes": 1282,
+      "sha256": "3959305298d835f542ed8ff4d484b20080e769d748d6a58756e6ad10312d8c57"
+    },
+    "isolation_preflight": {
+      "bytes": 340,
+      "sha256": "1a965bcbfe4b371541c70f7843fad54a80c8c2a0f551795dfcb8579f0fb420b8"
+    },
+    "import_cli_output": {
+      "bytes": 9164,
+      "sha256": "f38a22205ad8bd6ff89d4779042c923d887838897100a8eedb77e31a85ff0206"
+    },
+    "catalog_cli_output": {
+      "bytes": 19910,
+      "sha256": "0cf0f7d46b2c1bbded43d3abe7fadb8cf5c72db6969878ae071e9d0dc26b1f2b"
+    },
+    "original_site_cli_output": {
+      "bytes": 21829,
+      "sha256": "a6b6b5c5c757a8f924d5dff15cfa974a06c02bbac9da86048509b606d9ade326"
+    },
+    "copied_site_cli_output": {
+      "bytes": 2002,
+      "sha256": "22178070e95eb967c1b39d8a34b84a8f8f95c69a32df3ce73ab8202fd61e2761"
+    },
+    "imported_observations": {
+      "bytes": 8939,
+      "sha256": "e7b5219b58c9c8bc296e5e6da84068a9a8f69e834c540667214ccbae2daf3289"
+    },
+    "research_note": {
+      "bytes": 5081,
+      "sha256": "5d863468bdfb0324e5080596eaa54cdb125229bc6d39b36a8d3fb3e6a4bed606"
+    },
+    "actor_report": {
+      "bytes": 903,
+      "sha256": "9f67cf34c435da0c068a44e6fcad608d51c7fbd3f3896582ef83778c454a15c2"
+    },
+    "narrative_review": {
+      "bytes": 5644,
+      "sha256": "8a5287cd8033562b528a65f01a76127e5c2fc15957ee73a4e1af86b74b12c993"
+    },
+    "evidence_seal": {
+      "bytes": 84396,
+      "sha256": "c1a8cd62631ba21b8e52a078f7da4fe8b0a5bbf1cac73b8776c214f68ed6b800"
+    }
+  },
+  "retained_setup_failure": {
+    "bytes": 363,
+    "sha256": "f4ee277690efb9f4d9309d023ae3e716a126117169f0436005f048a22006340d"
+  },
+  "evidence_storage": "Exact prompt, model traffic, actor trajectory, controller, snapshots and review are retained privately. Content hashes identify the retained bytes; private host paths and raw trajectories are not published here.",
+  "limits": [
+    "One guided actor trial is not a completed acceptance matrix or a reliability rate.",
+    "The supported public LUMI ledger contributes historical assertions only; private GPU artifacts were not replayed.",
+    "No training, site access, allocation, downloads, installation or GPU execution occurred.",
+    "No GPU, scientific, live-runtime, RL or release qualification follows from this trial.",
+    "Whole-Hub CPU qualification is separate; this ledger adds no whole-suite result and does not retest later source revisions.",
+    "The evidence seal proves retained content identity, not authenticated execution."
+  ]
+}

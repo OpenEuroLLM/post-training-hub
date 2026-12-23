@@ -23,6 +23,17 @@ in the two new modules covered. The initial changed-path audit found no missed
 changed first-party statements/branches; native source/site checks are unchanged.
 The complete Hub CPU suite has not been rerun.
 
+A [fresh Luna user trial](reviews/qualification-import-cold-luna-20261223.json)
+at frozen `99b11a3` completed in 11 turns and 14 tool calls, with 22/22 mechanical
+checks, 11/11 sandbox checks and independent narrative acceptance. The actual
+response model was `dvue-aoai-006-gpt-6-luna`. The actor imported the three public
+receipt scopes, kept the original run/site advice unknown, and correctly kept a
+copied site unknown without inheriting its original pairing or observations.
+It rejected successful import and exit code 0 as coverage proof. A setup-only
+failure with zero model requests and one recovered actor shell error remain
+preserved. This is one bounded local CLI trial, with source/evidence hashes in
+the ledger; it adds no whole-Hub CPU, GPU, live-runtime or release qualification.
+
 ## Delivery focus, 22 December
 
 The [default CPU qualification at `c15fe73`](reviews/hub-full-cpu-c15fe73-20261222.json)
