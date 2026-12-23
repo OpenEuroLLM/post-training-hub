@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "kind": "poro_source_prelude_transfer",
+  "scientific_base": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "runbook": "rl_train_poro3_35b_mtifeval_cotlen_4node.sbatch"
+  },
+  "source_template_files": {
+    "trainer.toml": {
+      "sha256": "708ce653d25fd980514c3ffade6860862616e93f47f0fd7a5888d084186eb6af",
+      "bytes": 625
+    },
+    "orchestrator.toml": {
+      "sha256": "c363ed737dde2b2ee1c62185ff9f30764c4a93ec1047bb0f624a6862017d5952",
+      "bytes": 1472
+    },
+    "inference.toml": {
+      "sha256": "b809be4f29c476fe7f6f4091bc848c1302d6c33101fe4a4da9eaeb800f73d995",
+      "bytes": 401
+    }
+  },
+  "transformations": [
+    "Prelude released SFT parent, tokenizer/template, EOS 4 and thinking-end token 17 replace Poro/Qwen model bindings",
+    "Two English/Finnish math arms with bounded, explicitly bound datasets; batch 32/group 8; four updates",
+    "Site placement, endpoint ports, output paths and runtime inputs resolve during native preparation",
+    "Stock processed logprobs, prefix-cache behavior, asynchronous NCCL weight transfer and FP32 optimization/reduction remain unchanged"
+  ],
+  "scope": "Poro-source transfer diagnostic on Prelude. These configuration files preserve the retained engineering baseline. The public native owner requires its own execution evidence; prior private supervision does not qualify it.",
+  "qualification": false,
+  "native_owner": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "revision": "239dd0d3a8198c1b24eb6571f7aa945129322a9b",
+    "entrypoint": "prime_rl.utils.async_run",
+    "base_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "changes": "Opt-in checkpoint observation and native preparation, supervision, audit and recovery; scientific implementation retained",
+    "publication": "published draft pull request",
+    "pull_request": "https://github.com/LumiOpen/prime-rl/pull/10",
+    "validated_revision": "46ef0b20f3227fcec9d1d66cba4e44b5e7677610",
+    "identical_git_tree": "c4c337530147ac8c3314b4fc6518de500f1fbae8"
+  }
+}

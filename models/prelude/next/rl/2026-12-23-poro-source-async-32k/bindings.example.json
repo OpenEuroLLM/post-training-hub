@@ -1,0 +1,69 @@
+{
+  "schema": "prime-rl-stock-async-bindings-v1",
+  "paths": {
+    "POLICY_MODEL": "/models/prelude-sft-v0.1-facb28df",
+    "DATA_MATH_EN": "/datasets/prelude/math-en-subset",
+    "DATA_MATH_FI": "/datasets/prelude/math-fi-subset"
+  },
+  "runtime": {
+    "python": "/runtime/python/bin/python",
+    "files": [
+      "/containers/primus_v26.2_moefix.sif",
+      "/containers/prelude-prime-dependencies.squashfs"
+    ],
+    "pythonpath": [
+      "/opt/prime-deps"
+    ]
+  },
+  "execution": {
+    "site": "tensorwave",
+    "backend": "rocm",
+    "visible_devices": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "devices": {
+      "trainer": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "policy-0": [
+        4
+      ],
+      "policy-1": [
+        5
+      ]
+    },
+    "ports": {
+      "policy": [
+        8230,
+        8231
+      ],
+      "rpc": [
+        13370,
+        13371
+      ],
+      "broadcast": 29531
+    },
+    "environment": {
+      "NCCL_SOCKET_IFNAME": "SITE_INTERFACE",
+      "GLOO_SOCKET_IFNAME": "SITE_INTERFACE",
+      "HF_HUB_OFFLINE": "1",
+      "HF_DATASETS_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1",
+      "TOKENIZERS_PARALLELISM": "false",
+      "OMP_NUM_THREADS": "1",
+      "WANDB_MODE": "offline"
+    },
+    "timeout_seconds": 7200,
+    "observation_timeout_seconds": 1800
+  }
+}

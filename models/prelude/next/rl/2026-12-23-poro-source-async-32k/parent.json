@@ -1,0 +1,42 @@
+{
+  "eos_token_id": 4,
+  "files": {
+    ".gitattributes": {
+      "bytes": 1570,
+      "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930"
+    },
+    "README.md": {
+      "bytes": 3506,
+      "sha256": "dea9ec461242fbf79eb9bb402c43855ac3798d524d9a6183a3082f4baec7df52"
+    },
+    "chat_template.jinja": {
+      "bytes": 4725,
+      "sha256": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56"
+    },
+    "config.json": {
+      "bytes": 1618,
+      "sha256": "d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87"
+    },
+    "generation_config.json": {
+      "bytes": 168,
+      "sha256": "64cda63f60dd51c70d2695edd894b283fa779d12fb282cd17a97e654f874e7e2"
+    },
+    "model.safetensors": {
+      "bytes": 18187181568,
+      "sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+    },
+    "tokenizer.json": {
+      "bytes": 37807299,
+      "sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+    },
+    "tokenizer_config.json": {
+      "bytes": 2484,
+      "sha256": "78ee919338af24a1d01e5f21e3ad542f102a90c99a017de7404abff063ae4fd8"
+    }
+  },
+  "kind": "released_checkpoint",
+  "repository": "openeurollm/prelude-sft-v0.1",
+  "revision": "facb28df6367b7b60da08343903be29f6905f744",
+  "schema_version": 1,
+  "think_end_token_id": 17
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "prime-rl-stock-async-recipe-v1",
+  "name": "2026-12-23-poro-source-async-32k",
+  "source_base": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+  "trainer": "trainer.toml",
+  "orchestrator": "orchestrator.toml",
+  "inference": "inference.toml",
+  "parent": "parent.json",
+  "qualification": false,
+  "native_revision": "239dd0d3a8198c1b24eb6571f7aa945129322a9b"
+}
