@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "status": "failed_capacity_diagnostic",
+  "source_revision": "172648f41d728a8b632996237196d178fea3ad0a",
+  "qualification": false,
+  "release_eligible": false,
+  "failure": "The diagnostic expected a bare client UUID; the native generate endpoint deliberately prefixes its response/journal ID with generate-tokens-. The request identity assertion stopped the attempt before trainer launch.",
+  "archive": {
+    "bytes": 359086,
+    "sha256": "ef92f2487e1457b968a7b6f6a3f2cfea3a4e6a12b4810f548cbe79393fe51279"
+  },
+  "manifest": {
+    "bytes": 3598,
+    "sha256": "0da29a4daef396696a3f8b94432a6954b27815f5c8a56a8a342ad9035d1a96a5"
+  },
+  "verified_evidence_files": 20,
+  "planned_cases": 4,
+  "completed_requests_in_native_journals": 1,
+  "journal_chains_valid": true,
+  "first_request": {
+    "prompt_tokens": 32736,
+    "completed_sample_tokens_in_journal": 32768,
+    "supervised_tokens_in_journal": 32,
+    "native_attention": {
+      "layers": 36,
+      "verified_receipts": 1152,
+      "prefill": 32736,
+      "maximum_consumed_context": 32767
+    }
+  },
+  "terminal": {
+    "scheduler_status": "FAILED",
+    "scheduler_exit": "1:0",
+    "elapsed_seconds": 226,
+    "sampler_exit": 0,
+    "sampler_process_group_cleanup_completed": true,
+    "observed_owned_ports_closed": true,
+    "inputs_unchanged": true,
+    "trainer_started": false
+  },
+  "runtime_protocol_check": {
+    "execution": "CPU-only in actual container; all GPU visibility selectors hidden",
+    "vllm_version": "0.26.0+rocm722",
+    "result": "passed actual request parsing/base-ID helper and synthetic response-type roundtrip",
+    "artifact": {
+      "bytes": 20568,
+      "sha256": "6674a64a96c3648ae2b4309f5f120f93aae06737b52d49921db83f5e5eaf5fb3"
+    },
+    "scope": "Actual installed protocol classes and source; no model, engine or generation execution"
+  },
+  "independent_failure_review": {
+    "bytes": 2877,
+    "sha256": "9156008a6121814c6ff28148e2aac6610934d3f59c0f0127634b7a1cd79638bb"
+  },
+  "limitations": [
+    "Original HTTP response and raw authored request payload were not saved before the assertion. The retained native journal is partial evidence, not a replacement response.",
+    "No complete four-case capture, acknowledged consistency closure or trainer forward/backward.",
+    "No capacity, numerical, performance, learning or release qualification; no OOM conclusion."
+  ]
+}

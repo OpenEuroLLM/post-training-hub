@@ -1,7 +1,7 @@
 # Progress and Decisions
 
 Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring
-completion. **Updated 2026-12-22; tested commits are identified below.** Complete
+completion. **Updated 2026-12-23; tested commits are identified below.** Complete
 chronological history, superseded baselines, and earlier audit ledgers are
 preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HISTORY_20261220.md).
 
@@ -62,6 +62,15 @@ a monitoring check ended the stock filter loop. The existing native correction
 at `78baef28`, included in `42498a67`, excludes that exact retained case in replay.
 The original trained cohort and first-batch metrics remain unchanged. Its longest
 trained sequence was 22,642 tokens; full 32K execution still needs qualification.
+
+The [first full-length capacity attempt](../qualification/prime_rl/tensorwave/full-32k-capacity-protocol-failure-20261223.json)
+stopped before training because its client expected a bare request UUID while
+the native endpoint prefixes that ID. One request's native journal records
+32,736 prompt tokens and 32 generated tokens; attention receipts reach a consumed
+context of 32,767. The HTTP response was not saved before the assertion, so this
+is partial journal evidence. The original attempt remains failed, with no
+four-case or trainer-capacity pass. A CPU-only check in the actual container
+confirms the installed request/response protocol for the correction.
 
 The native timeout/terminal-closure correction at `42498a67`, with verifiers
 `e9189ad7`, passed 178 CPU tests and Opus 5.5/high follow-up review. The unchanged
