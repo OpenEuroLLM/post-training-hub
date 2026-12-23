@@ -4,8 +4,8 @@
   "scope": "Descriptive source and validation reference only; native Prime-RL owns the recipe, commands and execution contracts.",
   "native_owner": {
     "repository": "https://github.com/LumiOpen/prime-rl",
-    "revision": "56089f1efb6cd9cab7109d2661671bbb0a3deec7",
-    "tree": "e64cc17589233947b6bf016e9ff5039342d714d6",
+    "revision": "1d5e5d30e3dfc945c638d3ee5a27c7071d3590a8",
+    "tree": "25320ca07b4378d573cec9fb1dec70f19a2fcc92",
     "guide": "configs/prelude/run3-services/bounded-32k/README.md",
     "publication": {
       "status": "verified_public_draft_pr",
@@ -13,7 +13,7 @@
       "pull_request": "https://github.com/LumiOpen/prime-rl/pull/11",
       "base": "prelude"
     },
-    "guide_url": "https://github.com/LumiOpen/prime-rl/blob/56089f1efb6cd9cab7109d2661671bbb0a3deec7/configs/prelude/run3-services/bounded-32k/README.md"
+    "guide_url": "https://github.com/LumiOpen/prime-rl/blob/1d5e5d30e3dfc945c638d3ee5a27c7071d3590a8/configs/prelude/run3-services/bounded-32k/README.md"
   },
   "verifiers": {
     "repository": "https://github.com/jonabur/verifiers",
@@ -50,10 +50,19 @@
       "native_revision": "56089f1efb6cd9cab7109d2661671bbb0a3deec7",
       "status": "passed",
       "scope": "Publishing lane verified all four dependency gitlinks in a fresh anonymous recursive clone. Existing CPU runtime imported published modules and prepared the unchanged 32768-policy/49152-judge nine-arm eight-update configuration with placeholder asset/provider bindings. No parent/model assets were loaded and no GPU or training work ran."
+    },
+    "scorer_correction": {
+      "native_revision": "1d5e5d30e3dfc945c638d3ee5a27c7071d3590a8",
+      "parent_revision": "56089f1efb6cd9cab7109d2661671bbb0a3deec7",
+      "focused_cpu_cases": 39,
+      "retained_evidence_cases": 64,
+      "scorer_file_sha256": "d65425da82cb322082ce5ff63ad788be0b41a023d6aaad6136621e6c3cec104e",
+      "scope": "CPU/source admission only: complete source-bound server-resolved sampling receipts permit absent client observations for one call, with explicit absence reporting and unchanged distribution checks. All 64 retained cases passed native receipt and sampling-convention checks with capture hashes unchanged. No GPU score or numerical qualification.",
+      "review": "Actual Opus 5.5 high accepted the native correction."
     }
   },
   "source_equivalence": {
-    "basis": "History metadata rewrite preserves 105 native and two verifier commit trees. The publication gitlink selects the equal-tree verifier rewrite; the final documentation leaf clarifies the provisioned scoring interpreter. Runtime source is unchanged by these publication adjustments.",
+    "basis": "History metadata rewrite preserves 105 native and two verifier commit trees. The publication gitlink selects the equal-tree verifier rewrite; publication baseline 56089f1e clarifies the provisioned scoring interpreter. Runtime source is unchanged by these publication adjustments.",
     "historical_mappings": [
       {
         "repository": "prime-rl",
@@ -77,14 +86,15 @@
         "evidence": "Original GPU receipts retain the original dependency identity and limits."
       }
     ],
-    "final_leaf_differences_from_original_delivery": {
+    "limit": "Source-tree equivalence is not execution identity. Historical native ancestors retain their old verifier gitlinks and are not advertised as working public recursive clones. New runs must freeze new evidence under the actual selected source and dependency pins.",
+    "publication_baseline_differences_from_original_delivery": {
       "original_delivery": "8a86a3c028124283ff096e79b0009f63b7c1f64d",
       "changed_entries": [
         "deps/verifiers",
         "docs/captured-rollout-scoring.md"
-      ]
-    },
-    "limit": "Source-tree equivalence is not execution identity. Historical native ancestors retain their old verifier gitlinks and are not advertised as working public recursive clones. New runs must freeze new evidence under the actual selected source and dependency pins."
+      ],
+      "publication_baseline": "56089f1efb6cd9cab7109d2661671bbb0a3deec7"
+    }
   },
   "separate_option": "../2026-12-23-poro-source-async-32k/README.md",
   "editorial": {
@@ -92,6 +102,6 @@
     "requested_effort": "high",
     "request_sha256": "a0bf8f5377c1cfaf042188ff423f953516d207c65b5f3ad4600bdbbc1bb33ef6",
     "response_sha256": "57d97c5fb187517118c7a941850a6cc2881506d52900ac0d1179635447333f53",
-    "disposition": "Neon-authored README and front-door bullet retained verbatim except the verified immutable native-guide URL. Public branch heads, draft PR identity and pinned native guide/provenance bytes independently checked."
+    "disposition": "Neon-authored README and front-door bullet retained with factual substitutions for the verified immutable guide URL, publication baseline and subsequent CPU-checked scorer correction. Public branch and pinned native guide/provenance bytes independently verified."
   }
 }
