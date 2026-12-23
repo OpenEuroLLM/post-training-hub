@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_gpu_qualification",
+  "date": "2026-12-23",
+  "status": "fixture_passed",
+  "site": "tensorwave",
+  "simulation": false,
+  "source": {
+    "hub_commit": "7a3ab2adca0db29a5d124d7a714dd4ce6e1fcc71",
+    "gpu_probe": {
+      "bytes": 33997,
+      "sha256": "d31f142843b32626f31c477e636d55291698ccfd1e24c31cd0376fbbdb1ccae8"
+    },
+    "cpu_probe": {
+      "bytes": 16769,
+      "sha256": "d4e53695d7cd8dd699686a530c7a3bb8f0ab7de7aefd159fc07b48a76b609ac9"
+    }
+  },
+  "runtime": {
+    "profile": "tensorwave-primus262",
+    "container": {
+      "name": "primus_v26.2_moefix.sif",
+      "bytes": 12872732672,
+      "sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+    },
+    "inventory": {
+      "bytes": 3237,
+      "sha256": "8bdc1ec994bd2d2ee2a3a686d60ad3761cec689f855037360a35745e55c65021"
+    },
+    "packages": {
+      "torch": "2.10.0a0+git449b176",
+      "trl": "0.29.0",
+      "transformers": "5.2.0",
+      "liger-kernel": "0.7.0",
+      "flash-attn": "2.8.3",
+      "accelerate": "1.12.0",
+      "deepspeed": "0.18.6",
+      "datasets": "5.0.0",
+      "tokenizers": "0.22.2",
+      "safetensors": "0.7.0"
+    },
+    "hip": "7.2.26015",
+    "host_kernel": "6.8.0-60-generic"
+  },
+  "model": {
+    "selection": "Prelude base local asset inventory",
+    "config": {
+      "bytes": 1639,
+      "sha256": "78144856440cc3df776f7375f281161e8c64edd407d39acae64fc8145e33dc33"
+    },
+    "weights": {
+      "bytes": 18187181536,
+      "sha256": "b96c999fd1ec4b314f6c383331fdb76751b90d6ca3702cb4dc609aaec6aeb1b1"
+    },
+    "inventory_sha256": "sha256:ff008f46e8832ec37bf4b64a7062b96ccc176f82285f186dd2dfa8d481cf9062",
+    "historical_v3_ancestry_proven": false
+  },
+  "inputs": {
+    "tokenizer": {
+      "bytes": 37807300,
+      "sha256": "9f689afc8015be706ca3fe2bb7884534b9c4dc983af3a4bd015dab8435761b98"
+    },
+    "effective_template_sha256": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+    "cases": {
+      "bytes": 2845,
+      "sha256": "06b080eae997d8a7d71a6e346e7715a5d4508ab6ebeb81a17b228b211ce2ab99"
+    },
+    "expectations": {
+      "bytes": 16326,
+      "sha256": "096cd00ec162c01734df9da40880618030a9d32d41393564381efd3058a8ef23"
+    }
+  },
+  "evidence": {
+    "cpu_report": {
+      "bytes": 77319,
+      "sha256": "7097369972bc0a76b4f27f8f7a57e9c8537e3145f9d4acaa5aeab5312298bc19"
+    },
+    "gpu_report": {
+      "bytes": 1987103,
+      "sha256": "7901deec702c7e80ce8f95cc109c57d000fb07f95358655f746a731468fe29d3"
+    },
+    "independent_review": {
+      "bytes": 8588,
+      "sha256": "1ba74f86ebb11c485eedc6b54d4818a304fc31bb29ae742eef13d2c26c902281"
+    },
+    "tensor_artifact_count": 12,
+    "all_tensor_hashes_verified": true,
+    "all_comparisons_independently_recomputed": true
+  },
+  "scope": {
+    "devices": 1,
+    "precision": "bfloat16",
+    "attention": "flash_attention_2",
+    "loss": "TRL Liger fused cross entropy",
+    "packing": "BFD padding-free",
+    "packing_ceiling": 512,
+    "actual_tokens": 252,
+    "document_lengths": [
+      212,
+      40
+    ],
+    "B_supervised_targets": 16,
+    "optimizer_updates": 0,
+    "gradient_checkpointing": false,
+    "deterministic_FA": false
+  },
+  "controls": {
+    "repeats_per_condition": 3,
+    "conditions": 4,
+    "negative_control": "Merge FlashAttention boundaries only; preserve local positions and B-only supervision.",
+    "observed_FA_boundaries": {
+      "isolated": [
+        0,
+        212,
+        252
+      ],
+      "merged": [
+        0,
+        252
+      ]
+    },
+    "all_layers_observed_per_forward": true
+  },
+  "thresholds": {
+    "loss_atol": 1e-06,
+    "gradient_rtol": 0.01,
+    "sensitivity_factor": 10.0
+  },
+  "assessment": {
+    "repeat_noise_within_prespecified_limits": true,
+    "isolated_A_input_gradient_exact_zero": true,
+    "isolated_B_and_selected_parameter_stability": true,
+    "merged_A_input_gradient_nonzero": true,
+    "merged_perturbation_sensitive": true
+  },
+  "measurements": {
+    "forward_backward_executions": 12,
+    "repeats_per_condition": 3,
+    "comparisons": 14,
+    "actual_tokens": 252,
+    "document_lengths": [
+      212,
+      40
+    ],
+    "B_supervised_targets": 16,
+    "layer_dispatches": 432,
+    "parameter_gradient_summaries_per_condition": 399,
+    "repeat_loss_delta_max": 0.0,
+    "repeat_retained_tensor_delta_max": 0.0,
+    "isolated_loss_delta_max": 0.0,
+    "isolated_retained_tensor_delta_max": 0.0,
+    "merged_loss_delta": 0.045464515686035156,
+    "merged_B_embedding_gradient_relative_l2": 0.2151608680390733,
+    "merged_A_embedding_gradient_abs_max": [
+      304.0,
+      326.0
+    ],
+    "recomputed_statistic_max_abs_error": 0.0
+  },
+  "limits": [
+    "Fixture isolation only; no 64K, distributed/ZeRO, checkpoint, RL, full training or release qualification.",
+    "Retained gradient comparisons cover selected tensors/parameter rows; 399 parameter gradients per condition were checked for finiteness.",
+    "Runtime reuse requires matching relevant hardware/settings. This inventory does not contain a GPU model name or complete host-driver/native-binary identity.",
+    "Source weight/image pins come from site inventory; the independent local review rehashed collected reports and tensors, not the large model/image files."
+  ]
+}

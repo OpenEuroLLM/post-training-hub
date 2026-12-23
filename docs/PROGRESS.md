@@ -33,6 +33,16 @@ is claimed, and the complete Hub suite has not been rerun for this migration.
 
 ## Scoped qualification evidence, 23 December
 
+The Hub's [TRL packing check](../qualification/trl/README.md) passed on
+TensorWave with the selected Prelude base and BF16 FlashAttention/Liger runtime.
+An [independent audit](../qualification/tensorwave/trl-packed-isolation-20261223.json)
+verified all 12 retained tensor files and reproduced all 14 comparisons exactly:
+changing document A preserved document B's loss and retained gradients, while
+merging attention boundaries made the negative control detect interference.
+This covers two documents totaling 252 tokens on one GPU, with no optimizer or
+gradient checkpointing. It does not qualify the distributed SFT rehearsal,
+64K capacity, recovery, RL or a release.
+
 The [64-case stationary BF16 score](reviews/captured-rollout-64case-bf16-20261223.json)
 completed native computation but failed the original numerical tail gates.
 Independent audit reproduces all 849,784 token deltas from retained normalized
