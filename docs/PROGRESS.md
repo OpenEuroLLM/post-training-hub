@@ -106,6 +106,18 @@ remain explicit, and numerical agreement, performance and export finiteness
 are unqualified. This short synthetic fixture does not establish multi-document
 isolation, recovery or dense long-context capacity.
 
+The [dense 64K comparison](../qualification/tensorwave/trl-dense64-pp1-comparison-20261223.json)
+now completes three updates in both TRL and Megatron on four TensorWave MI325X
+GPUs. Both use the same parent and eight synthetic conversations of exactly
+65,536 tokens, with matching prepared tokens and supervision. Each update covers
+524,288 input tokens and 523,532 supervised targets. TRL's 399 saved
+checkpoint/export tensor pairs match exactly. Independent review verifies the
+collected metadata and records memory and timing measurements, including the
+final export time inside TRL's throughput log. The different layouts, timing
+boundaries and concurrent CPU/I/O work prevent a framework performance ranking.
+This establishes full-length synthetic capacity; numerical parity, multi-document
+isolation, export finiteness/forward and recovery remain unqualified by this check.
+
 Shared Slurm `Site` configurations now support explicit [read-only container
 overlays](../qualification/tensorwave/readonly-eval-overlay-20261223.json). All 314 focused checks pass, with 26 independently repeated cases and
 unchanged identities/rendering for sites without overlays. A real CPU step using

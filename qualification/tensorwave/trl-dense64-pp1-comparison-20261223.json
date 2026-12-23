@@ -1,0 +1,461 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_trl_dense65536_capacity_and_megatron_pp1_comparison",
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "status": "accepted_full_length_synthetic_capacity_and_serialized_export_scope",
+  "simulation": true,
+  "release_eligible": false,
+  "scope": "Three actual four-GPU TRL updates on eight synthetic single-conversation spans, each exactly 65536 tokens, with native checkpoint/export and a descriptive comparison against completed Megatron TP1/PP1/CP4 training on the same parent and prepared population. TRL remains the current SFT implementation; no framework/layout selection or numerical-parity decision.",
+  "ancestry": {
+    "model": {
+      "repository": "openeurollm/prelude-sft-v0.1",
+      "revision": "facb28df6367b7b60da08343903be29f6905f744"
+    },
+    "parent_weight_file": {
+      "bytes": 18187181568,
+      "sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+    },
+    "raw_fixture": {
+      "bytes": 3670684,
+      "sha256": "ef0b6cc242d647fcbf86280d9c5557a2cd2c0c12551bbd42777dbc59def499d7"
+    },
+    "trl_handoff_id": "sha256:a45d8c227d8c5cde6fc94bc45c3b5092777a3db5480e0ca3023f6887208bc433",
+    "trl_collection_id": "sha256:1e3d97bb5d02292db58b446eadee23cc4a75c3c8565144d9018f219626b98c57",
+    "megatron_handoff_id": "sha256:90f050ed18fd50d256a49dd6053e549fb3743e18f21d2445e5bc9b7f85962672",
+    "megatron_collection_id": "sha256:6dd449ef4c04232dfaf891014c4063689cfd2daff49e534482aa6e36ccb4ea07",
+    "effective_template": {
+      "bytes": 4709,
+      "sha256": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+    }
+  },
+  "implementation": {
+    "trl": {
+      "name": "post-training-trl",
+      "hub_executed_revision": "2cc95e9367839e32b8d7be396c6e5f950e67c763",
+      "declared_training_owner": {
+        "repository": "OpenEuroLLM/post-training",
+        "revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+      },
+      "reconstructed_native_revision": "8106d403565a2c7d40327f83cf0bde6eda0c0f3a",
+      "integration_patch": {
+        "bytes": 104980,
+        "sha256": "d838c4c96ad915341213ac88617a095fc09e4de1e91b72e13c68dd1f5c61e65f"
+      },
+      "container_image": {
+        "bytes": 12872732672,
+        "sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+      },
+      "observed_versions": {
+        "torch": "2.10.0a0+git449b176",
+        "hip": "7.2.26015",
+        "trl": "0.29.0",
+        "transformers": "5.2.0",
+        "accelerate": "1.12.0",
+        "deepspeed": "0.18.6",
+        "flash-attn": "2.8.3",
+        "liger-kernel": "0.7.0"
+      },
+      "observed_device": "AMD Instinct MI325X",
+      "model_forward_hook": "liger_kernel.transformers.model.qwen3.lce_forward",
+      "parameter_dtype": "torch.bfloat16",
+      "configured_attention": "flash_attention_2",
+      "attention_kernel_execution": "not_observed"
+    },
+    "megatron": {
+      "name": "megatron-prelude",
+      "native_composite_revision": "d838705b1de1c3d7e496024e4d5c1a6786a81ae5",
+      "source_and_patch_inventory": {
+        "bytes": 1774,
+        "sha256": "9d3e73a64f9174877ef1ff58db0c1cc32b31e9b38701c2611472ffa46358b8c9"
+      },
+      "declared_training_owner": {
+        "repository": "LumiOpen/model-factory-projects",
+        "revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60"
+      },
+      "recomputation": "full uniform one layer",
+      "loss": "native nonfused cross entropy",
+      "gradients": "FP32 main buffers and reduction"
+    }
+  },
+  "preparation": {
+    "rows": 8,
+    "tokens_per_row": 65536,
+    "input_tokens_per_update": 524288,
+    "supervised_targets_per_update": 523532,
+    "supervised_targets_by_row": [
+      65501,
+      65484,
+      65467,
+      65450,
+      65433,
+      65416,
+      65399,
+      65382
+    ],
+    "source_byte_equal": true,
+    "exact_trl_megatron_preparation_arrays": [
+      "input_ids",
+      "assistant_mask",
+      "assistant_masks",
+      "attention_mask",
+      "labels"
+    ],
+    "native_megatron_s_plus_one_rows_verified": 8,
+    "native_trl_preparation_exact": true,
+    "truncation_observed": false,
+    "single_full_length_span_per_row": true,
+    "runtime_trl_observed_per_update": [
+      {
+        "update": 1,
+        "rows": 8,
+        "real_input_tokens": 524288,
+        "causal_shift_supervised_tokens": 523532,
+        "unique_length_target_pairs": 8
+      },
+      {
+        "update": 2,
+        "rows": 8,
+        "real_input_tokens": 524288,
+        "causal_shift_supervised_tokens": 523532,
+        "unique_length_target_pairs": 8
+      },
+      {
+        "update": 3,
+        "rows": 8,
+        "real_input_tokens": 524288,
+        "causal_shift_supervised_tokens": 523532,
+        "unique_length_target_pairs": 8
+      }
+    ],
+    "runtime_population_scope": "TRL has all eight unique length/target-count pairs in each update, with shape [1,65536], max position65535 and one position reset. Exact token arrays are checked before training; runtime traces retain counts/shapes. Megatron retains exact prepared rows and consumed-sample logs, without a per-update token-identity trace.",
+    "packing_scope": "No two rows fit together; this full-length single-conversation fixture does not test multi-document isolation.",
+    "data_scope": "Repeated-answer synthetic capacity fixture; low losses and high token accuracy do not establish real-data learning or model quality."
+  },
+  "execution": {
+    "actual_gpu_execution_reported": true,
+    "devices_per_arm": 4,
+    "device": "AMD Instinct MI325X",
+    "trl_completed_ranks": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "trl_microsteps_per_rank": 6,
+    "trl_training_scheduler_terminal": "COMPLETED",
+    "trl_training_exit_code": 0,
+    "trl_training_signal": 0,
+    "trl_training_restart_count": 0,
+    "trl_process_result": {
+      "bytes": 661,
+      "sha256": "c0e9f6fdb87e5f25dc07079ddd684b5bac37e3129fff5d25ce4403d54c50f6af"
+    },
+    "trl_training_receipt": {
+      "bytes": 5224,
+      "sha256": "5446eeb7da81f5b43dc4f1afeecfcbaab88fe5f46294e543b3dec772efee9e84"
+    },
+    "megatron_training_scheduler_terminal": "COMPLETED",
+    "megatron_training_exit_code": {
+      "signal": 0,
+      "status": 0
+    },
+    "checkpoint_step_per_arm": 3
+  },
+  "science": {
+    "common_authored": {
+      "sequence_length": 65536,
+      "global_batch_size": 8,
+      "micro_batch_size": 1,
+      "updates": 3,
+      "learning_rate": 1e-05,
+      "lr_schedule": "constant",
+      "warmup_steps": 0,
+      "adam_betas": [
+        0.9,
+        0.999
+      ],
+      "adam_epsilon": 1e-08,
+      "weight_decay": 0.0,
+      "gradient_clipping": 1.0,
+      "seed": 1234,
+      "dtype": "bfloat16"
+    },
+    "trl_layout": {
+      "world_size": 4,
+      "data_parallel": 4,
+      "gradient_accumulation_steps": 2,
+      "zero_stage": 3,
+      "recomputation": "nonreentrant checkpointing with early stop",
+      "loss": "Liger fused linear cross entropy"
+    },
+    "megatron_layout": {
+      "context_parallel": 4,
+      "data_parallel": 1,
+      "global_batch_size": 8,
+      "gradient_accumulation_steps": 8,
+      "micro_batch_size": 1,
+      "pipeline_parallel": 1,
+      "tensor_parallel": 1,
+      "world_size": 4
+    },
+    "source_normalization": "The reviewed TRL global-denominator path is reused with GA2/DP4 and expected N523532. Megatron sums token loss/counts across microbatches and DP+CP. Exact empirical denominator/reducer or gradient agreement is not established.",
+    "arithmetic_limit": "Configured FP32 communication and gradient accumulation do not imply all-FP32 gradient arithmetic. Liger head-gradient accumulation uses BF16, and DeepSpeed casts FP32-reduced shards back to model BF16 before adding to FP32 accumulation buffers.",
+    "observed_metrics": [
+      {
+        "update": 1,
+        "trl_loss": 0.0008163375314325094,
+        "megatron_loss": 0.000813894,
+        "trl_minus_megatron_loss": 2.4435314325094116e-06,
+        "trl_grad_norm": 0.025510573076601355,
+        "megatron_grad_norm": 0.026,
+        "learning_rate": 1e-05,
+        "weight_comparison_scope": "same original parent"
+      },
+      {
+        "update": 2,
+        "trl_loss": 0.00041479512583464384,
+        "megatron_loss": 0.0006146529,
+        "trl_minus_megatron_loss": -0.00019985777416535618,
+        "trl_grad_norm": 0.01296102953796319,
+        "megatron_grad_norm": 0.013,
+        "learning_rate": 1e-05,
+        "weight_comparison_scope": "each arm follows its own earlier optimizer updates"
+      },
+      {
+        "update": 3,
+        "trl_loss": 0.00021459499839693308,
+        "megatron_loss": 0.0002075175,
+        "trl_minus_megatron_loss": 7.077498396933072e-06,
+        "trl_grad_norm": 0.0146252756924742,
+        "megatron_grad_norm": 0.009,
+        "learning_rate": 1e-05,
+        "weight_comparison_scope": "each arm follows its own earlier optimizer updates"
+      }
+    ],
+    "finite_metrics_scope": "All three logged losses and gradient norms are finite. TRL does not retain an explicit skipped/nan-update counter here; Trainer can filter nonfinite microbatch losses from its logged accumulator. No such filtering event is established. Megatron explicitly reports zero skipped/nan updates.",
+    "loss_comparison_scope": "Both intended reporting formulas are population supervised-token means from forwards before each numbered update. Step1 uses the common parent. Steps2/3 follow each arm's separately computed updates; their losses are not identical-weight score comparisons. No causal explanation or numerical parity is inferred."
+  },
+  "memory": {
+    "trl": {
+      "maximum_observed_pytorch_peak_allocated_bytes": 78970334208,
+      "maximum_observed_pytorch_peak_reserved_bytes": 80687923200,
+      "training_microstep_peak_allocated_bytes": 78970334208,
+      "training_microstep_peak_reserved_bytes": 80687923200,
+      "minimum_observed_device_free_bytes": 190784208896,
+      "device_total_bytes": [
+        274861129728
+      ],
+      "scope": "Per-phase resets; maxima across observed snapshots/phase endpoints. PyTorch allocator excludes external allocations. Device-free samples do not establish continuous minimum free memory.",
+      "maximum_observed_peak_allocated_gib": 73.54685497283936,
+      "maximum_observed_peak_reserved_gib": 75.146484375
+    },
+    "megatron": {
+      "maximum_logged_peak_allocated_mib": 107708.8,
+      "maximum_logged_peak_reserved_mib": 117422.0,
+      "maximum_logged_peak_allocated_gib": 105.184375,
+      "maximum_logged_peak_reserved_gib": 114.669921875,
+      "scope": "Native after-update allocator high-water logs, with separately retained initialization snapshots. Measurement/reset boundaries differ from TRL; no universal memory-efficiency conclusion."
+    },
+    "interpretation": "Both actual configurations fit this dense65536 fixture on four MI325X devices. Observed allocator peaks differ, with different parallelism, recomputation, arithmetic and peak-reset boundaries; these values do not establish a universal memory-efficiency ranking."
+  },
+  "descriptive_timing": {
+    "positions_per_update_each_arm": 524288,
+    "trl_host_microstep_intervals": [
+      {
+        "update": 1,
+        "min_rank_host_microstep_sum_seconds": 53.35045988019556,
+        "max_rank_host_microstep_sum_seconds": 53.35173418186605,
+        "global_input_positions_divided_by_max_rank_host_sum": 9827.00952536614,
+        "global_targets_divided_by_max_rank_host_sum": 9812.839414279912
+      },
+      {
+        "update": 2,
+        "min_rank_host_microstep_sum_seconds": 45.757890896871686,
+        "max_rank_host_microstep_sum_seconds": 45.759843500331044,
+        "global_input_positions_divided_by_max_rank_host_sum": 11457.381841705974,
+        "global_targets_divided_by_max_rank_host_sum": 11440.860806182884
+      },
+      {
+        "update": 3,
+        "min_rank_host_microstep_sum_seconds": 45.79459116328508,
+        "max_rank_host_microstep_sum_seconds": 45.795496170409024,
+        "global_input_positions_divided_by_max_rank_host_sum": 11448.462050702077,
+        "global_targets_divided_by_max_rank_host_sum": 11431.953877121276
+      }
+    ],
+    "trl_native_callback_input_tokens_per_second": [
+      9811,
+      11448,
+      8505
+    ],
+    "trl_final_export_timing": {
+      "rank0_step_end_callback_seconds": 15.806998941116035,
+      "max_rank_step_end_callback_seconds": 15.806998941116035,
+      "rank0_trainer_checkpoint_save_seconds": 41.41070977691561,
+      "source": {
+        "bytes": 4444,
+        "sha256": "823643f4011163319e824835736fe661ccd7f101868cd9363b3295db7012b7a7"
+      },
+      "scope": "Final inference export runs in the step-end callback before the third loss/throughput log; the third native throughput interval therefore includes export time. Full trainer checkpoint save follows that log. These are existing host-timed phases."
+    },
+    "trl_trainer_log_intervals": [
+      {
+        "update": 1,
+        "cumulative_trainer_runtime_seconds": 53.4419,
+        "difference_from_previous_log_seconds": 53.4419,
+        "input_positions_per_difference_second": 9810.429644155616,
+        "logged_cumulative_input_positions_per_second": 9810.422
+      },
+      {
+        "update": 2,
+        "cumulative_trainer_runtime_seconds": 99.2395,
+        "difference_from_previous_log_seconds": 45.79760000000001,
+        "input_positions_per_difference_second": 11447.936136391425,
+        "logged_cumulative_input_positions_per_second": 10566.114
+      },
+      {
+        "update": 3,
+        "cumulative_trainer_runtime_seconds": 160.881,
+        "difference_from_previous_log_seconds": 61.64149999999999,
+        "input_positions_per_difference_second": 8505.43870606653,
+        "logged_cumulative_input_positions_per_second": 9776.567
+      }
+    ],
+    "megatron_logged_iterations": [
+      {
+        "update": 1,
+        "logged_iteration_seconds": 70.3567,
+        "input_positions_per_logged_second": 7451.856042139554,
+        "targets_per_logged_second": 7441.110796839533
+      },
+      {
+        "update": 2,
+        "logged_iteration_seconds": 65.57310000000001,
+        "input_positions_per_logged_second": 7995.47375371913,
+        "targets_per_logged_second": 7983.9446358339
+      },
+      {
+        "update": 3,
+        "logged_iteration_seconds": 60.7111,
+        "input_positions_per_logged_second": 8635.784889418903,
+        "targets_per_logged_second": 8623.33247132732
+      }
+    ],
+    "megatron_all_three_input_positions_per_logged_second": 7998.661519551629,
+    "boundaries": [
+      "TRL trace timing is explicitly host_elapsed_unsynchronized. Two training_step phases include model forward/backward and the selected DeepSpeed backward/step path; host gaps, logging and checkpoint phases are separate.",
+      "TRL final step3 logging includes the final inference export callback; microstep host sums exclude that separately recorded callback. The third native throughput log is therefore not a compute-only rate.",
+      "TRL train_runtime is cumulative elapsed Trainer time. Its per-log difference and ThroughputCallback perf_counter interval are related but separately measured; rounded console values must not be substituted for precise trace timing.",
+      "Megatron native interval-time logging has a barrier; this is not the same boundary as the unsynchronized TRL microstep trace or native callback.",
+      "Both fixtures have actual65536-token single causal spans and global batch8; unlike S512, TRL and native Megatron both use524288 model input positions/update. CP partitions those positions across ranks; DP partitions whole examples.",
+      "Only three updates were retained, without a dedicated matched repeated timing protocol. The accepted Megatron run overlapped CPU/I/O export work. Timings describe these executions and do not establish framework performance."
+    ],
+    "interpretation": "TRL update2/3 host microstep sums are approximately45.76/45.80seconds (about11457/11448 input positions per second by this calculation). Megatron logged intervals are65.57/60.71seconds (about7995/8636 positions per second). The third TRL native callback rate8505 includes roughly15.81seconds of final inference-export callback work; it does not indicate a matching slowdown in the microstep trace. These are useful descriptions of these full-length executions, with different timing boundaries and overlap. They are not a matched repeated performance benchmark or a framework-selection result."
+  },
+  "checkpoint_export": {
+    "helper": "qualification/megatron/verify_hf_roundtrip.py",
+    "helper_pin": {
+      "bytes": 4508,
+      "sha256": "0301e15c5fa9ed736f35061bf689bdc01af04d9149d978dc839c7d4dd6dc902d"
+    },
+    "tensor_report": {
+      "bytes": 186621,
+      "sha256": "69f9b143ed13ec79def729ec4b66d2cfcfe47a8fad4f039ff7881a3bf67b5c75"
+    },
+    "reported_exact_bf16_tensor_pairs": 399,
+    "logical_parameters": 9093567488,
+    "physical_embedding_and_head_shape": [
+      262145,
+      4096
+    ],
+    "recorded_checkpoint_and_export_weight_file": {
+      "bytes": 18187181568,
+      "sha256": "301c89e09a101ee80006ef29dd099c56ccdf6f0afa9df28cf0a40809b73ae3bb"
+    },
+    "recorded_whole_weight_file_identity_equal": true,
+    "checkpoint_and_export_full_config_equal": true,
+    "tokenizer_and_effective_template_preserved": true,
+    "rms_norm_eps": 1e-06,
+    "rope_parameters": {
+      "rope_theta": 20000000,
+      "rope_type": "default"
+    },
+    "parent_config_differences": {
+      "torch_dtype": {
+        "parent": "bfloat16",
+        "trained": null
+      },
+      "use_cache": {
+        "parent": true,
+        "trained": false
+      },
+      "transformers_version": {
+        "parent": "5.20.2",
+        "trained": "5.2.0"
+      }
+    },
+    "tensor_finiteness_checked": false,
+    "model_forward_executed": false,
+    "optimizer_recovery_exercised": false,
+    "scope": "On-site CPU serialized comparison with independent local report verification. Full weight payloads remain on site and were not locally rehashed. Megatron repeated-export/readback findings remain a separate receipt."
+  },
+  "audit": {
+    "trl_selected_metadata_files_rehashed": 364,
+    "trl_checks_passed": 233,
+    "trl_manifest": {
+      "bytes": 79096,
+      "sha256": "3a8735b7422f805b5be9076712ea396efd01945308fb3231d86937a7f46f454b"
+    },
+    "trl_collection_report": {
+      "bytes": 42674,
+      "sha256": "f22523000ecbe8797a4e3c519adb8a066ef2e71682d2b778fd22b399e748b366"
+    },
+    "trl_trace_files": {
+      "0": {
+        "bytes": 20910,
+        "sha256": "ea08e67d6878670525c8d30a81cd049fa31ff809e1880e46e5b55739305dfda2"
+      },
+      "1": {
+        "bytes": 20908,
+        "sha256": "2f3cb35f761ecfca226f207f8e2cce6401c600c3fc98c9a082e0a765d5e70eea"
+      },
+      "2": {
+        "bytes": 20916,
+        "sha256": "b0650002bccb5c8ccd8cdf7b15e0cadc047ed4ebf78cc1d46320860b40207209"
+      },
+      "3": {
+        "bytes": 20911,
+        "sha256": "17903b4db41f84764084ceec5bb8b16ab8d723a181a1fde5e8d1c0ede2ff8400"
+      }
+    },
+    "megatron_metadata_files_rehashed": 112,
+    "megatron_accepted_training_review": {
+      "bytes": 44196,
+      "sha256": "875148894f43dd821cbe644a7d323bf0601725adc26818b9359d553cdf42aba8"
+    },
+    "normalization_source_review": {
+      "bytes": 5617,
+      "sha256": "75b3e464b096045b6fac88986da5993250f0ff8a6c242225440564d1adc35f0a"
+    },
+    "same_s512_owner_native_frozen_sources_parent_tokenizer_image_verified": true,
+    "prerequisite_receipt": "qualification/tensorwave/trl-s512-pp1-comparison-20261223.json"
+  },
+  "scientific_differences": [
+    "TRL DP4/GA2/ZeRO3 versus Megatron TP1/PP1/CP4/DP1/GA8.",
+    "TRL Liger CE and nonreentrant early-stop checkpointing versus native nonfused CE and full uniform one-layer recomputation.",
+    "Megatron retains an Aiter fused-RoPE lower-precision warning; dispatch/numerical parity is not established.",
+    "BF16 head-gradient accumulation and DeepSpeed reduced-shard BF16 casts differ from Megatron FP32 main/reduction gradients.",
+    "Dense repeated-answer synthetic input gives very low losses and is a capacity fixture, not evidence of useful corpus learning or model quality.",
+    "Losses after separate earlier updates are not identical-weight score comparisons. Both intended log formulas are supervised-token means; kernel/reduction/optimizer differences remain possible contributors without a causal diagnosis."
+  ],
+  "not_qualified": [
+    "identical-weight forward or mapped-gradient numerical parity",
+    "actual global denominator/reducer equality",
+    "multi-document packing isolation",
+    "finite export weights or inference forward from this pair helper",
+    "optimizer recovery",
+    "matched repeated performance benchmark or framework/layout selection",
+    "real-data scientific schedule, model quality, RL, multi-node or release"
+  ]
+}
