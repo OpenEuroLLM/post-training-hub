@@ -63,11 +63,13 @@ inheritance. A shim must cross the same boundary and emit the same evidence as
 its real adapter, with simulation permanently visible. Never turn unknown into
 success or simulated results into scientific evidence.
 
-Use parallel implementation/review agents with separate file ownership or Git
-worktrees. Review against the spec, then act as a new human and an agent using
-the CLI. Include Opus 5.5 high and Gemini 4 Neon high reviews. Preserve review
-findings and their disposition. Refresh relevant live upstream state before
-using it; record exact commits and distinguish observed bugs from hypotheses.
+The primary agent plans and integrates; Sol implements in isolated Git worktrees;
+only actual Opus 5.5 high performs current correctness, documentation and
+accessibility review. Preserve historical Gemini 4 Neon reviews and their
+attribution. Review against the spec, then act as a new human and an agent using
+the CLI. Preserve review findings and
+their disposition. Refresh relevant live upstream state before using it; record
+exact commits and distinguish observed bugs from hypotheses.
 
 Keep local infrastructure/private collaboration context and restricted source
 data out of Git. Synthetic fixtures may be committed. Real dataset subsets go

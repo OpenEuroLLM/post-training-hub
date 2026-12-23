@@ -228,8 +228,10 @@ descriptive tags (`2026-12-18-nibble-rl`), keep public release versions (`v0.1`)
 independent, and retain historical aliases (`SFT v3`, `RL Run 3`) alongside
 immutable checkpoint ancestry. The human front door centers on
 [`models/prelude/next/`](models/prelude/next/README.md) with CPU fixtures
-separate. Gemini 4 Neon owns high-level documentation and accessibility review;
-Opus 5.5 high reviews correctness; preserve review findings and dispositions in
+separate. The primary agent plans and integrates, Sol implements, and only actual
+Opus 5.5 high reviews current correctness, documentation and accessibility.
+Preserve historical Gemini 4 Neon documentation and accessibility reviews with
+their attribution, and record current review findings and dispositions in
 [`docs/REVIEWS.md`](docs/REVIEWS.md).
 
 Keep data processing backend-neutral—never make `OpenEuroLLM/post-training`

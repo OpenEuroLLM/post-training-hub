@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "status": "passed_scoped_units",
+  "date_utc": "2026-12-23",
+  "site": "TensorWave",
+  "native_revision": "1a380732a123626d3f67d1a861f7a5b9989edb37",
+  "source_materialization": "Local native candidate commit; the Hub patch reconstructs its tracked tree from bd555379e81a793870e87e2dfaff4bba43da90fc.",
+  "base_revision": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+  "resulting_tree": "950ac0943efafe69520c95d4fe548149e33bbe02",
+  "patch_sha256": "e279032dceca9e6216f95d4a7494a30d0830c42b1009cd4ff88306163e93b465",
+  "native_source_inventory_sha256": "c46b2c5c6eadb9b3fa1d6dfeced639f6fe05a999627e95b3358d52adce34ae1c",
+  "native_source_inventory_definition": "SHA-256 of the private packet SOURCE-INVENTORY.json covering 2,264 packaged source members, including 1,726 files in recursive submodules; the reconstructed Git tree has 542 tracked entries, including four gitlinks.",
+  "device": "one AMD Instinct MI325X",
+  "runtime": {
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "transformers": "5.14.1",
+    "pytest": "9.0.3"
+  },
+  "suites": {
+    "loss_gpu": {
+      "selection": "pytest --noconftest tests/unit/train/rl/test_loss_stability.py -m gpu",
+      "tests": 31,
+      "gpu_cases": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "returncode": 0,
+      "junit_sha256": "d2789111ec96af834fcddae80b71e46a836d794a18054c8bb82c13b98e22c3f1"
+    },
+    "head_all": {
+      "selection": "pytest --noconftest tests/unit/train/rl/test_lm_head_precision.py",
+      "tests": 17,
+      "gpu_cases": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "returncode": 0,
+      "junit_sha256": "52ade5b441d05b784f39848c5be2f5828c992e20bf97b832a4871e851dbd0771"
+    }
+  },
+  "evidence": {
+    "collection_manifest_sha256": "89c870870bb2e751667c34f0d267297c613678e05b52d454dae541698a4b6952",
+    "result_sha256": "208c182791ecb97525d342fabf15e6dc7d0f20201b8577e4634144c90312e6d3",
+    "retention": "Raw packet, source inventory, JUnit reports and collection manifest are retained in private project evidence storage; request access from the maintainer.",
+    "selection_note": "No skips applies to the two selected GPU-step suites; the earlier 44-pass CPU run, with 35 GPU skips, was a separate invocation.",
+    "source_unchanged_after_tests": true,
+    "step_returncode": 0
+  },
+  "scope": "One-device native loss/head unit controls only. No full Prelude model, optimizer update, 32K context, FSDP or trainer-sampler numerical agreement was tested.",
+  "qualification": {
+    "full_model": false,
+    "training": false,
+    "release_eligible": false
+  },
+  "related_head_only_candidate": "c7bb86788bcd30c9d0faa1dceb277b460e8afcb7; its separately running case comparison is not included"
+}

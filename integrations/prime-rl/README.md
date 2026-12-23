@@ -1,17 +1,24 @@
 # Native Prime-RL integration
 
-For new runs, use the [prepare → run → postrun guide](../../docs/PRIME_RL_POSTRUN.md).
-The [ordinary BF16 source installation](ORDINARY_BF16.md) reconstructs the
-actual LUMI `8c51050` and TensorWave `e53f624` native sources. Start with the
-separately named [seven-update recipe](../../models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md)
-and the [operator handoff](OPERATOR_BF16.md). Both combined single-node and
-schema-2 component preparation feed the same Hub `run` and `postrun` commands.
-The source pin, scientific recipe and observed runtime remain separate.
+For new engineering work, start with the [native TOML recipe](../../models/prelude/next/rl/2026-12-23-merged-sft-engineering/README.md)
+and [validation scope](../../docs/VALIDATION_SCOPE.md). Use native Prime-RL
+commands and configuration; the Hub owns experiment tooling and qualification.
+The optional [narrow numerical fixes](numerical-fixes/README.md) package two
+local backports for the historical Prelude base (`bd555379`). Their source and
+validation remain separate from the engineering recipe's unchanged stock
+`499fb3d` evidence.
 
 ## Historical overlays and diagnostics
 
-The integrations below retain earlier source and evidence. They are not the
-installation path for the current ordinary BF16 recipe. In particular,
+The [ordinary BF16 source installation](ORDINARY_BF16.md) reconstructs the
+broader LUMI `8c51050` and TensorWave `e53f624` sources. Its
+[seven-update recipe](../../models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md),
+[operator handoff](OPERATOR_BF16.md) and
+[prepare → run → postrun guide](../../docs/PRIME_RL_POSTRUN.md) remain available
+for those retained attempts. They are not prerequisites for the native TOML
+engineering workflow above.
+
+The integrations below retain earlier source and evidence. In particular,
 `PREPARED_RUN_PIN.json` (`e17d962`) predates native BF16 and schema-2 execution;
 do not stack it on the consolidated ordinary source patch. Historical numerical
 failures remain evidence for their original configurations and runtimes.

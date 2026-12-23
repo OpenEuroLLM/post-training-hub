@@ -33,6 +33,16 @@ is recorded below; the complete Hub suite has not been rerun for this migration.
 
 ## Scoped qualification evidence, 23 December
 
+The [optional Prime-RL numerical backports](../integrations/prime-rl/numerical-fixes/README.md)
+reconstruct the combined local `1a380732` candidate from historical `bd555379`
+without changing the active engineering recipe's stock source pin. On one
+TensorWave MI325X, [scoped native unit evidence](../qualification/prime_rl/tensorwave/prelude-numerical-fixes-units-20261223.json)
+passed 31 GPU-selected loss cases and 17 head cases (four GPU), with no failures,
+errors or skips in those selections. The CPU-only loss/config cases were not
+rerun in this GPU step. This does not establish full-model behavior, optimizer
+updates, 32K context or trainer–sampler agreement. The separate `c7bb8678` case
+comparison remains outside this result.
+
 The Hub's [TRL packing check](../qualification/trl/README.md) passed on
 TensorWave with the selected Prelude base and BF16 FlashAttention/Liger runtime.
 An [independent audit](../qualification/tensorwave/trl-packed-isolation-20261223.json)

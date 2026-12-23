@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/LumiOpen/prime-rl",
+  "base_revision": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+  "local_candidate_revision": "1a380732a123626d3f67d1a861f7a5b9989edb37",
+  "resulting_tree": "950ac0943efafe69520c95d4fe548149e33bbe02",
+  "publication": "local_backports_packaged_as_patch; native candidate commits are not published",
+  "patch": {
+    "file": "prelude-numerical-fixes.patch",
+    "bytes": 43240,
+    "sha256": "e279032dceca9e6216f95d4a7494a30d0830c42b1009cd4ff88306163e93b465"
+  },
+  "changes": [
+    {
+      "upstream_pull_request": "https://github.com/PrimeIntellect-ai/prime-rl/pull/4474",
+      "upstream_merge_commit": "be8f24988a75a504a5a81fb44e696b4bf07fd06f",
+      "upstream_author": "Sebastian Müller",
+      "local_commits": [
+        "826a04719b8fa688977bd8d5c113624083842237",
+        "c7bb86788bcd30c9d0faa1dceb277b460e8afcb7"
+      ],
+      "scope": "Standard fused and vanilla heads retain FP32 logits from low-precision operands and preserve operand-dtype gradients. Separate Gemma softcap head and newer upstream SFT path are excluded."
+    },
+    {
+      "upstream_pull_request": "https://github.com/PrimeIntellect-ai/prime-rl/pull/3696",
+      "upstream_merge_commit": "e3dd67633d0c17113bbfa6860b589966ff8e1d40",
+      "upstream_author": "Xuan-Phi Nguyen",
+      "local_commits": [
+        "1a380732a123626d3f67d1a861f7a5b9989edb37"
+      ],
+      "scope": "Eligible-token preselection, stable probability arithmetic, importance cap 1e4 with capped nonzero policy gradient, squared-log-ratio clamp ±1e4 and bounded training mismatch diagnostics. IPO/ref-KL follow upstream; historical DPPO retains its directional gates with analogous safety. IcePop is absent from this base and not added. Raw token-export scores and ratios remain unclipped."
+    }
+  ],
+  "changed_files": [
+    "docs/advanced.md",
+    "docs/algorithms.md",
+    "packages/prime-rl-configs/src/prime_rl/configs/trainer.py",
+    "skills/training/monitor-run/SKILL.md",
+    "src/prime_rl/trainer/models/layers/lm_head.py",
+    "src/prime_rl/trainer/rl/loss.py",
+    "src/prime_rl/trainer/rl/token_export.py",
+    "src/prime_rl/trainer/rl/train.py",
+    "tests/unit/train/rl/test_lm_head_precision.py",
+    "tests/unit/train/rl/test_loss_stability.py"
+  ],
+  "submodules": {
+    "deps/pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+    "deps/renderers": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+    "deps/research-environments": "e40d32690f74f4cdefff9dec4cdb654d63a59170",
+    "deps/verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a"
+  },
+  "reconstruction": {
+    "clean_base_apply_check": "passed",
+    "git_apply_index": "passed",
+    "full_tracked_tree_equal": true,
+    "working_tree_matches_index": true,
+    "tracked_entries": 542,
+    "gitlink_pins_unchanged": true
+  },
+  "validation": {
+    "head_only_candidate": {
+      "revision": "c7bb86788bcd30c9d0faa1dceb277b460e8afcb7",
+      "passed": 17,
+      "cpu_controls": 13,
+      "gpu_cases": 4,
+      "device": "one AMD Instinct MI325X",
+      "runtime": "Torch 2.11.0+rocm7.2, HIP 7.2.26015, Transformers 5.14.1",
+      "scope": "Tiny 9-token / hidden-size 64 / vocabulary 8203 unit controls; not full-model, FSDP or 32K validation."
+    },
+    "combined_candidate_cpu": {
+      "revision": "1a380732a123626d3f67d1a861f7a5b9989edb37",
+      "focused_passed": 44,
+      "gpu_skipped": 35,
+      "upstream_IPO_ref_KL_exact_comparisons": 144,
+      "independent_directional_DPPO_oracle_cases": 24,
+      "scope": "CPU loss/gradient/config and head controls; actual GPU cases were skipped on the CPU host."
+    },
+    "combined_candidate_gpu": {
+      "revision": "1a380732a123626d3f67d1a861f7a5b9989edb37",
+      "receipt": "../../../qualification/prime_rl/tensorwave/prelude-numerical-fixes-units-20261223.json",
+      "loss_cuda_cases": 31,
+      "head_cases": 17,
+      "head_gpu_cases": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "scope": "One MI325X native loss/head unit tests only; no full-model, optimizer, FSDP, 32K or trainer-sampler qualification."
+    },
+    "full_context_trainer_sampler_agreement": "untested; not yet qualified by this package",
+    "runtime_qualified": false,
+    "release_eligible": false,
+    "limits": "Numerical guards do not establish training–inference agreement or repair NaN model outputs. Existing recipes, source pins and historical failures remain unchanged."
+  },
+  "ownership": {
+    "native_algorithms": "PrimeIntellect-ai/prime-rl and LumiOpen/prime-rl",
+    "hub_scope": "Pinned reconstruction, qualification and experiment tooling",
+    "removal_condition": "Replace this patch after adopting an immutable native revision containing equivalent reviewed fixes and qualifying the intended runtime."
+  }
+}

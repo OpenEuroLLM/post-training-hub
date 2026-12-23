@@ -1,5 +1,21 @@
 # Independent reviews
 
+The [optional Prime-RL numerical package](../integrations/prime-rl/numerical-fixes/README.md)
+received an actual Opus 5.5 high review on 23 December. Its first pass requested
+an explicit patch/tree identity in the GPU receipt, the selected pytest commands,
+clearer ownership of current documentation and accessibility review, and an
+evidence-retention description. The receipt and guidance now address those
+findings. The current package includes the proposed historical-source front door
+correction and the primary-agent/Sol/Opus division of work; these are part of
+the reviewed delivery. The raw review responses are retained privately with
+gateway receipts confirming `claude-opus-5-5` at high effort. The second review
+approved the corrected source identity, test selection, ownership and retention
+claims. It found one wording error: all 17 head tests reran on the GPU host,
+including 13 CPU head controls, while CPU-only loss/config cases did not. The
+package and progress wording now says this exactly. The second review also
+requested replacing its pending status here; both findings are resolved before
+this commit.
+
 The [Hub checkpoint-merger review](reviews/hub-checkpoint-merge-20261223.json)
 records actual Opus 5.5 high acceptance of the migration, reuse of the prior
 Neon-edited guide, and independent review of the restored direct module entrypoint.

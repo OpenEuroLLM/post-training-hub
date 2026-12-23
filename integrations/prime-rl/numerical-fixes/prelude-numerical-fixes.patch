@@ -1,0 +1,809 @@
+diff --git a/docs/advanced.md b/docs/advanced.md
+index c4c1ba9b9c4221bb8eb8c84a0701d4480f01d47d..bbd25536887fb6d3eed0e9ca31b07e5b5d737101 100644
+--- a/docs/advanced.md
++++ b/docs/advanced.md
+@@ -40,6 +40,13 @@ The custom path enables you to set EP, CP, selective activation checkpointing, l
+ 
+ ### Low-precision training
+ 
++The standard trainer LM head writes FP32 logits directly from BF16/FP16
++operands on CUDA and ROCm, including logit recomputation in the chunked RL
++backward pass. Its gradient GEMMs and chunk accumulation retain the operand
++dtype. This behavior is automatic for both fused and vanilla heads; CPU and
++FP32 operands use the ordinary matmul path. The separate Gemma softcapping
++head is excluded from this behavior.
++
+ Set `[trainer.model.quantization]` to train dense linears and MoE expert GEMMs in low precision. Two backends are available via the `type` discriminator:
+ 
+ - `type = "fp8"` — DeepGEMM FP8 blockwise (requires SM90+ / Hopper). Options: `enable_grouped_gemm` (FP8 MoE expert GEMM). Both default on.
+diff --git a/docs/algorithms.md b/docs/algorithms.md
+index eb114e58caff2eca29ca08d053a3c774edda645b..3ce7e716cc6d3b7faf63faad1f0cee0e06870d71 100644
+--- a/docs/algorithms.md
++++ b/docs/algorithms.md
+@@ -188,12 +188,12 @@ $$
+ \mathcal{L}(\theta) = -\,\mathcal{J}_{\text{PG}}(\theta) \;+\; \tau_{KL}\,\mathcal{L}_{KL}(\theta)
+ $$
+ 
+-where the policy-gradient term is
++where the policy-gradient forward value, summed over tokens kept by the directional DPPO gate, is
+ 
+ $$
+ \mathcal{J}_{\text{PG}}(\theta)
+ = \frac{1}{\sum_{j,i} |y_i^{(j)}|}
+-\sum_{j,i,t}
++\sum_{j,i,t} m_{j,i,t}
+ \min\!\left(\frac{\pi(y_{i,t}^{(j)}\mid x_j, y_{i,<t}^{(j)})}{\mu(y_{i,t}^{(j)}\mid x_j, y_{i,<t}^{(j)})}, \delta\right) \hat{A}^{(j)}_{i,t}
+ $$
+ 
+@@ -201,21 +201,26 @@ and the KL regularizer penalizes drift between trainer and inference policies vi
+ 
+ $$
+ \mathcal{L}_{KL}(\theta) = \frac{1}{\sum_{j,i} |y_i^{(j)}|}
+-\sum_{j,i,t} \log^2\!\left(\frac{\pi(y_{i,t}^{(j)}\mid x_j, y_{i,<t}^{(j)})}{\mu(y_{i,t}^{(j)}\mid x_j, y_{i,<t}^{(j)})}\right).
++\sum_{j,i,t} \operatorname{clip}\!\left(\log\frac{\pi(y_{i,t}^{(j)}\mid x_j, y_{i,<t}^{(j)})}{\mu(y_{i,t}^{(j)}\mid x_j, y_{i,<t}^{(j)})}, -10^4, 10^4\right)^2.
+ $$
+ 
+-$\mu$ is the policy that generated the rollout (inference), $\pi$ is the current policy (trainer), $\hat{A}_{i,t}$ is the token-level advantage, $\delta$ is the importance-sampling clipping ratio, and $\tau_{KL}$ is the KL temperature. The `min` clamps the importance ratio from above so a stale rollout assigning very low probability to a high-reward token doesn't produce a runaway gradient.
++$m_{j,i,t}$ is 1 for tokens kept by the directional DPPO gate and 0 otherwise. $\mu$ is the policy that generated the rollout (inference), $\pi$ is the current policy (trainer), $\hat{A}_{i,t}$ is the token-level advantage, $\delta$ is `max_importance_ratio`, and $\tau_{KL}$ is the KL temperature. These equations describe forward values; the importance cap uses the gradient rule described below rather than ordinary differentiation of `min`. The forward importance weight is capped at `max_importance_ratio` (default `1e4`). Its policy-gradient coefficient remains the capped weight rather than becoming zero above the cap. The advantage-dependent DPPO gate still determines which policy-gradient terms contribute. KL regularization includes all eligible component tokens, including DPPO-rejected tokens, with the log ratio clamped to `[-1e4, 1e4]` before squaring. Eligible tokens are selected before ratio and KL arithmetic, so excluded extreme or invalid scores cannot contaminate those terms.
+ 
+ The knobs (under `[trainer.loss]` with `type = "default"`):
+ 
+ | Knob | Default | What it does |
+ |---|---|---|
+ | `dppo_mask_low` / `dppo_mask_high` | 0.2 / 0.2 | Lower / upper thresholds for DPPO-style token-level masking. |
++| `max_importance_ratio` | 1e4 | Cap accepted policy-gradient weights while retaining their gradient coefficient. |
+ | `adv_tau` | 1.0 | Temperature on the advantage term. Set to 0 to drop the policy-gradient term, leaving only the KL regularizer. |
+ | `kl_tau` | 1e-3 | Temperature on the KL regularizer. Set to 0 to disable. |
+ 
+ Set `[trainer.loss] type = "default"` and configure via the knobs above. The `ce` and `ref_kl` components are fixed and unaffected by `[trainer.loss]`.
+ 
++IPO uses the same configurable importance cap and bounded squared-log-ratio term, with its existing symmetric `ipo_threshold` gate. The fixed ref-KL component caps importance weights at `1e4` and clamps its squared log ratio to the same range.
++
++Training mismatch metrics use stable `expm1` arithmetic bounded at `1e30`. Token exports retain unclipped scores, importance ratios and mismatch observations; nonfinite exported values remain `null`. Compute independent qualification K3 and tails from the raw scores, not the bounded training metric. These numerical guards do not establish training–inference agreement.
++
+ ### Custom Loss
+ 
+ `[trainer.loss] type = "custom"` replaces the `rl` component. The loss is computed **per sequence**: you write a function that takes one sequence's tensors and returns a scalar loss. The trainer iterates and aggregates. `inputs.loss_mask` selects exactly the rl member tokens (for a plain GRPO run, all trainable tokens).
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/trainer.py b/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
+index d24039a1b4c257c0f77498ba54e82c37d0f9f4dd..e910854dca1138700fbe00990528a887efa303c1 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
+@@ -455,6 +455,9 @@ class DefaultLossConfig(BaseConfig):
+     dppo_mask_high: float = Field(0.2, ge=0)
+     """Upper DPPO masking threshold."""
+ 
++    max_importance_ratio: float = Field(1e4, ge=1, allow_inf_nan=False)
++    """Cap the importance weight of accepted tokens while preserving its policy gradient."""
++
+     adv_tau: float = Field(1.0, ge=0)
+     """Temperature for the advantage term."""
+ 
+@@ -467,6 +470,9 @@ class IPOLossConfig(BaseConfig):
+     ipo_threshold: float = Field(0.1, ge=0)
+     """Upper DPPO masking threshold."""
+ 
++    max_importance_ratio: float = Field(1e4, ge=1, allow_inf_nan=False)
++    """Cap the importance weight of accepted tokens while preserving its policy gradient."""
++
+     adv_tau: float = Field(1.0, ge=0)
+     """Temperature for the advantage term."""
+ 
+diff --git a/skills/training/monitor-run/SKILL.md b/skills/training/monitor-run/SKILL.md
+index 83a0fde9e4378ebaaf769352ddf782a5584fb551..6da246be9aca78cc5f29ed53f6b169f6c6e18c6e 100644
+--- a/skills/training/monitor-run/SKILL.md
++++ b/skills/training/monitor-run/SKILL.md
+@@ -105,7 +105,7 @@ All metrics print to the console log (and W&B when configured).
+ 
+ | Metric | Description |
+ |--------|-------------|
+-| `mismatch_kl/{all,env}/{mean,std,max}` | KL between trainer and (old) inference policy over trainable tokens |
++| `mismatch_kl/{all,env}/{mean,std,max}` | Bounded sampled-action mismatch diagnostic over trainable tokens (per-token cap `1e30`); use raw exported scores for independent qualification and tails |
+ | `entropy/{all,env}/{mean,std,max}` | policy entropy over trainable tokens |
+ | `masked_advantage_{positive,negative}/mean` | fraction of DPPO-masked tokens with +/- advantage |
+ | `optim/grad_norm` | spikes may precede divergence |
+diff --git a/src/prime_rl/trainer/models/layers/lm_head.py b/src/prime_rl/trainer/models/layers/lm_head.py
+index 6bff021d2077afd0558a85cc2475c2f84ca608e7..e6820295bf22922252d6bb8c7dca3e194d4a9b7c 100644
+--- a/src/prime_rl/trainer/models/layers/lm_head.py
++++ b/src/prime_rl/trainer/models/layers/lm_head.py
+@@ -11,6 +11,31 @@ from prime_rl.utils.logger import get_logger
+ from prime_rl.utils.vlm import get_final_logit_softcapping
+ 
+ 
++def fp32_output_mm(hidden: Tensor, weight: Tensor) -> Tensor:
++    """Multiply 2D head operands, retaining FP32 logits from CUDA BF16/FP16 GEMMs."""
++    if hidden.is_cuda and hidden.dtype in (torch.bfloat16, torch.float16):
++        return torch.mm(hidden, weight.t(), out_dtype=torch.float32)
++    return hidden @ weight.t()
++
++
++class FP32OutputMatmulBF16Backward(torch.autograd.Function):
++    """FP32 head output with gradient GEMMs in the operands' dtype."""
++
++    @staticmethod
++    def forward(ctx, hidden: Tensor, weight: Tensor) -> Tensor:
++        ctx.save_for_backward(hidden, weight)
++        # mm(out_dtype=...) does not implement autograd.
++        return fp32_output_mm(hidden, weight)
++
++    @staticmethod
++    def backward(ctx, grad_output: Tensor) -> tuple[Tensor | None, Tensor | None]:
++        hidden, weight = ctx.saved_tensors
++        grad_output = grad_output.to(hidden.dtype)
++        grad_hidden = grad_output @ weight if ctx.needs_input_grad[0] else None
++        grad_weight = grad_output.t() @ hidden if ctx.needs_input_grad[1] else None
++        return grad_hidden, grad_weight
++
++
+ class PrimeLmOutput(TypedDict, total=False):
+     """Output from LM head - a TypedDict so pytree can find tensors for FSDP2 hooks."""
+ 
+@@ -70,7 +95,10 @@ class VanillaOutputLinear(torch.nn.Linear):
+         self, hidden_states: torch.Tensor, labels: torch.Tensor | None = None, temperature: Tensor | None = None
+     ) -> PrimeLmOutput:
+         # VanillaOutputLinear just returns logits - temperature scaling is done externally in train.py
+-        return PrimeLmOutput(logits=super().forward(hidden_states))
++        logits = FP32OutputMatmulBF16Backward.apply(
++            hidden_states.reshape(-1, hidden_states.shape[-1]), self.weight
++        ).reshape(*hidden_states.shape[:-1], self.out_features)
++        return PrimeLmOutput(logits=logits)
+ 
+ 
+ def _online_logsumexp_and_weighted_update(
+@@ -131,7 +159,7 @@ class _SequenceChunkedLogProbEntropyFn(torch.autograd.Function):
+             for vocab_start in range(0, vocab, vocab_chunk_size):
+                 vocab_end = min(vocab_start + vocab_chunk_size, vocab)
+                 weight_chunk = weight[vocab_start:vocab_end]
+-                logits_chunk = hidden_chunk @ weight_chunk.t()
++                logits_chunk = fp32_output_mm(hidden_chunk, weight_chunk)
+                 scaled_logits = logits_chunk.to(torch.float32) * inv_t_chunk
+ 
+                 m, s, t = _online_logsumexp_and_weighted_update(m, s, t, scaled_logits)
+@@ -179,7 +207,7 @@ class _SequenceChunkedLogProbEntropyFn(torch.autograd.Function):
+             for vocab_start in range(0, vocab, vocab_chunk_size):
+                 vocab_end = min(vocab_start + vocab_chunk_size, vocab)
+                 weight_chunk = weight[vocab_start:vocab_end]
+-                logits_chunk = hidden_chunk @ weight_chunk.t()
++                logits_chunk = fp32_output_mm(hidden_chunk, weight_chunk)
+                 scaled_logits = logits_chunk.to(torch.float32) * inv_t_chunk
+                 probs = torch.exp(scaled_logits - logz_chunk.unsqueeze(-1))
+ 
+diff --git a/src/prime_rl/trainer/rl/loss.py b/src/prime_rl/trainer/rl/loss.py
+index 7d9dcce88b8fc27ca5e3d486ce1bd26fd2e7ff2a..e48071600a18e91362f85637ce5ef1ebca2d7a3a 100644
+--- a/src/prime_rl/trainer/rl/loss.py
++++ b/src/prime_rl/trainer/rl/loss.py
+@@ -94,12 +94,25 @@ def shift_tensor_right(t: Float[Tensor, "batch seq"], pad_value: float | None =
+ def _safe_mean(values: Tensor, mask: Tensor) -> Tensor:
+     """Mean of values over a boolean mask; returns 0 when mask is empty."""
+     denom = torch.clamp_min(mask.sum(), 1)
+-    return values[mask].sum() / denom
++    return (values[mask] / denom).sum()
++
++
++def _mismatch_kl_from_log_ratio(log_importance_ratio: Tensor) -> Tensor:
++    # Keep headroom for FP32 reductions across tokens and ranks.
++    metric_limit = log_importance_ratio.new_tensor(1e30)
++    mismatch_kl = torch.expm1(log_importance_ratio.clamp(max=metric_limit.log())) - log_importance_ratio
++    return mismatch_kl.clamp(max=metric_limit)
++
++
++def _capped_importance_ratio(log_importance_ratio: Tensor, max_ratio: float) -> Tensor:
++    capped_log_ratio = log_importance_ratio.detach().clamp(max=log_importance_ratio.new_tensor(max_ratio).log())
++    return torch.exp(capped_log_ratio + (log_importance_ratio - log_importance_ratio.detach()))
+ 
+ 
+ def compute_importance_ratio_and_mismatch_kl(
+     trainer_logprobs: Tensor, inference_logprobs: Tensor
+ ) -> tuple[Tensor, Tensor, Tensor]:
++    """Unclipped token-export observations; training metrics use the bounded helper."""
+     log_importance_ratio = trainer_logprobs - inference_logprobs
+     importance_ratio = torch.exp(log_importance_ratio)
+     mismatch_kl = importance_ratio - log_importance_ratio - 1
+@@ -118,79 +131,85 @@ def default_loss_fn(inputs: LossInputs, loss_config: DefaultLossConfig) -> LossO
+     probability decreased too much (trust region violation in the downweight
+     direction).
+     """
+-    trainer_logprobs = inputs.trainer_logprobs
+-    inference_logprobs = inputs.inference_logprobs
+-    advantages = inputs.advantages
+-    loss_mask = inputs.loss_mask
+-
+-    log_importance_ratio, importance_ratio, mismatch_kl = compute_importance_ratio_and_mismatch_kl(
+-        trainer_logprobs, inference_logprobs
+-    )
++    trainer_logprobs = inputs.trainer_logprobs[inputs.loss_mask]
++    inference_logprobs = inputs.inference_logprobs[inputs.loss_mask]
++    advantages = inputs.advantages[inputs.loss_mask]
++    weights = inputs.loss_weights[inputs.loss_mask] if inputs.loss_weights is not None else None
++    log_importance_ratio = trainer_logprobs - inference_logprobs
+ 
+-    probs_diff = torch.exp(trainer_logprobs) - torch.exp(inference_logprobs)
++    larger_logprob = torch.maximum(trainer_logprobs, inference_logprobs)
++    smaller_logprob = torch.minimum(trainer_logprobs, inference_logprobs)
++    abs_probs_diff = torch.exp(larger_logprob) * -torch.expm1(smaller_logprob - larger_logprob)
++    probs_diff = torch.where(trainer_logprobs >= inference_logprobs, abs_probs_diff, -abs_probs_diff)
+     dppo_invalid_mask_high = probs_diff > loss_config.dppo_mask_high
+     dppo_invalid_mask_low = probs_diff < -loss_config.dppo_mask_low
+     positive_advantages = advantages > 0
+     negative_advantages = advantages < 0
+-    dppo_invalid_mask = torch.where(positive_advantages, dppo_invalid_mask_high, dppo_invalid_mask_low)
+-
+-    is_masked = dppo_invalid_mask
++    is_masked = torch.where(positive_advantages, dppo_invalid_mask_high, dppo_invalid_mask_low)
+     is_masked_high = positive_advantages & dppo_invalid_mask_high
+     is_masked_low = negative_advantages & dppo_invalid_mask_low
+-    drop_mask = loss_mask & is_masked
+-    keep_mask = loss_mask & ~is_masked
+-
+-    advantages = loss_config.adv_tau * advantages
+-    pg_loss = keep_mask * advantages * importance_ratio
+-    kl_loss = loss_mask * log_importance_ratio**2
+-    per_token_loss = -pg_loss + loss_config.kl_tau * kl_loss
+-    if inputs.loss_weights is not None:
+-        per_token_loss = per_token_loss * inputs.loss_weights
+-    loss = per_token_loss.sum()
+-
++    keep_mask = ~is_masked
++
++    importance_ratio = _capped_importance_ratio(log_importance_ratio[keep_mask], loss_config.max_importance_ratio)
++    pg_loss = -loss_config.adv_tau * advantages[keep_mask] * importance_ratio
++    if weights is not None:
++        pg_loss = pg_loss * weights[keep_mask]
++    loss = pg_loss.sum()
++    if loss_config.kl_tau:
++        kl_loss = loss_config.kl_tau * log_importance_ratio.clamp(-1e4, 1e4).square()
++        if weights is not None:
++            kl_loss = kl_loss * weights
++        loss = loss + kl_loss.sum()
++
++    mismatch_kl = _mismatch_kl_from_log_ratio(log_importance_ratio)
+     metrics = {
+-        "masked_mismatch_kl": _safe_mean(mismatch_kl, loss_mask & is_masked),  # all trainable, masked tokens
+-        "unmasked_mismatch_kl": _safe_mean(mismatch_kl, keep_mask),  # all trainable, unmasked tokens
+-        "is_masked": _safe_mean(is_masked, loss_mask),
+-        "is_masked_low": _safe_mean(is_masked_low, loss_mask),
+-        "is_masked_high": _safe_mean(is_masked_high, loss_mask),
+-        "masked_advantage_positive": _safe_mean(positive_advantages, drop_mask),
+-        "masked_advantage_negative": _safe_mean(negative_advantages, drop_mask),
++        "masked_mismatch_kl": _safe_mean(mismatch_kl, is_masked),
++        "unmasked_mismatch_kl": _safe_mean(mismatch_kl, keep_mask),
++        "is_masked": is_masked.sum() / max(is_masked.numel(), 1),
++        "is_masked_low": is_masked_low.sum() / max(is_masked_low.numel(), 1),
++        "is_masked_high": is_masked_high.sum() / max(is_masked_high.numel(), 1),
++        "masked_advantage_positive": _safe_mean(positive_advantages, is_masked),
++        "masked_advantage_negative": _safe_mean(negative_advantages, is_masked),
+     }
+ 
+     return LossOutputs(loss=loss, metrics=metrics)
+ 
+ 
+ def ipo_loss_fn(inputs: LossInputs, loss_config: IPOLossConfig) -> LossOutputs:
+-    """IPO loss type: a symmetric trust region (mask tokens whose probability
+-    moved more than ``ipo_threshold`` in absolute terms), policy gradient via
+-    the importance ratio, and a squared-log-ratio KL regularizer."""
+-    trainer_logprobs = inputs.trainer_logprobs
+-    inference_logprobs = inputs.inference_logprobs
+-    advantages = inputs.advantages
+-    loss_mask = inputs.loss_mask
+-
+-    log_importance_ratio, importance_ratio, mismatch_kl = compute_importance_ratio_and_mismatch_kl(
+-        trainer_logprobs, inference_logprobs
+-    )
+-
+-    abs_probs_diff = torch.abs(torch.exp(trainer_logprobs) - torch.exp(inference_logprobs))
++    """Symmetric absolute-probability gate with capped policy weights and KL."""
++    trainer_logprobs = inputs.trainer_logprobs[inputs.loss_mask]
++    inference_logprobs = inputs.inference_logprobs[inputs.loss_mask]
++    advantages = inputs.advantages[inputs.loss_mask]
++    weights = inputs.loss_weights[inputs.loss_mask] if inputs.loss_weights is not None else None
+ 
++    log_importance_ratio = trainer_logprobs - inference_logprobs
++    larger_logprob = torch.maximum(trainer_logprobs, inference_logprobs)
++    smaller_logprob = torch.minimum(trainer_logprobs, inference_logprobs)
++    # |e^logp - e^logq| = e^max(logp, logq) - e^min(logp, logq)
++    # = e^max(logp, logq) * (1 - e^(min(logp, logq) - max(logp, logq)))
++    # = e^max(logp, logq) * -expm1(min(logp, logq) - max(logp, logq)).
++    # expm1 avoids cancellation in 1 - e^x when x is near zero.
++    abs_probs_diff = torch.exp(larger_logprob) * -torch.expm1(smaller_logprob - larger_logprob)
+     is_masked = abs_probs_diff > loss_config.ipo_threshold
+-    keep_mask = loss_mask & ~is_masked
++    keep_mask = ~is_masked
+ 
+-    advantages = loss_config.adv_tau * advantages
+-    pg_loss = keep_mask * advantages * importance_ratio
+-    kl_loss = loss_mask * log_importance_ratio**2
+-    per_token_loss = -pg_loss + loss_config.kl_tau * kl_loss
+-    if inputs.loss_weights is not None:
+-        per_token_loss = per_token_loss * inputs.loss_weights
+-    loss = per_token_loss.sum()
++    importance_ratio = _capped_importance_ratio(log_importance_ratio[keep_mask], loss_config.max_importance_ratio)
++    pg_loss = -loss_config.adv_tau * advantages[keep_mask] * importance_ratio
++    if weights is not None:
++        pg_loss = pg_loss * weights[keep_mask]
++    loss = pg_loss.sum()
++    if loss_config.kl_tau:
++        kl_loss = loss_config.kl_tau * log_importance_ratio.clamp(-1e4, 1e4).square()
++        if weights is not None:
++            kl_loss = kl_loss * weights
++        loss = loss + kl_loss.sum()
++
++    mismatch_kl = _mismatch_kl_from_log_ratio(log_importance_ratio)
+ 
+     metrics = {
+-        "masked_mismatch_kl": _safe_mean(mismatch_kl, loss_mask & is_masked),  # all trainable, masked tokens
+-        "unmasked_mismatch_kl": _safe_mean(mismatch_kl, keep_mask),  # all trainable, unmasked tokens
+-        "is_masked": _safe_mean(is_masked, loss_mask),
++        "masked_mismatch_kl": _safe_mean(mismatch_kl, is_masked),
++        "unmasked_mismatch_kl": _safe_mean(mismatch_kl, keep_mask),
++        "is_masked": is_masked.sum() / max(is_masked.numel(), 1),
+     }
+ 
+     return LossOutputs(loss=loss, metrics=metrics)
+@@ -205,39 +224,37 @@ def ref_kl_loss_fn(inputs: LossInputs) -> LossOutputs:
+     inference probability; a squared-log-ratio term regularizes drift. Scalar
+     advantages are not read — ref_kl algorithms ship none.
+     """
+-    trainer_logprobs = inputs.trainer_logprobs
+-    inference_logprobs = inputs.inference_logprobs
+-    ref_logprobs = inputs.ref_logprobs
+-    loss_mask = inputs.loss_mask
+-
+-    if ref_logprobs is None:
++    if inputs.ref_logprobs is None:
+         raise ValueError("ref_kl loss type requires ref_logprobs — use the 'opd' or 'opsd' algorithm.")
+ 
+-    log_importance_ratio, importance_ratio, mismatch_kl = compute_importance_ratio_and_mismatch_kl(
+-        trainer_logprobs, inference_logprobs
+-    )
++    trainer_logprobs = inputs.trainer_logprobs[inputs.loss_mask]
++    inference_logprobs = inputs.inference_logprobs[inputs.loss_mask]
++    ref_logprobs = inputs.ref_logprobs[inputs.loss_mask]
++    weights = inputs.loss_weights[inputs.loss_mask] if inputs.loss_weights is not None else None
++    log_importance_ratio = trainer_logprobs - inference_logprobs
+ 
+     probs_diff = torch.exp(trainer_logprobs) - torch.exp(inference_logprobs)
+     is_masked = probs_diff < -0.2
+-    drop_mask = loss_mask & is_masked
+-    keep_mask = loss_mask & ~is_masked
++    keep_mask = ~is_masked
+ 
+     ref_kl = ref_logprobs - trainer_logprobs
+ 
+-    pg_loss = keep_mask * ref_kl.detach() * importance_ratio
+-    kl_loss = loss_mask * log_importance_ratio**2
+-    per_token_loss = -pg_loss + 1e-3 * kl_loss
+-    if inputs.loss_weights is not None:
+-        per_token_loss = per_token_loss * inputs.loss_weights
+-    loss = per_token_loss.sum()
++    importance_ratio = _capped_importance_ratio(log_importance_ratio[keep_mask], 1e4)
++    pg_loss = -ref_kl[keep_mask].detach() * importance_ratio
++    kl_loss = 1e-3 * log_importance_ratio.clamp(-1e4, 1e4).square()
++    if weights is not None:
++        pg_loss = pg_loss * weights[keep_mask]
++        kl_loss = kl_loss * weights
++    loss = pg_loss.sum() + kl_loss.sum()
++    mismatch_kl = _mismatch_kl_from_log_ratio(log_importance_ratio)
+ 
+     # Namespaced: the rl loss fn emits same-named trust-region metrics with a
+     # different definition, and mixed batches run both fns in one step.
+     metrics = {
+-        "ref_kl/masked_mismatch_kl": _safe_mean(mismatch_kl, drop_mask),
++        "ref_kl/masked_mismatch_kl": _safe_mean(mismatch_kl, is_masked),
+         "ref_kl/unmasked_mismatch_kl": _safe_mean(mismatch_kl, keep_mask),
+-        "ref_kl/is_masked": _safe_mean(is_masked, loss_mask),
+-        "ref_kl": _safe_mean(ref_kl, loss_mask),
++        "ref_kl/is_masked": is_masked.sum() / max(is_masked.numel(), 1),
++        "ref_kl": ref_kl.sum() / max(ref_kl.numel(), 1),
+     }
+ 
+     return LossOutputs(loss=loss, metrics=metrics)
+diff --git a/src/prime_rl/trainer/rl/token_export.py b/src/prime_rl/trainer/rl/token_export.py
+index a2280dda81fbf59b2b8e7af26aa0b45b16cfde82..8375c2513555dab54990844924638f23ed422201 100644
+--- a/src/prime_rl/trainer/rl/token_export.py
++++ b/src/prime_rl/trainer/rl/token_export.py
+@@ -197,7 +197,10 @@ def _compute_export_tensors(
+     advantages = micro_batch["advantages"].to(trainer_logprobs.device)
+     with torch.no_grad():
+         log_ratio, ratio, mismatch_kl = compute_importance_ratio_and_mismatch_kl(trainer_logprobs, inference_logprobs)
+-        prob_delta = torch.exp(trainer_logprobs) - torch.exp(inference_logprobs)
++        larger_logprob = torch.maximum(trainer_logprobs, inference_logprobs)
++        smaller_logprob = torch.minimum(trainer_logprobs, inference_logprobs)
++        abs_probs_diff = torch.exp(larger_logprob) * -torch.expm1(smaller_logprob - larger_logprob)
++        prob_delta = torch.where(trainer_logprobs >= inference_logprobs, abs_probs_diff, -abs_probs_diff)
+         fields["log_importance_ratio"] = log_ratio
+         fields["importance_ratio"] = ratio
+         fields["mismatch_kl"] = mismatch_kl
+diff --git a/src/prime_rl/trainer/rl/train.py b/src/prime_rl/trainer/rl/train.py
+index dde92c3f49c2860e726103dfbcdf7ba88caa0cd3..076664628df3bc7162527dc67b4245eda8c31fc0 100644
+--- a/src/prime_rl/trainer/rl/train.py
++++ b/src/prime_rl/trainer/rl/train.py
+@@ -29,7 +29,7 @@ from prime_rl.utils.logger import format_time, setup_logger
+ from prime_rl.trainer.rl.loss import (
+     compute_entropy,
+     compute_loss,
+-    compute_importance_ratio_and_mismatch_kl,
++    _mismatch_kl_from_log_ratio,
+     selective_log_softmax,
+     setup_rl_loss_fn,
+     shift_tensor_left,
+@@ -497,8 +497,9 @@ def train(config: TrainerConfig):
+                 has_mismatch_tokens = bool(mismatch_mask.any())
+             if has_mismatch_tokens:
+                 with torch.no_grad():
+-                    _, _, mismatch_kl = compute_importance_ratio_and_mismatch_kl(out["logprobs"], inference_logprobs)
+-                mismatch_kl = mismatch_kl[mismatch_mask].detach().to("cpu")
++                    log_ratio = out["logprobs"][mismatch_mask] - inference_logprobs[mismatch_mask]
++                    mismatch_kl = _mismatch_kl_from_log_ratio(log_ratio)
++                mismatch_kl = mismatch_kl.detach().to("cpu")
+                 tensors["mismatch_kl/all"].append(mismatch_kl)
+                 mismatch_env_names = [
+                     env_name for env_name, keep in zip(env_names, mismatch_mask.flatten().tolist()) if keep
+diff --git a/tests/unit/train/rl/test_lm_head_precision.py b/tests/unit/train/rl/test_lm_head_precision.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f069dc51ecab1d11d1295c7b70882ec746b0b848
+--- /dev/null
++++ b/tests/unit/train/rl/test_lm_head_precision.py
+@@ -0,0 +1,139 @@
++import importlib.util
++from pathlib import Path
++
++import pytest
++import torch
++import torch.nn.functional as F
++
++# Load the head algorithm without importing optional GPU model families.
++_spec = importlib.util.spec_from_file_location(
++    "prime_lm_head_precision_under_test",
++    Path(__file__).resolve().parents[4] / "src/prime_rl/trainer/models/layers/lm_head.py",
++)
++head = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(head)
++
++
++@pytest.fixture(autouse=True)
++def single_cpu_thread():
++    previous = torch.get_num_threads()
++    torch.set_num_threads(1)
++    yield
++    torch.set_num_threads(previous)
++
++
++def dense_scores(hidden, weight, labels, temperature):
++    logits = (hidden @ weight.T) / temperature.unsqueeze(-1)
++    logprobs = torch.log_softmax(logits, dim=-1)
++    return (
++        logprobs.gather(-1, labels.unsqueeze(-1)).squeeze(-1),
++        -(logprobs.exp() * logprobs).sum(-1),
++    )
++
++
++@pytest.mark.parametrize("vocab", [37, 8203])
++@pytest.mark.parametrize("train_hidden,train_weight", [(True, True), (True, False), (False, True)])
++def test_fused_fp32_cpu_forward_and_gradients(vocab, train_hidden, train_weight):
++    torch.manual_seed(8327)
++    hidden = (torch.randn(1, 7, 16) * 0.3).requires_grad_(train_hidden)
++    module = head.FusedOutputLinear(16, vocab, chunk_size=3)
++    module.weight.requires_grad_(train_weight)
++    labels = torch.tensor([[0, 5, vocab - 1, vocab - 2, 9, 11, 3]])
++    temperature = torch.tensor([[0.4, 0.7, 1.0, 1.3, 2.0, 0.8, 1.7]])
++    coefficients = torch.tensor([[0.3, -0.7, 1.1, 0.0, -1.9, 0.6, -0.8]])
++    reference_hidden = hidden.detach().clone().requires_grad_(train_hidden)
++    reference_weight = module.weight.detach().clone().requires_grad_(train_weight)
++    expected_logprobs, expected_entropy = dense_scores(reference_hidden, reference_weight, labels, temperature)
++    (expected_logprobs * coefficients).sum().backward()
++
++    output = module(hidden, labels, temperature)
++    (output["logprobs"] * coefficients).sum().backward()
++    torch.testing.assert_close(output["logprobs"], expected_logprobs, rtol=0, atol=4e-6)
++    torch.testing.assert_close(output["entropy"], expected_entropy, rtol=0, atol=1e-5)
++    for actual, expected in [(hidden.grad, reference_hidden.grad), (module.weight.grad, reference_weight.grad)]:
++        if expected is None:
++            assert actual is None
++        else:
++            torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-6)
++
++
++@pytest.mark.parametrize("dtype", [torch.float32, torch.float64, torch.bfloat16])
++@pytest.mark.parametrize("shape", [(8,), (2, 3, 8)])
++def test_vanilla_cpu_preserves_linear_dtype_values_and_gradients(dtype, shape):
++    torch.manual_seed(29)
++    hidden = torch.randn(shape, dtype=dtype).requires_grad_()
++    module = head.VanillaOutputLinear(8, 13).to(dtype=dtype)
++    reference_hidden = hidden.detach().clone().requires_grad_()
++    reference_weight = module.weight.detach().clone().requires_grad_()
++    expected = F.linear(reference_hidden, reference_weight)
++    output = module(hidden)["logits"]
++    assert output.dtype == dtype
++    torch.testing.assert_close(output, expected, rtol=0, atol=0)
++    coefficient = torch.randn_like(expected)
++    (expected * coefficient).sum().backward()
++    (output * coefficient).sum().backward()
++    torch.testing.assert_close(hidden.grad, reference_hidden.grad, rtol=0, atol=0)
++    torch.testing.assert_close(module.weight.grad, reference_weight.grad, rtol=0, atol=0)
++
++
++def test_fused_bf16_chunk_gradient_accumulation_stays_bf16():
++    hidden = torch.full((1, 3, 1), 0.25, dtype=torch.bfloat16)
++    labels = torch.zeros(1, 3, dtype=torch.long)
++    temperature = torch.ones(1, 3)
++    coefficients = torch.tensor([[256.0, 1.0, -256.0]])
++    module = head.FusedOutputLinear(1, 2, chunk_size=1).bfloat16()
++    module.weight.data.zero_()
++    output = module(hidden, labels, temperature)
++    (output["logprobs"] * coefficients).sum().backward()
++
++    reference_weight = torch.zeros(2, 1, requires_grad=True)
++    reference, _ = dense_scores(hidden.float(), reference_weight, labels, temperature)
++    (reference * coefficients).sum().backward()
++    torch.testing.assert_close(reference_weight.grad, torch.tensor([[0.125], [-0.125]]), rtol=0, atol=0)
++    assert module.weight.grad.dtype == torch.bfloat16
++    # The small middle contribution is rounded away between cancelling chunks.
++    torch.testing.assert_close(module.weight.grad, torch.zeros_like(module.weight), rtol=0, atol=0)
++
++
++@pytest.mark.gpu
++@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA/ROCm device required")
++@pytest.mark.parametrize("kind", ["fused", "vanilla"])
++@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16])
++def test_gpu_fp32_logits_and_gradients_from_low_precision_operands(kind, dtype, monkeypatch):
++    monkeypatch.setattr(torch.backends.cuda.matmul, "allow_tf32", False)
++    torch.manual_seed(0)
++    hidden = torch.randn(1, 9, 64, device="cuda", dtype=dtype).requires_grad_()
++    weight = (torch.randn(8203, 64, device="cuda") * 0.5).to(dtype)
++    labels = torch.tensor([[0, 8191, 8192, 8202, 31, 44, 73, 2, 300]], device="cuda")
++    temperature = torch.tensor([[0.7, 1.0, 1.3, 2.0, 0.9, 1.1, 1.5, 0.8, 1.7]], device="cuda")
++    coefficients = torch.randn(1, 9, device="cuda")
++    reference_hidden = hidden.detach().float().requires_grad_()
++    reference_weight = weight.float().requires_grad_()
++    expected_logprobs, expected_entropy = dense_scores(reference_hidden, reference_weight, labels, temperature)
++    (expected_logprobs * coefficients).sum().backward()
++
++    module = head.FusedOutputLinear(64, 8203, 3) if kind == "fused" else head.VanillaOutputLinear(64, 8203)
++    module = module.to(device="cuda", dtype=dtype)
++    module.weight.data.copy_(weight)
++    output = module(hidden, labels, temperature)
++    if kind == "fused":
++        logprobs = output["logprobs"]
++        torch.testing.assert_close(output["entropy"], expected_entropy, rtol=0, atol=1e-4)
++    else:
++        assert output["logits"].dtype == torch.float32
++        logits = output["logits"] / temperature.unsqueeze(-1)
++        logprobs = torch.log_softmax(logits, dim=-1).gather(-1, labels.unsqueeze(-1)).squeeze(-1)
++    torch.testing.assert_close(logprobs, expected_logprobs, rtol=0, atol=1e-4)
++    loss = (logprobs * coefficients).sum()
++    if kind == "vanilla":
++        (grad_logits,) = torch.autograd.grad(loss, output["logits"], retain_graph=True)
++        grad_logits = grad_logits.reshape(-1, module.out_features).to(dtype)
++        expected_hidden_grad = (grad_logits @ module.weight.detach()).reshape_as(hidden)
++        expected_weight_grad = grad_logits.t() @ hidden.detach().reshape(-1, module.in_features)
++    loss.backward()
++    if kind == "vanilla":
++        torch.testing.assert_close(hidden.grad, expected_hidden_grad, rtol=0, atol=0)
++        torch.testing.assert_close(module.weight.grad, expected_weight_grad, rtol=0, atol=0)
++    for actual, expected in [(hidden.grad, reference_hidden.grad), (module.weight.grad, reference_weight.grad)]:
++        assert actual.dtype == dtype
++        torch.testing.assert_close(actual.float(), expected, rtol=3e-2, atol=1e-2)
+diff --git a/tests/unit/train/rl/test_loss_stability.py b/tests/unit/train/rl/test_loss_stability.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..921879b5822730a57e80b2e407eab231be557098
+--- /dev/null
++++ b/tests/unit/train/rl/test_loss_stability.py
+@@ -0,0 +1,219 @@
++"""Selected-token arithmetic and capped policy gradients on CPU and CUDA/ROCm."""
++
++import json
++import math
++
++import pytest
++import torch
++from pydantic import ValidationError
++
++from prime_rl.configs.trainer import DefaultLossConfig, IPOLossConfig
++from prime_rl.trainer.rl.loss import (
++    LossInputs,
++    _capped_importance_ratio,
++    _mismatch_kl_from_log_ratio,
++    _safe_mean,
++    compute_loss,
++    ref_kl_loss_fn,
++    setup_rl_loss_fn,
++)
++from prime_rl.trainer.rl.token_export import _compute_export_tensors, _tensor_to_floats
++
++
++@pytest.fixture(params=["cpu", pytest.param("cuda", marks=pytest.mark.gpu)], autouse=True)
++def device(request):
++    if request.param == "cuda" and not torch.cuda.is_available():
++        pytest.skip("CUDA/ROCm device required")
++    with torch.device(request.param):
++        assert torch.empty(0).device.type == request.param
++        yield
++
++
++@pytest.fixture(params=[DefaultLossConfig, IPOLossConfig])
++def config_type(request):
++    return request.param
++
++
++@pytest.mark.parametrize("cap", [0.9, float("inf"), float("-inf"), float("nan")])
++def test_importance_cap_config_requires_finite_value_at_least_one(config_type, cap):
++    assert config_type().max_importance_ratio == 1e4
++    with pytest.raises(ValidationError):
++        config_type(max_importance_ratio=cap)
++
++
++@pytest.mark.parametrize("weighted", [False, True])
++def test_loss_and_gradient_match_uncapped_objective_for_ordinary_inputs(config_type, weighted):
++    torch.manual_seed(23)
++    trainer = (-8 * torch.rand(128)).requires_grad_()
++    inference = -8 * torch.rand(128)
++    advantages = torch.randn(128)
++    mask = torch.rand(128) > 0.3
++    weights = torch.rand(128) if weighted else None
++    config = config_type(kl_tau=0.01)
++    result = setup_rl_loss_fn(config)(LossInputs(trainer, inference, None, advantages, mask, weights))
++    delta = trainer - inference
++    difference = trainer.exp() - inference.exp()
++    if isinstance(config, DefaultLossConfig):
++        invalid = torch.where(advantages > 0, difference > config.dppo_mask_high, difference < -config.dppo_mask_low)
++    else:
++        invalid = difference.abs() > config.ipo_threshold
++    expected = -((mask & ~invalid) * config.adv_tau * advantages * delta.exp()) + mask * config.kl_tau * delta.square()
++    if weights is not None:
++        expected = expected * weights
++    expected = expected.sum()
++    torch.testing.assert_close(result.loss, expected, rtol=1e-5, atol=1e-5)
++    actual_grad = torch.autograd.grad(result.loss, trainer, retain_graph=True)[0]
++    expected_grad = torch.autograd.grad(expected, trainer)[0]
++    torch.testing.assert_close(actual_grad, expected_grad, rtol=1e-5, atol=1e-5)
++
++
++@pytest.mark.parametrize("kl", [0.0, 0.001, 0.003])
++def test_selected_extremes_and_masked_nan_have_finite_loss_and_expected_gradients(config_type, kl):
++    trainer = torch.tensor([-10.0, 0.0, float("nan")], requires_grad=True)
++    inputs = LossInputs(
++        trainer,
++        torch.tensor([-100.0, -100.0, float("nan")]),
++        None,
++        torch.ones(3),
++        torch.tensor([True, True, False]),
++        torch.tensor([2.0, 3.0, float("nan")]),
++    )
++    result = setup_rl_loss_fn(config_type(kl_tau=kl))(inputs)
++    # Rare accepted action keeps its capped PG derivative. Rejected action keeps KL.
++    torch.testing.assert_close(result.loss, torch.tensor(-2e4 + kl * (2 * 90**2 + 3 * 100**2)))
++    result.loss.backward()
++    torch.testing.assert_close(trainer.grad, torch.tensor([-2e4 + kl * 360, kl * 600, 0.0]))
++    assert all(torch.isfinite(value) for value in result.metrics.values())
++
++
++@pytest.mark.parametrize("family", ["default", "ipo", "ref_kl"])
++def test_empty_mask_excludes_all_invalid_operands_and_remains_backwardable(family):
++    trainer = torch.full((3,), float("nan"), requires_grad=True)
++    inputs = LossInputs(trainer, trainer.detach(), trainer.detach(), trainer.detach(), torch.zeros(3, dtype=torch.bool))
++    fn = (
++        ref_kl_loss_fn
++        if family == "ref_kl"
++        else setup_rl_loss_fn(DefaultLossConfig() if family == "default" else IPOLossConfig())
++    )
++    result = fn(inputs)
++    assert result.loss.item() == 0
++    assert all(value.item() == 0 for value in result.metrics.values())
++    result.loss.backward()
++    torch.testing.assert_close(trainer.grad, torch.zeros(3), rtol=0, atol=0)
++
++
++def test_capped_ratio_keeps_nonzero_policy_gradient_above_cap():
++    delta = torch.tensor([-2.0, 0.0, 100.0], requires_grad=True)
++    ratio = _capped_importance_ratio(delta, 1e4)
++    torch.testing.assert_close(ratio, torch.tensor([math.exp(-2), 1, 1e4]))
++    ratio.sum().backward()
++    torch.testing.assert_close(delta.grad, ratio.detach())
++    assert delta.grad[-1] > 0
++
++
++def test_kl_clamp_stops_extreme_regularizer_gradient_but_retains_capped_policy_gradient(config_type):
++    trainer = torch.tensor([-10.0], requires_grad=True)
++    result = setup_rl_loss_fn(config_type(kl_tau=0.003))(
++        LossInputs(trainer, torch.tensor([-100010.0]), None, torch.ones(1), torch.ones(1, dtype=torch.bool))
++    )
++    torch.testing.assert_close(result.loss, torch.tensor(0.003 * 1e8 - 1e4))
++    result.loss.backward()
++    torch.testing.assert_close(trainer.grad, torch.tensor([-1e4]))
++
++
++def test_dppo_directional_gate_and_zero_advantage_regularizer_are_preserved():
++    trainer = torch.tensor([0.0, 0.0, -100.0, -100.0, -2.0], requires_grad=True)
++    inference = torch.tensor([-100.0, -100.0, 0.0, 0.0, -3.0])
++    advantages = torch.tensor([1.0, -1.0, 1.0, -1.0, 0.0])
++    result = setup_rl_loss_fn(DefaultLossConfig(kl_tau=0.001))(
++        LossInputs(trainer, inference, None, advantages, torch.ones(5, dtype=torch.bool))
++    )
++    result.loss.backward()
++    torch.testing.assert_close(trainer.grad, torch.tensor([0.2, 1e4 + 0.2, -0.2, -0.2, 0.002]))
++    assert result.metrics["is_masked"].item() == pytest.approx(2 / 5)
++    assert result.metrics["masked_advantage_positive"].item() == 0.5
++    assert result.metrics["masked_advantage_negative"].item() == 0.5
++
++
++def test_ref_kl_extreme_accepted_and_rejected_tokens_preserve_reference_detach():
++    trainer = torch.tensor([-10.0, -100.0, float("nan")], requires_grad=True)
++    reference = torch.tensor([-1.0, -1.0, float("nan")], requires_grad=True)
++    inputs = LossInputs(
++        trainer,
++        torch.tensor([-100.0, 0.0, float("nan")]),
++        reference,
++        torch.zeros(3),
++        torch.tensor([True, True, False]),
++        torch.tensor([2.0, 3.0, float("nan")]),
++    )
++    result = ref_kl_loss_fn(inputs)
++    torch.testing.assert_close(result.loss, torch.tensor(-2 * 9 * 1e4 + 0.001 * (2 * 90**2 + 3 * 100**2)))
++    result.loss.backward()
++    torch.testing.assert_close(trainer.grad, torch.tensor([-2 * 9 * 1e4 + 0.36, -0.6, 0.0]))
++    assert reference.grad is None
++    assert all(torch.isfinite(value) for value in result.metrics.values())
++
++
++def test_compute_loss_normalization_and_masked_sampler_nan(config_type):
++    trainer = torch.tensor([-10.0, -1.0], requires_grad=True)
++    loss, _ = compute_loss(
++        trainer_logprobs=[trainer],
++        inference_logprobs=[torch.tensor([-100.0, float("nan")])],
++        ref_logprobs=None,
++        advantages=[torch.tensor([1.0, 0.0])],
++        loss_mask=[torch.tensor([True, False])],
++        rl_weights=None,
++        ce_weights=None,
++        ref_kl_weights=None,
++        rl_loss_fn=setup_rl_loss_fn(config_type(kl_tau=0)),
++        rl_scale=2,
++        ce_scale=1,
++        ref_kl_scale=1,
++    )
++    loss.backward()
++    torch.testing.assert_close(loss, torch.tensor(-5000.0))
++    torch.testing.assert_close(trainer.grad, torch.tensor([-5000.0, 0.0]))
++
++
++def test_stable_mismatch_and_mean_do_not_overflow():
++    small = _mismatch_kl_from_log_ratio(torch.tensor([1e-4]))
++    torch.testing.assert_close(small, torch.tensor([5e-9]), rtol=1e-3, atol=0)
++    extremes = _mismatch_kl_from_log_ratio(torch.tensor([-1e20, 100.0, 1e20]))
++    assert torch.isfinite(extremes).all()
++    assert (extremes <= 1e30).all()
++    values = torch.full((100,), 1e38)
++    torch.testing.assert_close(_safe_mean(values, torch.ones(100, dtype=torch.bool)), torch.tensor(1e38))
++
++
++def test_export_retains_raw_extremes_and_json_nulls_instead_of_training_caps():
++    trainer = torch.tensor([-10.0, -20.0, -1.0])
++    batch = {
++        "inference_logprobs": torch.tensor([-30.0, -120.0, float("nan")]),
++        "loss_mask": torch.tensor([True, True, False]),
++        "advantages": torch.tensor([1.0, 1.0, 0.0]),
++    }
++    exported = _compute_export_tensors(batch, trainer, DefaultLossConfig())
++    assert exported["importance_ratio"][0] > 1e4
++    assert torch.isinf(exported["importance_ratio"][1])
++    serialized = {name: _tensor_to_floats(value) for name, value in exported.items() if value is not None}
++    assert serialized["importance_ratio"][1:] == [None, None]
++    assert serialized["mismatch_kl"][1:] == [None, None]
++    json.dumps(serialized, allow_nan=False)
++
++
++def test_export_dppo_gate_matches_stable_close_probability_gate():
++    trainer = torch.tensor([-10.0])
++    inference = torch.tensor([-10.000001])
++    # Halfway between direct-subtraction and stable results distinguishes the gate.
++    direct = trainer.exp() - inference.exp()
++    stable = trainer.exp() * -torch.expm1(inference - trainer)
++    assert direct.item() != stable.item()
++    threshold = ((direct + stable) / 2).item()
++    config = DefaultLossConfig(dppo_mask_high=threshold)
++    mask = torch.ones(1, dtype=torch.bool)
++    advantages = torch.ones(1)
++    result = setup_rl_loss_fn(config)(LossInputs(trainer, inference, None, advantages, mask))
++    exported = _compute_export_tensors(
++        {"inference_logprobs": inference, "loss_mask": mask, "advantages": advantages}, trainer, config
++    )
++    assert exported["is_masked"].item() == bool(result.metrics["is_masked"].item())
