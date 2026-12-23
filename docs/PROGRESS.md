@@ -44,10 +44,12 @@ gradient checkpointing. It does not qualify the distributed SFT rehearsal,
 64K capacity, recovery, RL or a release.
 
 The separate [Stage 1 engineering rehearsal](../qualification/tensorwave/trl-sft-resume-export-20261223.json)
-completed three updates with eight TensorWave GPUs, BF16 TRL and ZeRO-3. An
+completed three training steps with eight TensorWave GPUs, BF16 TRL and ZeRO-3. An
 intentional interruption after checkpoint 2 exercised ordinary `sft resume`:
 all eight ranks passed native weight/optimizer fingerprint checks before the
-last update. All 399 final checkpoint/export tensors match exactly, epsilon
+last step. Fractional warmup gives the first step a derived learning rate of zero;
+the logged learning rates are post-step rates for the next step. All 399 final
+checkpoint/export tensors match exactly, epsilon
 remains `1e-6`, and a 64-token BF16 save/reload check preserved logits exactly.
 Actual packed rows reached 65,532 tokens; individual documents reached 32,429,
 so this is not dense 64K attention evidence. The receipt retains per-step metrics

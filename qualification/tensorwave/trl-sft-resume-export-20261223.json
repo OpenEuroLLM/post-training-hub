@@ -49,7 +49,7 @@
     "native_fingerprint_relative_tolerance": 1e-09,
     "native_fingerprint_absolute_tolerance": 0,
     "new_observed_tokens": 498596,
-    "claim": "Aggregate weight and optimizer fingerprint restoration followed by one new update. Parent third-step work was interrupted during export and replayed from checkpoint 2."
+    "claim": "Aggregate weight and optimizer fingerprint restoration followed by one further training step. Parent third-step work was interrupted during export and replayed from checkpoint 2."
   },
   "runtime": {
     "image": {
@@ -92,26 +92,37 @@
       }
     }
   },
+  "learning_rate_convention": {
+    "reported_meaning": "DeepSpeed advances the scheduler during its optimizer step, before Trainer logs the rate. The reported rate is therefore the post-step rate for the next step, if one follows.",
+    "warmup_fraction": 0.03,
+    "resolved_warmup_steps": 1,
+    "applied_learning_rates_derived": [
+      0.0,
+      2e-05,
+      1.2e-05
+    ],
+    "derivation": "The retained three-step recipe resolves ceil(3 * 0.03) to one warmup step. These applied rates follow the native scheduler and DeepSpeed step order; they were not separately sampled before each optimizer step."
+  },
   "per_step_metrics": [
     {
       "step": 1,
       "loss": 0.7471587657928467,
       "grad_norm": 8.191754816382277,
-      "learning_rate": 2e-05,
+      "reported_learning_rate_after_step": 2e-05,
       "num_input_tokens_seen": 498596
     },
     {
       "step": 2,
       "loss": 0.7344673871994019,
       "grad_norm": 7.536693840844568,
-      "learning_rate": 1.2e-05,
+      "reported_learning_rate_after_step": 1.2e-05,
       "num_input_tokens_seen": 997198
     },
     {
       "step": 3,
       "loss": 0.6745086908340454,
       "grad_norm": 2.8831737570933496,
-      "learning_rate": 4e-06,
+      "reported_learning_rate_after_step": 4e-06,
       "num_input_tokens_seen": 1495794
     }
   ],
