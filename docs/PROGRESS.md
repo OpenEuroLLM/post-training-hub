@@ -155,6 +155,22 @@ file-size observations, without tensor-byte or restore verification. The planned
 resume and final-export postflight/evaluation were not executed. Numerical parity,
 learning quality and full-pipeline qualification remain open.
 
+A later [standalone step-3 export readback and evaluation](../qualification/prime_rl/tensorwave/native-step3-export-readback-eval-20261223.json)
+completed six scoped steps on a fresh allocation, then released it. All 399
+serialized tensor headers declare BF16 despite the export config declaring
+float32; epsilon remains `1e-6`. The existing public command reports exact
+last-position logits for a 64-token BF16/SDPA save/reload check; only the digest
+and equality/finiteness results are retained. Paired evaluation of the same 64
+questions gives 50 correct for the merged SFT parent and 49 for the RL export,
+with one German MMLU prediction changing from correct to incorrect. The exported
+tokenizer changes padding from 262144 to EOS 4 while model config padding stays
+262144; CPU reconstruction with the pinned evaluator source yields identical
+token inputs for all 256 requests, without padding or truncation. This preserves
+the metadata discrepancy and does not capture actual GPU inputs. The original
+failed run stays unchanged, export ancestry remains unclassified, and these
+observations establish neither learning gain nor trainer/export correspondence,
+recovery or pipeline qualification.
+
 Four eligible subsets of the [original Prelude v3 data](../qualification/tensorwave/v3-data-subsets-20261223.json)—
 long-context, safety, short-think and the separate FinePDFs diagnostic—now pass
 CPU-only native token/mask checks on TensorWave, with 12 rows yielding 14 matching
