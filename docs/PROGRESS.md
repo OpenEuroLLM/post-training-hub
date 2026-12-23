@@ -118,6 +118,16 @@ boundaries and concurrent CPU/I/O work prevent a framework performance ranking.
 This establishes full-length synthetic capacity; numerical parity, multi-document
 isolation, export finiteness/forward and recovery remain unqualified by this check.
 
+The subsequent [Megatron dense64 export check](../qualification/tensorwave/megatron-pp1-dense64-export-readback-20261223.json)
+reports 399 exact BF16 tensor pairs between the ordinary export and a fresh
+export of that checkpoint. All parent/export tensors are finite; 335 tensors
+changed from the parent and 64 remained unchanged. The saved-configuration audit
+preserves epsilon `1e-6`. Independent review verifies the reports, source and
+metadata against successful scheduler records; full weights remain on site.
+This adds serialized export evidence for Megatron, with synthetic ancestry still
+visible. HF forward parity, optimizer recovery and comparative performance remain
+unqualified; the TRL export-finiteness check remains outstanding.
+
 Shared Slurm `Site` configurations now support explicit [read-only container
 overlays](../qualification/tensorwave/readonly-eval-overlay-20261223.json). All 314 focused checks pass, with 26 independently repeated cases and
 unchanged identities/rendering for sites without overlays. A real CPU step using

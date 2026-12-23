@@ -1,0 +1,351 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_megatron_pp1_dense65536_native_export_readback",
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "status": "accepted_serialized_export_scope",
+  "simulation": true,
+  "release_eligible": false,
+  "scope": "Repeated native export and serialized readback of the completed synthetic dense65536 Megatron TP1/PP1/CP4 checkpoint. One ordinary export and one fresh GPU export agree across all 399 BF16 tensors. This extends the retained capacity evidence with native-reported export equality/finiteness; it does not establish inference forward, numerical parity or optimizer recovery.",
+  "related_capacity_receipt": "qualification/tensorwave/trl-dense64-pp1-comparison-20261223.json",
+  "ancestry": {
+    "model": {
+      "repository": "openeurollm/prelude-sft-v0.1",
+      "revision": "facb28df6367b7b60da08343903be29f6905f744"
+    },
+    "ordinary_attempt": "60294ac7145b4184a867f88464f1d00e",
+    "handoff_id": "sha256:90f050ed18fd50d256a49dd6053e549fb3743e18f21d2445e5bc9b7f85962672",
+    "collection_id": "sha256:6dd449ef4c04232dfaf891014c4063689cfd2daff49e534482aa6e36ccb4ea07",
+    "preparation_id": "b7a014c65a71a12de210982f838bf904a8a5777a2e320d4303cfc1a9f3c32257",
+    "accepted_training_evidence": {
+      "bytes": 44196,
+      "sha256": "875148894f43dd821cbe644a7d323bf0601725adc26818b9359d553cdf42aba8"
+    },
+    "converted_parent_receipt": {
+      "bytes": 188245,
+      "sha256": "8e2593937affc76deb9cb1d552f5ec9852a40e1c1458bf7ebeccf7aee2514bdf"
+    },
+    "parent_weight_file": {
+      "bytes": 18187181568,
+      "sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+    },
+    "raw_fixture": {
+      "bytes": 3670684,
+      "sha256": "ef0b6cc242d647fcbf86280d9c5557a2cd2c0c12551bbd42777dbc59def499d7"
+    }
+  },
+  "implementation": {
+    "name": "megatron-prelude",
+    "hub_executed_revision": "aebfe93da691cbe49560a2a7005e60e53e0283c2",
+    "declared_training_owner": {
+      "repository": "LumiOpen/model-factory-projects",
+      "revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60"
+    },
+    "native_composite_revision": "d838705b1de1c3d7e496024e4d5c1a6786a81ae5",
+    "megatron_base_revision": "6c910959b27df154d7adbba80f041bd73ed24260",
+    "native_source_and_patch_inventory": {
+      "bytes": 1774,
+      "sha256": "9d3e73a64f9174877ef1ff58db0c1cc32b31e9b38701c2611472ffa46358b8c9"
+    },
+    "patches": [
+      {
+        "bytes": 83186,
+        "name": "fork.patch",
+        "sha256": "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
+      },
+      {
+        "bytes": 481,
+        "name": "parsed-softmax-scale.patch",
+        "sha256": "522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633"
+      },
+      {
+        "bytes": 1915,
+        "name": "unset-eval-interval.patch",
+        "sha256": "965b5b17de72a08fca4ed494d3616a1c84c0f72f5900cbe5bd3da46466e58ce7"
+      },
+      {
+        "bytes": 447,
+        "name": "packed-pp-padded-boundaries.patch",
+        "sha256": "60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532"
+      },
+      {
+        "bytes": 2439,
+        "name": "remap-before-grad-buffer.patch",
+        "sha256": "b283ba5dc4b08ae0ae727cc44f4ae7284a5e915c56ccd54a351443212f44bf85"
+      },
+      {
+        "bytes": 4885,
+        "name": "post-load-memory-reclaim.patch",
+        "sha256": "14668166e2cf8ff061ec7cac6957150907bcc33a8f4827c9b19a1eb017cc5259"
+      },
+      {
+        "bytes": 12392,
+        "name": "synchronized-timing-window.patch",
+        "sha256": "f5a4cf31b2f73f8d2a0c93bdf3a451452b3a2c55296c2fbf131b663ef84101fe"
+      }
+    ],
+    "exporter_source": {
+      "bytes": 13493,
+      "sha256": "5f828adfa2acc4670bb52152b72139ba17bae7b92a167a635b2b8f12b2f68935"
+    },
+    "config_auditor_commit": "0c63f9f525c121c59ac988aa734cfa211859c71f",
+    "loaded_export_sources": {
+      "bridge_auditor": {
+        "bytes": 24791,
+        "sha256": "7e86ef5a706da15d705a7c7098cf0b04a659633b24fb6b3e8a57273c1eced0d0"
+      },
+      "bridge_model_load_save": {
+        "bytes": 32712,
+        "sha256": "735dfff6b7e2db649b0441986d45476e6ee92e2b793ec50ea4a3d1a3e8c6fbeb"
+      },
+      "megatron_core": {
+        "bytes": 1321,
+        "sha256": "cdf5e08f9796cb222d63fe6ac98d4d46d1cb8fff950b8817adf887af77ad0669"
+      }
+    },
+    "readback_helper": {
+      "bytes": 19135,
+      "sha256": "f3e4a2f7abcece376b78f58ab2a4c47b1d55f7bb63aee9ad2f9700a7d2ed5e6d"
+    },
+    "comparison_helper": {
+      "bytes": 4508,
+      "sha256": "0301e15c5fa9ed736f35061bf689bdc01af04d9149d978dc839c7d4dd6dc902d"
+    }
+  },
+  "training": {
+    "dtype": "bfloat16",
+    "layout": {
+      "context_parallel": 4,
+      "data_parallel": 1,
+      "global_batch_size": 8,
+      "gradient_accumulation_steps": 8,
+      "micro_batch_size": 1,
+      "pipeline_parallel": 1,
+      "tensor_parallel": 1,
+      "world_size": 4
+    },
+    "sequence_length": 65536,
+    "synthetic_conversations": 8,
+    "prepared_population_input_tokens": 524288,
+    "prepared_population_shifted_supervised_targets": 523532,
+    "prepared_native_rows": {
+      "bytes": 3670656,
+      "sha256": "352689a58d3cd53ee91f1fd5c7ea25145ebbebc364cafe9f0b8370e709044d99"
+    },
+    "checkpoint_iteration": 3,
+    "observed_updates": [
+      {
+        "consumed_samples": 8,
+        "global_batch_size": 8,
+        "grad_norm": 0.026,
+        "learning_rate": 1e-05,
+        "logged_elapsed_ms": 70356.7,
+        "loss": 0.000813894,
+        "loss_scale": 1.0,
+        "nan_updates": 0,
+        "skipped_updates": 0,
+        "update": 1
+      },
+      {
+        "consumed_samples": 16,
+        "global_batch_size": 8,
+        "grad_norm": 0.013,
+        "learning_rate": 1e-05,
+        "logged_elapsed_ms": 65573.1,
+        "loss": 0.0006146529,
+        "loss_scale": 1.0,
+        "nan_updates": 0,
+        "skipped_updates": 0,
+        "update": 2
+      },
+      {
+        "consumed_samples": 24,
+        "global_batch_size": 8,
+        "grad_norm": 0.009,
+        "learning_rate": 1e-05,
+        "logged_elapsed_ms": 60711.1,
+        "loss": 0.0002075175,
+        "loss_scale": 1.0,
+        "nan_updates": 0,
+        "skipped_updates": 0,
+        "update": 3
+      }
+    ],
+    "supervision_scope": "Eight single-conversation causal spans, each exactly 65536 tokens. Prepared rows are checked against canonical examples; no actual per-update row/token trace was retained.",
+    "recomputation": "full, uniform, one layer",
+    "checkpoint_inventory_id": "sha256:429d6099f9acb8cdd3f8577017f5df565e1d9c973c0c59e1fda23824503ab8ea",
+    "checkpoint_inventory_id_encoding": "SHA256 of sorted compact JSON of the seven native checkpoint file pins"
+  },
+  "repeat_export": {
+    "existing_exports_reused": 1,
+    "fresh_exports_completed": 1,
+    "actual_gpu_execution_reported": true,
+    "allocated_gpus": 1,
+    "runtime": {
+      "cuda": null,
+      "device": "AMD Instinct MI325X",
+      "hip": "7.2.26015",
+      "torch": "2.10.0a0+git449b176"
+    },
+    "container_image": {
+      "bytes": 12872732672,
+      "sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+    },
+    "export_process_exit_code": 0,
+    "execution_receipt": {
+      "bytes": 6034,
+      "sha256": "5a13b9cbcca207bf5bdc48cde86de91b9a234dfac27f77d805dc7f58c4872c8e"
+    },
+    "worker_verification": {
+      "bytes": 299,
+      "sha256": "2d0f2716736efd5b0d894c5cbb15652883ff2363a1141ac5d16421a3713c89f8"
+    },
+    "execution_evidence_scope": "Successful execution and worker receipts plus terminal Slurm step accounting with expected resources. The allocation remained running when accounting was captured; no allocation-release claim.",
+    "input_tree_count": 7,
+    "reported_input_tree_files_unchanged": 4044,
+    "recorded_first_and_fresh_weight_file": {
+      "bytes": 18187181536,
+      "sha256": "b360f65e802cb61adb424da78fced7ac52b80b0b173c8dd826c8a8ceae4b68b8"
+    },
+    "recorded_whole_weight_file_identity_equal": true,
+    "tensor_report": {
+      "bytes": 713963,
+      "sha256": "e0177b0a757825ff2404501bbc526906eaae4fd3bac424b7536f7822605fb049"
+    },
+    "result": {
+      "bytes": 2084,
+      "sha256": "76fdd147a2584c669ca8aba22242891ea997f80238198b3971010fb4988ca005"
+    }
+  },
+  "native_tensor_readback": {
+    "reported_exact_bf16_tensor_pairs": 399,
+    "logical_parameters": 9093567488,
+    "reported_changed_from_parent": 335,
+    "reported_unchanged_from_parent": 64,
+    "reported_finite_tensors": {
+      "parent": 399,
+      "first_export": 399,
+      "fresh_export": 399
+    },
+    "physical_embedding_and_head_shape": [
+      262145,
+      4096
+    ],
+    "parent_equality_passed": false,
+    "parent_equality_interpretation": "Expected inequality after training; the trained-export comparison passes.",
+    "full_first_and_fresh_config_equality": true,
+    "saved_native_tokenizer_and_effective_template_preserved": true,
+    "native_special_token_ids": {
+      "bos_token_id": 1,
+      "eos_token_id": 4,
+      "pad_token_id": 262144
+    }
+  },
+  "configuration": {
+    "saved_config_checks_verified": 117,
+    "rms_norm_eps": 1e-06,
+    "epsilon_scope": "Saved native arguments, resolved configuration and HF export retain 1e-6. No historical 1e-5 correction was performed or inferred.",
+    "hf_config": {
+      "bytes": 1588,
+      "sha256": "cdeb701f6bc918ea679bc2d2ed0b2940e267ffa77d1727d9e39f9224d80a7eeb"
+    },
+    "saved_config_audit": {
+      "bytes": 19004,
+      "sha256": "db5110902c756b66466b29039a5c59ea04c38fda0e0c9d7dce1dab69fdaa3711"
+    }
+  },
+  "terminal_accounting": {
+    "allocation_release_observed": false,
+    "allocation_state_when_observed": "RUNNING",
+    "file": {
+      "bytes": 1286,
+      "sha256": "8e961354882372253d30bf6d57f92db2a189be55c0c4daec9100661bdf23dc30"
+    },
+    "steps": {
+      "bind": {
+        "AllocTRES": "cpu=4,mem=16G,node=1",
+        "Elapsed": "00:01:30",
+        "ExitCode": "0:0",
+        "JobID": "70617.13",
+        "State": "COMPLETED"
+      },
+      "metadata_collection": {
+        "AllocTRES": "cpu=1,mem=2G,node=1",
+        "Elapsed": "00:00:04",
+        "ExitCode": "0:0",
+        "JobID": "70617.16",
+        "State": "COMPLETED"
+      },
+      "ordinary_export": {
+        "AllocTRES": "cpu=32,gres/gpu=1,mem=256G,node=1",
+        "Elapsed": "00:04:22",
+        "ExitCode": "0:0",
+        "JobID": "70617.9",
+        "State": "COMPLETED"
+      },
+      "readback": {
+        "AllocTRES": "cpu=8,gres/gpu=1,mem=128G,node=1",
+        "Elapsed": "00:08:29",
+        "ExitCode": "0:0",
+        "JobID": "70617.15",
+        "State": "COMPLETED"
+      },
+      "training": {
+        "AllocTRES": "cpu=32,gres/gpu=4,mem=256G,node=1",
+        "Elapsed": "00:05:32",
+        "ExitCode": "0:0",
+        "JobID": "70617.6",
+        "State": "COMPLETED"
+      }
+    }
+  },
+  "independent_review": {
+    "report": {
+      "bytes": 1186756,
+      "sha256": "e19728c9ffac170b728b1da76cd9c40e6bf7e75b87e583cb24e23c9a3872638d"
+    },
+    "checks_passed": 8598,
+    "audit_source": {
+      "bytes": 24542,
+      "sha256": "ba5ed3aee878f20c46c03852913957ab689a5d0e1d5c1dda322b916a84288511"
+    },
+    "collected_archive": {
+      "bytes": 6561029,
+      "sha256": "1b9f83a08bc3b0bab02ee7027886a40f4c267ea62d22cc986e59896355233366"
+    },
+    "archive_members": {
+      "directories": 0,
+      "members": 51,
+      "regular_files": 51
+    },
+    "selected_metadata_files": 50,
+    "collection_manifest": {
+      "bytes": 8671,
+      "sha256": "908fc072a0b890e11017a9aea73b86d2ea857a43d24db6c318048d7c3220cfc6"
+    },
+    "original_training_metadata_files": 112,
+    "frozen_packet_files": 18,
+    "plan": {
+      "bytes": 762662,
+      "sha256": "6c01ea6968160097c7868357092f6718595e747eb362203faba2d3eaf87970d5"
+    },
+    "plan_files_locally_rehashed": 31,
+    "plan_files_remote_observation_only": 2,
+    "scope": "Locally rehashed collected metadata and available pinned sources, checked original accepted inputs and all before/after inventories, independently reconstructed 399 tensor keys/shapes and 9,093,567,488 elements, and checked every native tensor-report row. Full 18 GB weights remain on site and were not locally rehashed or compared; equality/finiteness remain native-reported observations."
+  },
+  "limitations": [
+    "No HF model forward, training-inference numerical parity, optimizer resume or learning-quality claim.",
+    "Dense repeated-answer synthetic input establishes bounded capacity only; no actual per-update population trace or scientific data/schedule qualification.",
+    "Single-span input does not qualify PP1/CP4 multi-document isolation. No matched repeated performance benchmark or framework/layout selection.",
+    "The repeat uses the same checkpoint, sources and runtime. Agreement does not exclude a shared conversion error.",
+    "Native tokenizer metadata and effective template follow the saved SFT tokenizer; blanket byte equality with released-parent tokenizer sidecars is not asserted.",
+    "Aiter lower-precision fused-RoPE, ibverbs kernel-ABI and native/PyTorch deprecation warnings remain retained. Successful export does not qualify numerical parity.",
+    "Earlier original-training metadata packaging failure is preserved; corrected collection does not replace its record.",
+    "This receipt does not extend TRL export-finiteness coverage. No multi-node, LUMI, RL, full-campaign or release qualification."
+  ],
+  "numerical_parity_qualified": false,
+  "optimizer_resume_qualified": false,
+  "packed_document_isolation_qualified": false,
+  "performance_qualified": false,
+  "runtime_qualified": false
+}
