@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_training_qualification",
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "status": "engineering_resume_and_export_passed",
+  "simulation": false,
+  "release_eligible": false,
+  "source": {
+    "hub_review_commit": "2ae7d415f3c137440ec9ddba2acb49b637217e28",
+    "training_owner": {
+      "repository": "OpenEuroLLM/post-training",
+      "revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+    },
+    "native_integration_patch": {
+      "bytes": 104980,
+      "sha256": "sha256:d838c4c96ad915341213ac88617a095fc09e4de1e91b72e13c68dd1f5c61e65f"
+    },
+    "controller_hub_commit": "5bae337d8aff60b17794928fd0d86a522bb35723",
+    "frozen_controller_inventory": {
+      "bytes": 9919,
+      "sha256": "sha256:70d3d4b3ec601c4a8fd2630b0321ef0d8244d8b2bfeda95998b7f87c0e1f0643"
+    }
+  },
+  "execution": {
+    "nodes": 1,
+    "gpus": 8,
+    "hardware": "AMD Instinct MI325X",
+    "framework": "TRL",
+    "parallelism": "DeepSpeed ZeRO3 data parallel",
+    "precision": "BF16 model; FP32 optimizer master state",
+    "effective_batch": 8,
+    "gradient_checkpointing": true,
+    "packing_ceiling": 65536,
+    "max_document_span": 32429,
+    "actual_packed_tokens_range": [
+      52761,
+      65532
+    ]
+  },
+  "recovery": {
+    "last_durable_parent_step": 2,
+    "parent_status": "cancelled",
+    "operator_signal": "SIGINT",
+    "terminal_signal": 9,
+    "child_status": "completed",
+    "final_global_step": 3,
+    "native_fingerprint_ranks": 8,
+    "native_fingerprint_relative_tolerance": 1e-09,
+    "native_fingerprint_absolute_tolerance": 0,
+    "new_observed_tokens": 498596,
+    "claim": "Aggregate weight and optimizer fingerprint restoration followed by one new update. Parent third-step work was interrupted during export and replayed from checkpoint 2."
+  },
+  "runtime": {
+    "image": {
+      "bytes": 12872732672,
+      "sha256": "sha256:bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+    },
+    "environment_file": {
+      "bytes": 1994,
+      "sha256": "sha256:919e2ee07cf3d1d94fba84752d1ee6d32336fe6f4bd7ee7371d055e6be4191b3"
+    },
+    "packages": {
+      "accelerate": "1.12.0",
+      "deepspeed": "0.18.6",
+      "flash-attn": "2.8.3",
+      "liger-kernel": "0.7.0",
+      "torch": "2.10.0a0+git449b176",
+      "transformers": "5.2.0",
+      "trl": "0.29.0"
+    },
+    "torch_build": {
+      "cuda": null,
+      "hip": "7.2.26015",
+      "version": "2.10.0a0+git449b176"
+    }
+  },
+  "starting_model": {
+    "inventory_id": "sha256:ff008f46e8832ec37bf4b64a7062b96ccc176f82285f186dd2dfa8d481cf9062",
+    "files": {
+      "config.json": {
+        "bytes": 1639,
+        "sha256": "sha256:78144856440cc3df776f7375f281161e8c64edd407d39acae64fc8145e33dc33"
+      },
+      "generation_config.json": {
+        "bytes": 221,
+        "sha256": "sha256:97be60573e22285cba6a3150e9bf22df82f9d976e95d773ffece51122d554d2b"
+      },
+      "model.safetensors": {
+        "bytes": 18187181536,
+        "sha256": "sha256:b96c999fd1ec4b314f6c383331fdb76751b90d6ca3702cb4dc609aaec6aeb1b1"
+      }
+    }
+  },
+  "per_step_metrics": [
+    {
+      "step": 1,
+      "loss": 0.7471587657928467,
+      "grad_norm": 8.191754816382277,
+      "learning_rate": 2e-05,
+      "num_input_tokens_seen": 498596
+    },
+    {
+      "step": 2,
+      "loss": 0.7344673871994019,
+      "grad_norm": 7.536693840844568,
+      "learning_rate": 1.2e-05,
+      "num_input_tokens_seen": 997198
+    },
+    {
+      "step": 3,
+      "loss": 0.6745086908340454,
+      "grad_norm": 2.8831737570933496,
+      "learning_rate": 4e-06,
+      "num_input_tokens_seen": 1495794
+    }
+  ],
+  "export": {
+    "inventory_id": "sha256:7a2ce5147af42b38df26d71fd6264f9346e51123cf7d15458f0394e975618699",
+    "files": {
+      "chat_template.jinja": {
+        "bytes": 4709,
+        "sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+      },
+      "config.json": {
+        "bytes": 1589,
+        "sha256": "sha256:3dc8656910bdb4325cfc9423c7328f5eb4f6123d04ae604a3c5cec3283d050b2"
+      },
+      "generation_config.json": {
+        "bytes": 244,
+        "sha256": "sha256:e10b60af3517af3c0c24eb8f362693e29c10f09c2c00c195755b09cffed1d2ce"
+      },
+      "model.safetensors": {
+        "bytes": 18187181568,
+        "sha256": "sha256:7e36c7f16350b384c2eb3b49c263c0b3ead3f039a61bfa8860920ece97595b1e"
+      },
+      "tokenizer.json": {
+        "bytes": 37807299,
+        "sha256": "sha256:5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+      },
+      "tokenizer_config.json": {
+        "bytes": 2485,
+        "sha256": "sha256:13a92e39c20adcf1b2ee0c9df42346f7c4caa2b6e300bed617d13172c754588f"
+      }
+    },
+    "serialized_tensor_pairs": 399,
+    "all_tensor_pairs_exact": true,
+    "scientific_config_differences": {},
+    "rms_norm_eps": 1e-06
+  },
+  "readback": {
+    "tokens": 64,
+    "logit_positions": 1,
+    "precision": "BF16",
+    "attention": "SDPA",
+    "load_save_reload_logits_exact": true,
+    "finite": true,
+    "logits_float32_sha256": "12c53d7e2a46d64876a45203073fb5aca1ecc6bb0b6417c28ef743a2d0aa609d",
+    "worker": {
+      "bytes": 12286,
+      "sha256": "sha256:bbc6a606bd89998202538de222fa2d4f4f464909bb02eae87249932555995ed7"
+    },
+    "controller": {
+      "bytes": 18187,
+      "sha256": "sha256:b6622aa8ef13e0230c2e0c1590a009c045804b0b4324eb02fb3b1a2ea750304d"
+    }
+  },
+  "evidence": {
+    "parent_collection_id": "sha256:4c2c90ce2db44c77d11d61683d35281a6c9dc668671307adca5e42d921e26c4b",
+    "child_collection_id": "sha256:fb692b03fbd20e9e1537b37048605196a2d6bf0b3e4048579475360bd6bec14b",
+    "child_report": {
+      "bytes": 79259,
+      "sha256": "sha256:1a40ee49d3971eb07c68b64455178d9d94688dd1d0cec6b6126ed7d80b1d2466"
+    },
+    "serialized_tensor_comparison": {
+      "bytes": 186621,
+      "sha256": "sha256:6254b5254b67304919bb397663719bafc57b2a53edfe850c2b352624c3d37a72"
+    },
+    "postflight": {
+      "bytes": 9876,
+      "sha256": "sha256:5967531f3f5a33fbbceefd29c2d8c8461759501751450b3cb2b8396a0dfb8d65"
+    },
+    "independent_review": {
+      "bytes": 5113,
+      "sha256": "sha256:0583ba054ff6c1597272603ee6cca54d24632db4a89fa6f1476931abb432f5f5"
+    }
+  },
+  "limits": [
+    "Engineering subset and changed batch 8; not historical replay, full campaign or release.",
+    "Packed row lengths do not establish dense 64K attention capacity. Multi-node, LUMI, Megatron and RL remain outside this result.",
+    "Restore checks use native aggregate fingerprints, not tensor-byte/RNG/sampler equivalence. Readback checks only 64 tokens and one logit position.",
+    "Native resumed throughput and final train_loss have cumulative-step/token denominator artifacts; use retained per-step metrics, not those aggregates, for comparisons.",
+    "Local review verifies collected reports/control hashes; site computation supplied the tensor and GPU comparisons."
+  ]
+}

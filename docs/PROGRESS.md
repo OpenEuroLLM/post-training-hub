@@ -43,6 +43,17 @@ This covers two documents totaling 252 tokens on one GPU, with no optimizer or
 gradient checkpointing. It does not qualify the distributed SFT rehearsal,
 64K capacity, recovery, RL or a release.
 
+The separate [Stage 1 engineering rehearsal](../qualification/tensorwave/trl-sft-resume-export-20261223.json)
+completed three updates with eight TensorWave GPUs, BF16 TRL and ZeRO-3. An
+intentional interruption after checkpoint 2 exercised ordinary `sft resume`:
+all eight ranks passed native weight/optimizer fingerprint checks before the
+last update. All 399 final checkpoint/export tensors match exactly, epsilon
+remains `1e-6`, and a 64-token BF16 save/reload check preserved logits exactly.
+Actual packed rows reached 65,532 tokens; individual documents reached 32,429,
+so this is not dense 64K attention evidence. The receipt retains per-step metrics
+and flags misleading native aggregate loss/throughput after resume. Cooldowns,
+merge, evaluation, RL and the two-site pipeline remain separate unfinished work.
+
 The [64-case stationary BF16 score](reviews/captured-rollout-64case-bf16-20261223.json)
 completed native computation but failed the original numerical tail gates.
 Independent audit reproduces all 849,784 token deltas from retained normalized
