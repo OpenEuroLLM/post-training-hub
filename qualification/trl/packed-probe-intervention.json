@@ -1,0 +1,54 @@
+{
+  "id": "tool_roundtrip",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "weather",
+        "description": "Return weather for a city.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "city"
+          ]
+        }
+      }
+    }
+  ],
+  "messages": [
+    {
+      "role": "user",
+      "content": "Weather in Stockholm?"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "supervise": true,
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "weather",
+            "arguments": {
+              "city": "Stockholm"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"temperature_c\": -8}"
+    },
+    {
+      "role": "assistant",
+      "content": "It is -8 degrees Celsius.",
+      "supervise": true
+    }
+  ]
+}
