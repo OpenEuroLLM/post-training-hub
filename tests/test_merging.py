@@ -37,6 +37,8 @@ def test_merge_worker_retains_coefficients_state_and_union_ancestry(campaign):
     assert checkpoint["merge_execution"]["argv"][1:3] == ["-m", "prelude_hub.merging"]
     assert checkpoint["merge_execution"]["input_ids"] == checkpoint["inputs"]
     request = hub.store.get(checkpoint["merge_request"])["payload"]
+    assert request["site_config"]["container_overlays"] == []
+    assert Site.from_dict(request["site_config"]).identity() == request["site"]
     assert request["parents"] == parents and request["weights"] == [1, 3]
     assert request["parent_complete"] == [True, True] and request["allow_partial"] is False
     assert checkpoint["subject_complete"] is True and checkpoint_complete(hub, result["checkpoint"])

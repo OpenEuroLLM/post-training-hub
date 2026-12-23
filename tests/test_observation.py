@@ -8,7 +8,7 @@ from prelude_hub.errors import HubError
 from prelude_hub.evaluation import ShimEvaluationAdapter, _seal
 from prelude_hub.execution import Site
 from prelude_hub.lineage import merge
-from prelude_hub.observation import NO_TRAINING_DATA, _subject, evaluate, validate_observation
+from prelude_hub.observation import NO_TRAINING_DATA, _site_config, _subject, evaluate, validate_observation
 from prelude_hub.review import validate_evaluation_evidence
 from prelude_hub.service import Hub, initialize
 
@@ -17,6 +17,17 @@ from prelude_hub.service import Hub, initialize
 def campaign(tmp_path):
     info=initialize(tmp_path/'workspace')
     return Hub(info['workspace']),load_config(info['experiment'])
+
+
+@pytest.mark.parametrize('overlays', [(), ('/owned/eval.squashfs:ro', '/owned/additions.squashfs:ro')])
+def test_observation_site_serialization_roundtrips_overlays(tmp_path, overlays):
+    site = Site('overlay-eval', tmp_path, tmp_path, scheduler='slurm',
+                container='/owned/runtime.sif', container_overlays=overlays)
+    serialized = _site_config(site)
+    assert serialized['container_overlays'] == list(overlays)
+    restored = Site.from_dict(serialized)
+    assert restored.container_overlays == overlays
+    assert restored.identity() == site.identity()
 
 
 def test_pretrained_model_observation_has_no_invented_training(campaign):

@@ -69,7 +69,8 @@ def _subject(hub, reference):
 def _site_config(site):
     value = asdict(site)
     value.update(schema_version=1,work_root=str(site.work_root),storage_root=str(site.storage_root),modules=list(site.modules),
-                      container_options=list(site.container_options), container_binds=list(site.container_binds))
+                      container_options=list(site.container_options), container_binds=list(site.container_binds),
+                      container_overlays=list(site.container_overlays))
     return value
 
 

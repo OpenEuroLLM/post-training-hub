@@ -37,6 +37,23 @@ actual allocation. Parent-allocation capacity and observed step resources remain
 separate facts. The artifact store is selected by `--state`; `Site.storage_root`
 currently records a site binding and does not relocate that store automatically.
 
+Shared `Site` configurations can add read-only container overlays:
+
+```yaml
+container: /shared/containers/evaluation.sif
+container_overlays:
+  - /shared/containers/eval-overlay-gzip.squashfs:ro
+```
+
+Use absolute cluster paths with an explicit `:ro` suffix. Both Slurm launch paths
+pass each overlay to Apptainer or Singularity in the listed order. Paths need not
+exist on the authoring machine; the runtime checks them on the worker. Nonempty
+overlays contribute to site identity, including their order; omitting the field
+preserves existing identities. Retain image and overlay content hashes with
+runtime qualification, since a path alone cannot identify its contents. This
+field belongs to the shared `Site` schema; native SFT execution bindings do not
+yet expose overlays.
+
 ## Current implementation and the next small change
 
 `execution.py` already contains the scheduler-independent `JobSpec` port and the

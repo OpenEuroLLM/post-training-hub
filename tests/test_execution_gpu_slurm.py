@@ -446,6 +446,72 @@ def test_readonly_container_binds_keep_permissions_in_both_launch_paths(cluster,
         assert subprocess.run(["/bin/bash", "-n"], input=rendered, text=True, capture_output=True).returncode == 0
 
 
+@pytest.mark.parametrize("overlays", [
+    None, "/image.squashfs:ro", ("/image.squashfs:ro",), {}, [None], [1], [[]],
+    [""], ["relative.squashfs:ro"], [":ro"], ["/image.squashfs"],
+    ["/image.squashfs:rw"], ["/image.squashfs:"], ["/image.squashfs:RO"],
+    ["/image.squashfs:ro:extra"], ["/image.squashfs:ro,rw"],
+    ["/image\nsquashfs:ro"], ["/image\rsquashfs:ro"], ["/image\x00squashfs:ro"],
+    ["/image,squashfs:ro"],
+])
+def test_container_overlays_reject_malformed_or_writable_entries(tmp_path, overlays):
+    with pytest.raises(HubError, match="site.container_overlays"):
+        Site.from_dict(site_config(tmp_path, container="/runtime.sif", container_overlays=overlays))
+
+
+def test_container_overlays_require_image_and_revalidate_dataclass_sites(cluster):
+    with pytest.raises(HubError, match="site.container_overlays"):
+        Site.from_dict(site_config(cluster.site.work_root, container_overlays=["/eval.squashfs:ro"]))
+    invalid = replace(cluster.site, container="/runtime.sif", container_overlays=("/eval.squashfs:rw",))
+    with pytest.raises(HubError, match="site.container_overlays"):
+        render_slurm(job(cluster), invalid)
+    with pytest.raises(HubError, match="site.container_overlays"):
+        render_slurm_step(job(cluster), invalid, "42", cluster.site.work_root / "capture")
+
+
+@pytest.mark.parametrize("runtime", ["apptainer", "singularity"])
+def test_container_overlays_preserve_literal_order_at_process_boundary(cluster, runtime):
+    root = cluster.site.work_root
+    overlays = ["/owned/eval.squashfs:ro", "/owned/eval $(touch escaped); 'quoted'.squashfs:ro"]
+    # A fake runtime captures argv only; this checks both real shell launch paths,
+    # without claiming the images exist or that any container/GPU was exercised.
+    executable = root / "bin" / runtime
+    executable.write_text(f"#!{sys.executable}\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
+    executable.chmod(0o755)
+    site = Site.from_dict(site_config(root, container="/runtime with space.sif", container_runtime=runtime,
+                                    container_binds=["/owned:/mnt:ro"], container_overlays=overlays,
+                                    environment={"PATH": f"{root / 'bin'}:{os.defpath}"}))
+    assert site.container_overlays == tuple(overlays)
+    cluster.site = site
+    task = job(cluster)
+    batch = subprocess.run(["/bin/bash"], input=render_slurm(task, site), text=True, capture_output=True)
+    assert batch.returncode == 0, batch.stderr
+    step = cluster.run(task)
+    assert step["state"] == "completed", step
+    for output in (batch.stdout, step["stdout"]):
+        argv = json.loads(output)
+        positions = [index for index, value in enumerate(argv) if value == "--overlay"]
+        assert [argv[index + 1] for index in positions] == overlays
+        assert max(positions) < argv.index(site.container)
+        assert argv[:5] == ["exec", "--cleanenv", "--bind", "/owned:/mnt:ro", "--overlay"]
+        assert argv[argv.index(site.container) + 1:] == list(task.argv)
+    assert not (root / "escaped").exists()
+
+
+def test_container_overlays_preserve_old_identity_and_record_overlay_order():
+    values = dict(schema_version=1, name="overlay-compatibility", scheduler="slurm",
+                  work_root="/owned/work", storage_root="/owned/storage", container="/images/runtime.sif")
+    # Captured before the optional field was added.
+    previous = "sha256:073813aa9c0eaea4ffb07e55591e255785dd59465fe0bb2c23fb9ea1bf60d763"
+    assert Site.from_dict(values).identity() == previous
+    assert Site.from_dict({**values, "container_overlays": []}).identity() == previous
+    first = "/owned/first.squashfs:ro"
+    second = "/owned/second.squashfs:ro"
+    identities = {Site.from_dict({**values, "container_overlays": paths}).identity()
+                  for paths in ([], [first], [second], [first, second], [second, first])}
+    assert len(identities) == 5
+
+
 def test_container_runtime_is_explicit_and_keeps_default_site_identity(cluster):
     original = replace(cluster.site, container="/shared/image with space.sif")
     values = site_config(cluster.site.work_root, container=original.container)

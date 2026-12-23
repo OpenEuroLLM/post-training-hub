@@ -73,6 +73,7 @@ class Site:
     container_binds: tuple[str, ...] = ()
     container_runtime: str = "apptainer"
     node_names: tuple[str, ...] | None = None
+    container_overlays: tuple[str, ...] = ()
 
     @classmethod
     def local(cls, directory: Path) -> "Site":
@@ -82,7 +83,8 @@ class Site:
     def from_dict(cls, config: dict[str, Any], base: Path | None = None) -> "Site":
         allowed = {"schema_version", "name", "scheduler", "work_root", "storage_root",
                    "environment", "resources", "partition", "account", "modules", "container",
-                   "qos", "module_init", "container_options", "container_binds", "container_runtime", "node_names"}
+                   "qos", "module_init", "container_options", "container_binds", "container_runtime", "node_names",
+                   "container_overlays"}
         if not isinstance(config, dict) or set(config) - allowed:
             _fail("Unknown site fields.", "site", "Use only fields in the site schema.")
         if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
@@ -129,6 +131,13 @@ class Site:
                                               or any(char in path for char in ",\n\x00") for path in binds)
                 or binds and not container):
             _fail("Container binds require absolute paths or source:target pairs, optionally source:target:ro, without commas or newlines, with a container.", "site.container_binds")
+        overlays = config.get("container_overlays", [])
+        if (not isinstance(overlays, list) or any(not isinstance(path, str) or len(path.split(":")) != 2
+                                                 or not Path(path.split(":")[0]).is_absolute()
+                                                 or path.split(":")[1] != "ro"
+                                                 or any(char in path for char in ",\r\n\x00") for path in overlays)
+                or overlays and not container):
+            _fail("Container overlays require absolute image paths ending in :ro, without commas or newlines, with a container.", "site.container_overlays")
         if scheduler == "local" and (modules or container or config.get("partition") or config.get("account") or config.get("qos")):
             _fail("Local sites do not support modules, containers, partition, account or qos.", "site.scheduler",
                   "Use a Slurm site for rendering; CPU shims need no cluster software.")
@@ -141,14 +150,14 @@ class Site:
                    _environment(config.get("environment", {})), resources,
                    config.get("partition"), config.get("account"), tuple(modules), container,
                    config.get("qos"), module_init, tuple(options), tuple(binds), container_runtime,
-                   None if node_names is None else tuple(sorted(node_names)))
+                   None if node_names is None else tuple(sorted(node_names)), tuple(overlays))
 
     def identity(self) -> str:
         values = asdict(self)
         values["work_root"], values["storage_root"] = str(Path(self.work_root).resolve()), str(Path(self.storage_root).resolve())
         values["resources"] = _resources(self.resources)
         # Preserve identities of existing CPU and render-only site bindings.
-        for key in ("qos", "module_init", "container_options", "container_binds"):
+        for key in ("qos", "module_init", "container_options", "container_binds", "container_overlays"):
             if not values[key]:
                 del values[key]
         if values["container_runtime"] == "apptainer":
@@ -204,6 +213,7 @@ def _bound(job: JobSpec, site: Site) -> tuple[dict[str, str], dict[str, int]]:
     values = asdict(site)
     values.update(schema_version=1, work_root=str(site.work_root), storage_root=str(site.storage_root),
                   modules=list(site.modules), container_options=list(site.container_options), container_binds=list(site.container_binds),
+                  container_overlays=list(site.container_overlays),
                   node_names=list(site.node_names) if isinstance(site.node_names, tuple) else site.node_names)
     Site.from_dict(values)
     if not Path(job.cwd).resolve().is_relative_to(site.work_root.resolve()):
@@ -249,7 +259,8 @@ def render_slurm(job: JobSpec, site: Site) -> str:
     if site.container:
         forwarded = [part for key, value in sorted(env.items()) for part in ("--env", f"{key}={value}")]
         binds = [part for path in site.container_binds for part in ("--bind", path)]
-        argv = [site.container_runtime, "exec", "--cleanenv", *site.container_options, *binds, *forwarded, site.container, *argv]
+        overlays = [part for path in site.container_overlays for part in ("--overlay", path)]
+        argv = [site.container_runtime, "exec", "--cleanenv", *site.container_options, *binds, *overlays, *forwarded, site.container, *argv]
     explicit = [f"{key}={value}" for key, value in sorted(env.items())]
     # Modules intentionally extend PATH/library settings after Slurm's clean
     # export boundary. For module-free jobs use an exact empty environment.
@@ -470,7 +481,8 @@ def render_slurm_step(job: JobSpec, site: Site, allocation_id: str, capture: Pat
         lines += ['container_env=(); for binding in "${scheduler_env[@]}"; do container_env+=(--env "$binding"); done']
         forwarded = [part for key, value in sorted(env.items()) for part in ("--env", f"{key}={value}")]
         binds = [part for path in site.container_binds for part in ("--bind", path)]
-        command = shlex.join([site.container_runtime, "exec", "--cleanenv", *site.container_options, *binds, *forwarded])
+        overlays = [part for path in site.container_overlays for part in ("--overlay", path)]
+        command = shlex.join([site.container_runtime, "exec", "--cleanenv", *site.container_options, *binds, *overlays, *forwarded])
         command += ' "${container_env[@]}" ' + shlex.join([site.container, *argv])
     else:
         command = shlex.join(argv)

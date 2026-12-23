@@ -161,7 +161,8 @@ def merge_checkpoints(hub, parents, *, weights=None, site=None, allow_partial=Fa
     site = site or Site.local(hub.store.root / "work")
     site_config = asdict(site)
     site_config.update(schema_version=1, work_root=str(site.work_root), storage_root=str(site.storage_root), modules=list(site.modules),
-                      container_options=list(site.container_options), container_binds=list(site.container_binds))
+                      container_options=list(site.container_options), container_binds=list(site.container_binds),
+                      container_overlays=list(site.container_overlays))
     request = {"schema_version": 1, "kind": "merge_request", "method": METHOD, "request_id": uuid4().hex,
                "created_at": datetime.now(timezone.utc).isoformat(), "parents": parents,
                "parent_states": [state for _, state, _ in bindings], "model_binding": binding,

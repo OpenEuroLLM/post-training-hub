@@ -842,7 +842,7 @@ class Hub:
             str(site.work_root),
             str(site.storage_root),
         )
-        for field in ("modules", "container_options", "container_binds"):
+        for field in ("modules", "container_options", "container_binds", "container_overlays"):
             site_config[field] = list(getattr(site, field))
         site_config["schema_version"] = 1
         request_id = self.store.put(

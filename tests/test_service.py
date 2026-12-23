@@ -28,6 +28,10 @@ def test_fresh_demo_exercises_both_sites_evidence_lineage_and_rl(tmp_path):
         run = hub.store.get(result["runs"][arm]["run"])["payload"]
         assert run["training"]["execution"]["backend"] == backend
         assert hub.store.verify(result["runs"][arm]["evaluation"])
+    for entry in hub.store.list("run_request"):
+        request = hub.store.get(entry["id"])["payload"]
+        assert request["site_config"]["container_overlays"] == []
+        assert Site.from_dict(request["site_config"]).identity() == request["site"]
     assert result["rl"]["result"]["simulation"]
     assert {"positive", "negative", "empty", "truncated", "malformed", "missing_resource"} <= {c["case"] for c in result["rl"]["result"]["cases"]}
     assert hub.store.recommendation("simulation/prelude/reference/sft")["decision_id"] == result["decision"]
