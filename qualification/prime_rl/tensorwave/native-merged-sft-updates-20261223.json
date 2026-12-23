@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "kind": "disposable_native_rl_updates_from_merged_sft",
+  "date": "2026-12-23",
+  "site": "TensorWave",
+  "receipt_state": "audited_terminal_evidence",
+  "status": "three_trainer_updates_completed_worker_shutdown_failed",
+  "simulation": false,
+  "qualification": false,
+  "release_eligible": false,
+  "scope": "Three disposable native RL updates from the merged SFT engineering parent completed with finite retained trainer metrics and actual32K training signal. Overall worker shutdown failed; numerical failures remain. No resume, final-export postflight or evaluation was executed.",
+  "inputs": {
+    "parent_receipt": "../../tensorwave/trl-cooldowns-merge-readback-eval-20261223.json",
+    "parent_inventory_sha256": "566edd05ab996b5daaf8a2af403c060fac6b398f00dc8612a178bb8ba8ad7ea4",
+    "trainer_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "inference_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "native_source_modified_for_this_run": false,
+    "packet_manifest_sha256": "e8b7d6978ae852f0a88b68b663f21aa849c0e3f8000619c6dbe3701bfefb6f67",
+    "runtime": {
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.14.1",
+      "vllm": "0.26.0+rocm722"
+    },
+    "data": {
+      "arms": {
+        "english-math": {
+          "pinned_subset_rows": 64
+        },
+        "judge-eu31-think": {
+          "pinned_subset_rows": 64
+        }
+      },
+      "scope": "Explicit small subsets using the original native environments, rewards and filters; not a historical replay or representative quality evaluation."
+    }
+  },
+  "configuration": {
+    "trainer": {
+      "gpus": 4,
+      "implementation": "HF with FSDP and FlashAttention 2",
+      "model_compute_dtype": "bfloat16",
+      "output_head": "BF16 matrix-product output rounded before float conversion; stock revision has no genuine FP32-output-head option",
+      "optimization_dtype": "float32",
+      "reduction_dtype": "float32",
+      "activation_checkpointing": "full",
+      "compile": false,
+      "sequence_length": 32768,
+      "learning_rate": 1e-06,
+      "schedule": "constant",
+      "gradient_clip_norm": 1.0
+    },
+    "policy": {
+      "replicas": 2,
+      "gpus_per_replica": 1,
+      "tensor_parallel_size": 1,
+      "data_parallel_size": 1,
+      "model_impl": "transformers",
+      "model_compute_dtype": "bfloat16",
+      "enable_fp32_lm_head": true,
+      "context_and_prefill_limit": 32768,
+      "eager": true,
+      "prefix_cache": false,
+      "chunked_prefill": false
+    },
+    "judge": {
+      "gpus": 2,
+      "tensor_parallel_size": 2,
+      "context_limit": 49152
+    },
+    "batch_size": 16,
+    "group_size": 8,
+    "oversampling_factor": 2,
+    "max_inflight_rollouts": 32,
+    "max_off_policy_steps": 8,
+    "native_dispatch_target_lag": 1,
+    "native_poro_loss_and_filter_settings_preserved": true,
+    "head_scope": "Intentional stock trainer/sampler head asymmetry. The earlier matching-head retained-score result does not qualify this pair."
+  },
+  "execution": {
+    "requested_initial_updates": 3,
+    "audited_completed_updates": [
+      1,
+      2,
+      3
+    ],
+    "terminal_status": "worker_failed_after_trainer_completed",
+    "native_exit_codes": {
+      "judge": 143,
+      "policy-0": 0,
+      "policy-1": 0,
+      "orchestrator": null,
+      "trainer": 0
+    },
+    "cleanup_status": {
+      "supervisor_cleanup_completed": false,
+      "failure": "Owned-process cleanup helper pidfd_open returned EINVAL for an orchestrator identity; the original cleanup failure is preserved.",
+      "independent_later_observation": {
+        "checked_owned_identities": 122,
+        "remaining_observed_non_zombie_owned_processes": 0,
+        "remaining_role_listeners": 0,
+        "scope": "Retained PID/start identities and role listeners only; not a full process/thread/task or GPU-idle census.",
+        "record": {
+          "bytes": 521,
+          "sha256": "d331049951c0dff18a79a79cf3329bf043275fd62530d0f9f071258d825b9882"
+        }
+      }
+    },
+    "resume": {
+      "status": "not_attempted",
+      "reason": "Remaining allocation time was below the selected 900-second minimum for a bounded resume phase.",
+      "evidence_scope": "Operator decision after the live allocation-budget check; this later decision is not inferred from the first-batch snapshot.",
+      "qualified": false,
+      "original_plan": "Three initial updates, then native resume from checkpoint3 through update4"
+    },
+    "final_checkpoint_and_hf_export": {
+      "status": "structural_metadata_consistent",
+      "trainer_checkpoint_steps": [
+        1,
+        2,
+        3
+      ],
+      "dcp_metadata_entries_per_step": 1620,
+      "dcp_storage_references_per_step": 5211,
+      "dcp_payload_files_per_step": 4,
+      "all_referenced_ranges_fit_observed_file_sizes": true,
+      "payloads_hashed_or_read_locally": false,
+      "hf_step3": {
+        "stable_marker": true,
+        "index_tensor_keys": 399,
+        "keys_match_dcp_model_metadata": true,
+        "tensor_shards_in_stat_inventory": 4,
+        "index_total_size_bytes": 18187134976,
+        "config_dtype": "float32",
+        "native_export_source_gather_dtype": "bfloat16",
+        "serialized_tensor_dtype_verified": false
+      },
+      "orchestrator_final_progress": {
+        "step": 3,
+        "total_problems": 6,
+        "total_samples": 48,
+        "total_tokens": 1062739
+      },
+      "scope": "DCP references and HF index/STABLE are checked against unchanged stat observations. Tensor bytes, weight correspondence, optimizer restoration and forward readback remain unverified."
+    },
+    "termination": {
+      "operator_signal": "SIGTERM",
+      "native_extra_batch_behavior": "Stock max_steps check is reached only after TrainSink returns another full batch. Step3 shipment advances progress to4 without starting drain. The300s teardown timeout does not bound that extra-batch wait.",
+      "observed_final_drain": "At10:59:28UTC, the extra unshipped batch became ready,32 in-flight train rollouts were cancelled, normal main_loop drain completed and final-checkpoint writing began, just before the worker signal.",
+      "final_orchestrator_teardown": "No final Orchestrator finished marker or orchestrator exit code is retained; teardown completion remains unobserved/interrupted.",
+      "unshipped_step4_raw_traces": 13
+    }
+  },
+  "first_batch": {
+    "native_step": 1,
+    "samples": 16,
+    "groups": 2,
+    "shipped_by_arm": {
+      "judge-eu31-think": 16
+    },
+    "raw_arrivals_by_arm": {
+      "judge-eu31-think": 16,
+      "english-math": 8
+    },
+    "dispatch_versions": {
+      "0": 16
+    },
+    "selected_tokens": 291631,
+    "nonzero_advantage_tokens": 291631,
+    "unmasked_nonzero_advantage_tokens": 291631,
+    "native_dppo_masked_tokens": 0,
+    "zero_advantage_samples": 0,
+    "actual_32768_token_sequences": 7,
+    "actual_32768_sequences_with_training_signal": 7,
+    "long_sequence_unmasked_nonzero_advantage_tokens": 228265,
+    "selected_token_fields_finite": true,
+    "join": "Every shipped sample joins raw/effective traces, TrainingBatch, trainer MicroBatch slot and token export by exact full IDs, mask, environment, positions and probability/advantage streams. No arithmetic or advantage filtering of the reported cohort.",
+    "same_weight_scope": "All four trainer ranks broadcast startup v0, both policy update calls complete, and the v0 cohort is finalized before the v1 reload. Pinned native source exports scores before the first optimizer update. This is source/log evidence, without per-token resident-weight attestation.",
+    "trainer_minus_sampler": {
+      "mean_sampled_action_k3_fp64": 0.00031223762898530713,
+      "mean_abs_logprob_delta": 0.014404904701756588,
+      "p99_abs_logprob_delta": 0.08323192596435547,
+      "max_abs_logprob_delta": 2.129373788833618,
+      "tokens_above_original_max_0_2": 31,
+      "samples_above_original_max_0_2": 9,
+      "native_export_mean_k3": 0.0003122345949387475
+    },
+    "reward_and_detector_observations": {
+      "mean_reward": 0.007668492309749126,
+      "rollout_errors": 0,
+      "gibberish_detector_flag_fraction": 0.9375,
+      "filtered_fraction": 0.0,
+      "trainable_fraction": 1.0,
+      "scope": "The stock gibberish detector is configured for detection only. Nonzero, unmasked training signal does not establish good language, correct rewards or beneficial learning."
+    },
+    "optimizer_metrics": {
+      "source": "Complete terminal W&B history with explicit native step1; gradient norm, LR and zero-gradient ratio also match the earlier complete summary record.",
+      "gradient_norm": 0.0034167577978223562,
+      "learning_rate": 1e-06,
+      "zero_gradient_ratio": 0.10765708237886429,
+      "loss_mean": 9.158359716820996e-06,
+      "loss_scope": "Unrounded final history now supplies the loss missing from the earlier live snapshot; original partial evidence remains preserved."
+    }
+  },
+  "later_batches": {
+    "status": "joined_and_audited",
+    "steps": [
+      {
+        "native_step": 2,
+        "samples": 16,
+        "shipped_by_arm": {
+          "english-math": 16
+        },
+        "dispatch_versions": {
+          "0": 16
+        },
+        "dispatch_label_lag_vs_trainer_preupdate": {
+          "1": 16
+        },
+        "selected_tokens": 327205,
+        "unmasked_nonzero_advantage_tokens": 165381,
+        "zero_advantage_samples": 8,
+        "native_dppo_masked_tokens": 1,
+        "actual_32768_token_sequences": 7,
+        "actual_32768_sequences_with_training_signal": 3,
+        "mean_sampled_action_k3_fp64": 0.000341743698167118,
+        "max_abs_logprob_delta": 4.578206777572632,
+        "loss_mean": 0.004639665130525827,
+        "gradient_norm": 0.1205548420548439,
+        "learning_rate": 1e-06,
+        "zero_gradient_ratio": 0.11141451448202133,
+        "gibberish_detector_flag_fraction": 0.9375,
+        "rollout_error_fraction": 0
+      },
+      {
+        "native_step": 3,
+        "samples": 16,
+        "shipped_by_arm": {
+          "judge-eu31-think": 8,
+          "english-math": 8
+        },
+        "dispatch_versions": {
+          "0": 16
+        },
+        "dispatch_label_lag_vs_trainer_preupdate": {
+          "2": 16
+        },
+        "selected_tokens": 436423,
+        "unmasked_nonzero_advantage_tokens": 436423,
+        "zero_advantage_samples": 0,
+        "native_dppo_masked_tokens": 0,
+        "actual_32768_token_sequences": 10,
+        "actual_32768_sequences_with_training_signal": 10,
+        "mean_sampled_action_k3_fp64": 0.0002794539274446996,
+        "max_abs_logprob_delta": 0.4012436866760254,
+        "loss_mean": -0.0007885521044954658,
+        "gradient_norm": 0.13858789205551147,
+        "learning_rate": 1e-06,
+        "zero_gradient_ratio": 0.10544124245643616,
+        "gibberish_detector_flag_fraction": 0.75,
+        "rollout_error_fraction": 0
+      }
+    ],
+    "scope": "Both later batches retain dispatchv0, giving label lag1/2 versus trainer pre-update state. A v1 reload is observed while requests are in flight; labels do not attest per-token resident versions. These deltas do not isolate same-weight arithmetic. Step2 retains8 zero-advantage samples despite the unchanged native zero-advantage-filter settings; their lack of training signal is preserved."
+  },
+  "numerical_interpretation": {
+    "practical_mean_sampled_action_k3_target": 0.0001,
+    "first_batch_target_multiple": 3.122376289853071,
+    "target_met": false,
+    "original_limits": {
+      "mean_abs_delta": 0.02,
+      "p99_abs_delta": 0.1,
+      "max_abs_delta": 0.2,
+      "mean_k3": 0.002
+    },
+    "original_maximum_error_limit_passed": false,
+    "scope": "The approximately 1e-4 target is a practical reference, not a universal stability cutoff. Original thresholds and failures remain unchanged."
+  },
+  "evidence": {
+    "first_snapshot_archive": {
+      "bytes": 36187688,
+      "sha256": "b52f52ee77099b89132f2944d677f3671e7230569ecd641fc82c48ae5da3fb43"
+    },
+    "first_snapshot_files": 87,
+    "first_snapshot_status": "partial_live_snapshot; only orchestrator and policy-0 logs changed during collection",
+    "cohort_trace_transport_and_token_files_unchanged_during_collection": true,
+    "first_batch_review": {
+      "bytes": 16330,
+      "sha256": "03edc5aba6e3ac70fb6d0a8004eedc7fade09b393a9fbf1745e9dca74cba9f8f"
+    },
+    "optimizer_summary_recovery_sha256": "147f9bb563c4ad9e43d05bde99cbef68b2f04a833a8030a6ff187b81cde731ea",
+    "terminal_archive": {
+      "bytes": 121436637,
+      "sha256": "feffd75084024a84b396012657510c5f8ead6a12bdacd00b4e32db192f0cb682"
+    },
+    "final_review": {
+      "bytes": 22831,
+      "sha256": "f3467e25a25fafa0e818aea17a6f377b0bd0c115373898d69b07b84491bd2d6e"
+    },
+    "terminal_snapshot_files": 130,
+    "terminal_snapshot_status": "terminal_snapshot_sealed",
+    "checkpoint_review": {
+      "bytes": 28821,
+      "sha256": "ccfbb234138ded1cb67732de9152d24a0aa7646ff7112e157260bf53a81250d8"
+    },
+    "terminal_token_analysis": {
+      "bytes": 170185,
+      "sha256": "40e66f2baae8743942de7d1aebc06fc2fc32cb0462bca5f261e23b144c2bbd80"
+    },
+    "terminal_scalar_analysis": {
+      "bytes": 4599358,
+      "sha256": "fd53225fe0f4570dea7658a6bd597601023e1637f95fd19d84e70129e8bc69a2"
+    },
+    "source_shutdown_review": {
+      "bytes": 2366,
+      "sha256": "bd202619335d0637ca54b5ffff65543ea24a8ac0aaef3c9dd8321ad29c1c73be"
+    }
+  },
+  "limitations": [
+    "Three trainer updates and metadata artifacts do not establish successful overall orchestration; delayed drain, supervisor interruption and cleanup syscall failure remain recorded.",
+    "No native resume was attempted from the original3+1 plan; optimizer-state restoration remains untested.",
+    "The final orchestrator W&B store has an incomplete tail; preceding complete step records are retained without repairing or silently accepting the truncation.",
+    "Full model and optimizer payloads remain onsite. DCP model metadata declares float32; HF config also declares float32 while native export code gathers BF16. No serialized tensor-byte or dtype attestation was performed.",
+    "Final-export readback and evaluation were not started and remain untested.",
+    "Original numerical failures, zero-advantage retained samples and detector flags remain visible. No learning-quality, serious-training, release, multi-node, LUMI or historical-replay qualification."
+  ],
+  "training_totals": {
+    "actual_shipped_samples": 48,
+    "loss_tokens": 1055259,
+    "nonzero_advantage_tokens": 893436,
+    "useful_unmasked_tokens": 893435,
+    "dppo_masked_tokens": 1,
+    "sequences_ge_32768": 24,
+    "useful_sequences_ge_32768": 20,
+    "zero_advantage_samples": 8,
+    "shipped_by_arm": {
+      "judge-eu31-think": 24,
+      "english-math": 24
+    },
+    "raw_arrivals": 67,
+    "unshipped_raw_arrivals": 19,
+    "scope": "Actual shipped cohorts only; unshipped step4 arrivals do not count as training. Nonzero unmasked advantage is training signal, not beneficial learning."
+  },
+  "scalar_evidence": {
+    "trainer_store": "Clean EOF and exit0; complete explicit-step1\u20133 history records with finite loss/gradient/LR/zero-gradient values.",
+    "orchestrator_store": "Complete explicit-step1\u20133 metric records retained, but final logical record remains truncated and no clean W&B exit record is present.",
+    "first_live_snapshot": "Both stores originally ended within incomplete logical records. Earlier summary-only optimizer recovery is preserved separately from final history."
+  },
+  "postflight_and_evaluation": {
+    "status": "untested_not_started",
+    "reason": "Separate admission refused the failed supervisor cleanup result; remaining allocation time then became insufficient.",
+    "separate_receipt_required_for_future_execution": true
+  }
+}

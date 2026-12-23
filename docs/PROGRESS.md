@@ -135,6 +135,26 @@ operations. These fixed-prefix measurements do not establish fresh-rollout,
 optimizer-update, serious-training or historical-run behavior. Original tail
 failures remain unchanged; fresh trainer/runtime and update evidence is required.
 
+The [disposable merged-SFT native RL trial](../qualification/prime_rl/tensorwave/native-merged-sft-updates-20261223.json)
+retains three completed stock `499fb3d` trainer updates, while the overall worker
+failed during shutdown. All 48 shipped samples (24 per arm) join their native
+traces, transport and token exports; 24 sequences reached 32,768 tokens and 20
+had nonzero, unmasked training signal. Completed trainer history retains finite
+losses and gradient norms; step 2 includes eight zero-advantage samples. With the
+intentional BF16 trainer-head/FP32 sampler-head asymmetry, first-batch same-weight
+K3 is `0.000312238`, above the practical `0.0001` target, and maximum absolute
+log-probability delta `2.12937` fails the original `0.2` limit. Later batches have
+dispatch-label lag 1/2 and remain separate from this arithmetic comparison.
+Stock termination waited for an extra unshipped batch before draining; that drain
+and final-checkpoint writing began before the operator signal, but orchestrator
+teardown completion is unobserved. The supervisor retained a `pidfd_open` EINVAL
+cleanup failure. A later check found no non-zombie process among 122 retained
+owned identities and no role listeners; it does not rewrite the failed result.
+Checkpoint ranges and the final HF index are structurally consistent with remote
+file-size observations, without tensor-byte or restore verification. The planned
+resume and final-export postflight/evaluation were not executed. Numerical parity,
+learning quality and full-pipeline qualification remain open.
+
 Four eligible subsets of the [original Prelude v3 data](../qualification/tensorwave/v3-data-subsets-20261223.json)—
 long-context, safety, short-think and the separate FinePDFs diagnostic—now pass
 CPU-only native token/mask checks on TensorWave, with 12 rows yielding 14 matching
