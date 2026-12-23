@@ -9,5 +9,5 @@ for hub_python in python3 python3.12 python3.11; do
         exec "$hub_python" -m prelude_hub "$@"
     fi
 done
-echo 'The hub controller needs Python 3.11 or newer. Load a cluster Python module, then retry.' >&2
+echo 'The hub controller needs Python 3.11 or newer. Put that Python installation on PATH, then retry.' >&2
 exit 2
