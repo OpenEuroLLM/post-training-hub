@@ -28,8 +28,8 @@ historical provenance. All 196 focused merger/CLI tests pass; the merger and
 dispatch have 100% statement and branch coverage. The
 [migration review](reviews/hub-checkpoint-merge-20261223.json) records Opus
 acceptance and the independently reviewed module-entrypoint fix. Arithmetic and
-compatibility checks are preserved; no full-size merge or new GPU qualification
-is claimed, and the complete Hub suite has not been rerun for this migration.
+compatibility checks are preserved. The subsequent full-size engineering merge
+is recorded below; the complete Hub suite has not been rerun for this migration.
 
 ## Scoped qualification evidence, 23 December
 
@@ -53,8 +53,28 @@ checkpoint/export tensors match exactly, epsilon
 remains `1e-6`, and a 64-token BF16 save/reload check preserved logits exactly.
 Actual packed rows reached 65,532 tokens; individual documents reached 32,429,
 so this is not dense 64K attention evidence. The receipt retains per-step metrics
-and flags misleading native aggregate loss/throughput after resume. Cooldowns,
-merge, evaluation, RL and the two-site pipeline remain separate unfinished work.
+and flags misleading native aggregate loss/throughput after resume.
+
+The [three independent cooldowns and merge](../qualification/tensorwave/trl-cooldowns-merge-readback-eval-20261223.json)
+now complete the engineering SFT workflow through evaluation on TensorWave.
+Safety, short-think and long-context each use a fresh optimizer from that same
+Stage 1 export, then merge with weights 0.55/0.25/0.20 through the Hub's CPU
+merger. All 399 checkpoint/export tensor pairs match for each arm. The merged
+9.09B model passes a 64-token BF16 save/reload check with exact final-position
+logits. Ordinary `lm_eval` completes 16 items each for Belebele EN/FI and Global
+MMLU-Lite EN/DE; independent review checks all 256 choice likelihoods, reproduces
+item and aggregate scores, and verifies unchanged model files after evaluation. These are small
+workflow checks: cooldown packs contain only 1,620–3,432 tokens, with one zero-LR
+warmup step followed by one nonzero-LR step. They do not establish long-context
+capacity, historical replay, model quality, RL, Megatron or the two-site pipeline.
+
+Shared Slurm `Site` configurations now support explicit [read-only container
+overlays](../qualification/tensorwave/readonly-eval-overlay-20261223.json). All 314 focused checks pass, with 26 independently repeated cases and
+unchanged identities/rendering for sites without overlays. A real CPU step using
+`871714f` mounts the existing evaluation overlay and loads all four local tasks.
+This closes the missing-overlay setup failure observed during the rehearsal;
+native SFT bindings and the historical LUMI evaluation controller retain their
+existing container interfaces.
 
 The [64-case stationary BF16 score](reviews/captured-rollout-64case-bf16-20261223.json)
 completed native computation but failed the original numerical tail gates.
@@ -74,10 +94,11 @@ assistant-prefix examples. The first native run failed on an overlong temporary
 socket path; a fresh retry using a short private temporary directory passed.
 Independent audit verified all 133 collected retry files and compared their
 sealed token/mask outputs. All 153 selected rows remain preserved, but Stage 1
-(141 rows) remains blocked without native preparation due to two ambiguous
+(141 rows) initially remained blocked without native preparation due to two ambiguous
 tool-result associations; one affected row also uses an unsupported hyphenated
-tool name. This covers only those four small subsets on CPU. Stage 1, broader
-corpus quality, licensing and coverage, packing and GPU training remain unqualified.
+tool name. The later engineering Stage 1 selection explicitly excludes those two
+records and passes preparation and GPU workflow checks above; the originals stay
+preserved. Broader corpus quality, licensing and coverage remain unqualified.
 
 The [complete CPU qualification at frozen `99b11a3`](reviews/hub-full-cpu-99b11a3-20261223.json)
 passed **6,151 tests with no failures, errors or skips** in 4,591.17 seconds.

@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "kind": "shared_site_readonly_eval_overlay_smoke",
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "simulation": false,
+  "release_eligible": false,
+  "status": "passed",
+  "scope": "CPU-only real Apptainer read-only overlay mount, Python imports, four local evaluation tasks and first16 prompt/choice/target construction. No model inference or training.",
+  "hub_revision": "871714fdcef0f1118d4b0e10e39e13a7be539760",
+  "source": {
+    "bytes": 57036,
+    "sha256": "sha256:71bccb7ee2ca692387441b728ced0e0b6683b1d7cdb3796254ebbbbccb5df5ca"
+  },
+  "resources": {
+    "nodes": 1,
+    "cpus": 8,
+    "gpus": 0,
+    "memory_gib": 64
+  },
+  "overlay": {
+    "eval-overlay-gzip.squashfs": {
+      "bytes": 20824064,
+      "sha256": "94dd15d6088d4d018d68fe7f5af03586a00c8f9178f2d0b8b93b4ac42f5e0af4"
+    },
+    "eval-overlay-manifest.json": {
+      "bytes": 2411354,
+      "sha256": "a6f011748d99d2d6eb1b5a210959e102a90339dc94159805f31d1533aba59267"
+    }
+  },
+  "packages": {
+    "lm_eval": "0.4.12",
+    "transformers": "5.2.0",
+    "torch": "2.10.0a0+git449b176",
+    "datasets": "5.0.0",
+    "evaluate": "0.4.6",
+    "sacrebleu": "2.6.0",
+    "accelerate": "1.12.0",
+    "peft": "0.18.1",
+    "colorama": "0.4.6",
+    "fsspec": "2026.4.0"
+  },
+  "tasks": {
+    "rehearsal_global_mmlu_lite_de": {
+      "test_rows": 32,
+      "num_fewshot": 5
+    },
+    "rehearsal_global_mmlu_lite_en": {
+      "test_rows": 32,
+      "num_fewshot": 5
+    },
+    "rehearsal_belebele_fi": {
+      "test_rows": 32,
+      "num_fewshot": 0
+    },
+    "rehearsal_belebele_en": {
+      "test_rows": 32,
+      "num_fewshot": 0
+    }
+  },
+  "evidence": {
+    "report.json": {
+      "bytes": 3547,
+      "sha256": "sha256:afc2c460c16c60b5ffd516005a732210779419bd988046837bb62c94fd10a8fa"
+    },
+    "scheduler.txt": {
+      "bytes": 25,
+      "sha256": "sha256:6bc63f1a1834a631f9a570c2782adfa5b8e5889e0c5792ec9463df96280c5e0a"
+    },
+    "step.sh": {
+      "bytes": 2088,
+      "sha256": "sha256:bffc85de9f11534b1d5e01c287cd1c5eff3f7e330ae8d13e93e654e01b5afe66"
+    },
+    "inner.sh": {
+      "bytes": 926,
+      "sha256": "sha256:7c2c9a942b4559b1cb11fabb21698aa9b7ffbffa59780875fe422a2a3cb2143e"
+    },
+    "command.json": {
+      "bytes": 243,
+      "sha256": "sha256:a6038fdda62689f2076cdc7ba2e6302333853ed99c5b634a4f2cf9c007d23e05"
+    },
+    "stdout.txt": {
+      "bytes": 3109,
+      "sha256": "sha256:7a38a60555eee4666c33c5891b1e6ffc7db1076e2e719f0b0b885deb1f756b0e"
+    },
+    "stderr.txt": {
+      "bytes": 455,
+      "sha256": "sha256:9034fa38756376e617328d41ea8788f7de1a3ceda1ea99bdfa0bedf603047f6b"
+    }
+  },
+  "verification": {
+    "author_reported_focused_tests": 314,
+    "independently_repeated_overlay_and_serialization_tests": 26,
+    "absent_or_empty_overlay_compatibility_cases": 8,
+    "old_site_identity_and_both_renderers_unchanged": true,
+    "live_process_exit_code": 0
+  },
+  "limitations": [
+    "Read-only overlays are supported by the shared Site schema; native SFT bindings and the historical LUMI evaluation controller retain their existing interfaces.",
+    "Paths do not establish image identity; the actual overlay content pins are retained above.",
+    "Focused tests and this CPU mount do not qualify a new GPU runtime, training path, LUMI or the whole Hub suite."
+  ]
+}

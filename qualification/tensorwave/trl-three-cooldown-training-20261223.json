@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_cooldown_training_qualification",
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "status": "three_arm_training_and_export_comparison_completed",
+  "simulation": false,
+  "release_eligible": false,
+  "source": {
+    "reviewed_hub_commit": "e44c7afcf003ffd00a6e653dfc43817add37d142",
+    "training_owner": {
+      "repository": "OpenEuroLLM/post-training",
+      "revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+    },
+    "native_integration_patch": {
+      "bytes": 104980,
+      "sha256": "sha256:d838c4c96ad915341213ac88617a095fc09e4de1e91b72e13c68dd1f5c61e65f"
+    },
+    "frozen_native_source_inventory_id": "sha256:76ea159f72a71c89bc93acb214ec1d5671bf296d01391904f8ec93d6b326d10b"
+  },
+  "initial_model": {
+    "stage1_export_inventory_id": "sha256:7a2ce5147af42b38df26d71fd6264f9346e51123cf7d15458f0394e975618699",
+    "ancestry": "Each arm starts independently from the same accepted Stage1 export; no cooldown output is the next arm parent."
+  },
+  "runtime": {
+    "image": {
+      "bytes": 12872732672,
+      "sha256": "sha256:bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+    },
+    "environment_file": {
+      "bytes": 1994,
+      "sha256": "sha256:919e2ee07cf3d1d94fba84752d1ee6d32336fe6f4bd7ee7371d055e6be4191b3"
+    },
+    "packages": {
+      "accelerate": "1.12.0",
+      "deepspeed": "0.18.6",
+      "flash-attn": "2.8.3",
+      "liger-kernel": "0.7.0",
+      "torch": "2.10.0a0+git449b176",
+      "transformers": "5.2.0",
+      "trl": "0.29.0"
+    },
+    "nodes": 1,
+    "gpus": 8,
+    "hardware": "AMD Instinct MI325X",
+    "precision": "BF16 model; FP32 optimizer master state",
+    "parallelism": "DeepSpeed ZeRO3 data parallel",
+    "gradient_checkpointing": true,
+    "global_batch": 8,
+    "microbatch_per_rank": 1
+  },
+  "data_contract": {
+    "adapter": "dolci",
+    "policy": {
+      "bytes": 341,
+      "sha256": "sha256:ac847b334999c0f0de2dfd0e1192c17f32c6a27628c3a71ced1bc3af717ea631"
+    },
+    "native_tokens_masks_labels_exact": true,
+    "effective_template_sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+    "tokenizer_files": {
+      "special_tokens_map.json": {
+        "bytes": 2088,
+        "sha256": "sha256:f73be11ea5da101b0dda538f7558ffaf078b1a6fe547f7e0aca73e057cb6199c"
+      },
+      "tokenizer.json": {
+        "bytes": 37807300,
+        "sha256": "sha256:9f689afc8015be706ca3fe2bb7884534b9c4dc983af3a4bd015dab8435761b98"
+      },
+      "tokenizer_config.json": {
+        "bytes": 24339,
+        "sha256": "sha256:9e41253de9d9cb1e42e29f57535616e2cd11c72e33729c8dbc176e5bdd3f8d9f"
+      }
+    },
+    "thinking_conditioning_omission_probability": 0.5,
+    "quality_and_licensing": "Not assessed by these small workflow checks."
+  },
+  "learning_rate_convention": {
+    "warmup_fraction": 0.05,
+    "resolved_warmup_steps": 1,
+    "peak_learning_rate": 4e-06,
+    "min_learning_rate": 1e-06,
+    "reported_meaning": "Native learning_rate is the post-step scheduler rate for the next step.",
+    "applied_rates_derived": [
+      0.0,
+      4e-06
+    ],
+    "scope": "Applied rates are derived from native scheduler semantics, not separately sampled before each optimizer step."
+  },
+  "arms": {
+    "safety": {
+      "status": "training_completed",
+      "collection_id": "sha256:cfe838b7ba33ddc51347b4fd4a788bf75bcd6104924590f6ebdcd19f889f3661",
+      "fresh_optimizer": true,
+      "completed_training_steps": 2,
+      "seed": 205,
+      "context_ceiling": 32768,
+      "input": {
+        "source_records": 3,
+        "prepared_examples": 4,
+        "source_file": {
+          "bytes": 11395,
+          "sha256": "sha256:ed22d3b1f56e6167487446be9c0bca8a6cb255eb1f8a7719ff0d149690346aba"
+        },
+        "source_provenance": {
+          "bytes": 509,
+          "sha256": "sha256:2048ec565320776b69970c505c18f56ccfad3b7db721592431118e3f03d919af"
+        },
+        "source_records_inventory": {
+          "bytes": 2327,
+          "sha256": "sha256:192bd6071ed60f7fb8680cb676150c83c904131c35fdb640c767a987ec26675b"
+        },
+        "preparation": {
+          "bytes": 1478,
+          "sha256": "sha256:d594c21e62fa48140bc8ed056390dd5a77588c3b9ba26de3d8772018f7beb071"
+        },
+        "source_groups": [
+          "silo-eu-bridge-stripped::silo-sft-v1-eu-bridge::silo_sft_v1_eu_bridge:allenai/WildChat-4.8M",
+          "silo-sft-v1-en::mlabonne/open-perfectblend",
+          "smoltalk2-multiturn-if::smoltalk2_mt_if:turn2"
+        ],
+        "declared_languages": [
+          "en",
+          "fr"
+        ],
+        "conditioning_counts": {
+          "empty": 0,
+          "no_think": 1,
+          "omitted": 1,
+          "think": 1
+        },
+        "admission": "not_assessed"
+      },
+      "actual_workload": {
+        "rank_batches": 16,
+        "tokens_by_step": {
+          "1": 27456,
+          "2": 27456
+        },
+        "total_observed_tokens": 54912,
+        "packed_tokens_min": 3432,
+        "packed_tokens_max": 3432,
+        "max_document_span": 1388,
+        "documents_per_batch": 4,
+        "scope": "One small packed row repeated across all ranks and both training steps; tiny-context workflow validation only."
+      },
+      "per_step_metrics": [
+        {
+          "step": 1,
+          "loss": 0.6223428845405579,
+          "grad_norm": 8.296225957633958,
+          "reported_learning_rate_after_step": 4e-06,
+          "num_input_tokens_seen": 27456
+        },
+        {
+          "step": 2,
+          "loss": 0.6223428845405579,
+          "grad_norm": 8.295256697468725,
+          "reported_learning_rate_after_step": 1e-06,
+          "num_input_tokens_seen": 54912
+        }
+      ],
+      "output_inventory_id_observed": "sha256:1665930c9f7bed3e0d0cde46a893d8c8602adcdba8844d852f1e76717ee1ebc8",
+      "export_tensor_equality_reviewed": true,
+      "export_readback_reviewed": false,
+      "evidence": {
+        "collection_report": {
+          "bytes": 72254,
+          "sha256": "sha256:b369cf18ef3fac5154677993e2c32bbe80760d046e279ccd2dac1d5ce642bab0"
+        },
+        "independent_review": {
+          "bytes": 5135,
+          "sha256": "sha256:5c03289ebb1410136b4a71b98f84dc2f5d99196785a2a35b1abdf47941091880"
+        }
+      }
+    },
+    "short-think": {
+      "status": "training_completed",
+      "collection_id": "sha256:701a9f63a8737bf9bdfc04c3e0caf38ea1ac7674f5306573f7765ac5049d8277",
+      "fresh_optimizer": true,
+      "completed_training_steps": 2,
+      "seed": 204,
+      "context_ceiling": 32768,
+      "input": {
+        "source_records": 3,
+        "prepared_examples": 3,
+        "source_file": {
+          "bytes": 8657,
+          "sha256": "sha256:e618925e9ef3595d24a51305004fd8af05680896d06ecfff5b908d87bcfb037c"
+        },
+        "source_provenance": {
+          "bytes": 508,
+          "sha256": "sha256:8d1f15d65189bd7d3dd1a1e88186069c078d0b4943e1f003f5209e730e20074c"
+        },
+        "source_records_inventory": {
+          "bytes": 2154,
+          "sha256": "sha256:bcf0ac659d53eaebef48b4d925ff00a07545bfe824bd04207e54f3cc4c3d9c03"
+        },
+        "preparation": {
+          "bytes": 1478,
+          "sha256": "sha256:98242570fbc047bfc425a976f3a0aeba355c860b38b9c9d6dfd2caa0a32c17a4"
+        },
+        "source_groups": [
+          "euromultisynth-instruct-v0.1::synthetic",
+          "silo-sft-v1-en::nvidia/OpenCodeInstruct"
+        ],
+        "declared_languages": [
+          "en",
+          "mt",
+          "sv"
+        ],
+        "conditioning_counts": {
+          "empty": 0,
+          "no_think": 2,
+          "omitted": 1,
+          "think": 0
+        },
+        "admission": "not_assessed"
+      },
+      "actual_workload": {
+        "rank_batches": 16,
+        "tokens_by_step": {
+          "1": 18744,
+          "2": 18744
+        },
+        "total_observed_tokens": 37488,
+        "packed_tokens_min": 2343,
+        "packed_tokens_max": 2343,
+        "max_document_span": 925,
+        "documents_per_batch": 3,
+        "scope": "One small packed row repeated across all ranks and both training steps; tiny-context workflow validation only."
+      },
+      "per_step_metrics": [
+        {
+          "step": 1,
+          "loss": 0.8425389528274536,
+          "grad_norm": 19.112980608475734,
+          "reported_learning_rate_after_step": 4e-06,
+          "num_input_tokens_seen": 18744
+        },
+        {
+          "step": 2,
+          "loss": 0.8425389528274536,
+          "grad_norm": 19.112980608475734,
+          "reported_learning_rate_after_step": 1e-06,
+          "num_input_tokens_seen": 37488
+        }
+      ],
+      "output_inventory_id_observed": "sha256:253f7b09c181263320abe9b3d7f1b6456c58ee8dbbf4172fe52b33008821adbc",
+      "export_tensor_equality_reviewed": true,
+      "export_readback_reviewed": false,
+      "evidence": {
+        "collection_report": {
+          "bytes": 72338,
+          "sha256": "sha256:cf8ac7e883ccd6d8fa291ffe7d8ca248b2a02f5e3f932f9aa18e8391f4a59f6b"
+        },
+        "independent_review": {
+          "bytes": 5674,
+          "sha256": "sha256:bb17b52cb99bc3df4eb262557d6d8d8f90dd49b73a901ae53f9c198605478828"
+        }
+      }
+    },
+    "long-context": {
+      "status": "training_completed",
+      "collection_id": "sha256:eb2af3fcb1e4d3cc85d13dc6f24111cbec6675e333dbeea9566c07237899b290",
+      "fresh_optimizer": true,
+      "completed_training_steps": 2,
+      "seed": 205,
+      "context_ceiling": 65536,
+      "input": {
+        "source_records": 3,
+        "prepared_examples": 4,
+        "source_file": {
+          "bytes": 6672,
+          "sha256": "sha256:f4a9a34291e4208b16d100788686c30591a4a0bf089aa03d00020349f742f18b"
+        },
+        "source_provenance": {
+          "bytes": 508,
+          "sha256": "sha256:fb004d3745d5025defddbf07ea4315b7f4913c685bfeaebba590147e12daffde"
+        },
+        "source_records_inventory": {
+          "bytes": 2255,
+          "sha256": "sha256:51024c4791c5402e5c0e1a900455a20acdf8e7ce29bc382fe29e4c0d7d60e755"
+        },
+        "preparation": {
+          "bytes": 1478,
+          "sha256": "sha256:5569a9e1cfdc40c8ff028c179c539061acde25d9c57820d374404f5cb4c5b955"
+        },
+        "source_groups": [
+          "dolci-instruct-sft-en::dolci:Tulu 3 Persona GSM",
+          "euromultisynth-instruct-v0.1::synthetic",
+          "openeurollm-model-identity::openeurollm-model-identity"
+        ],
+        "declared_languages": [
+          "en",
+          "hr",
+          "it"
+        ],
+        "conditioning_counts": {
+          "empty": 0,
+          "no_think": 3,
+          "omitted": 0,
+          "think": 0
+        },
+        "admission": "not_assessed"
+      },
+      "actual_workload": {
+        "rank_batches": 16,
+        "tokens_by_step": {
+          "1": 12960,
+          "2": 12960
+        },
+        "total_observed_tokens": 25920,
+        "packed_tokens_min": 1620,
+        "packed_tokens_max": 1620,
+        "max_document_span": 786,
+        "documents_per_batch": 4,
+        "scope": "One small packed row repeated across all ranks and both training steps; tiny-context workflow validation only."
+      },
+      "per_step_metrics": [
+        {
+          "step": 1,
+          "loss": 1.474297046661377,
+          "grad_norm": 24.037637457970817,
+          "reported_learning_rate_after_step": 4e-06,
+          "num_input_tokens_seen": 12960
+        },
+        {
+          "step": 2,
+          "loss": 1.474297046661377,
+          "grad_norm": 24.037637457970817,
+          "reported_learning_rate_after_step": 1e-06,
+          "num_input_tokens_seen": 25920
+        }
+      ],
+      "output_inventory_id_observed": "sha256:38b558a381454aaaf7c34c8021c1931c0407834629e1d7776096a62898548e16",
+      "export_tensor_equality_reviewed": true,
+      "export_readback_reviewed": false,
+      "evidence": {
+        "collection_report": {
+          "bytes": 72352,
+          "sha256": "sha256:f7bbf983cc226e5adae843e8f3934899d9151d91e4e02b2601aa3f1e193f3f41"
+        },
+        "independent_review": {
+          "bytes": 5515,
+          "sha256": "sha256:3c8749ea4bed34ce517c3c7fcb8c59768af4f21395c6bc99d4a5d9e979aae56c"
+        }
+      }
+    }
+  },
+  "merge_reviewed": true,
+  "evaluation_reviewed": true,
+  "limits": [
+    "Each arm uses three source records and one small packed row repeated across eight ranks and two training steps. This exercises workflows, not data quality or historical training reproduction.",
+    "Context ceilings of 32K/64K were not reached; actual packs are 3,432/2,343/1,620 tokens and longest documents 1,388/925/786 tokens. The long-context arm name does not establish long-context execution.",
+    "Fresh optimizer is supported by fresh handoffs, absent resume checkpoints and step 1/2 fingerprints; no independent optimizer initialization tensor capture.",
+    "Exact HF tensor comparisons, merged output, short readback and small evaluation are covered by the linked downstream receipt. Individual cooldown exports were not separately GPU-loaded.",
+    "No multi-node, LUMI, Megatron, RL, full-campaign or release qualification."
+  ],
+  "downstream_receipt": "trl-cooldowns-merge-readback-eval-20261223.json"
+}

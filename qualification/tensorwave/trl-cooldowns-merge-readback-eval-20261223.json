@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_three_cooldown_merge_readback_evaluation",
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "status": "engineering_merge_short_readback_and_small_native_evaluation_completed",
+  "release_eligible": false,
+  "scope": "Changed engineering rehearsal descended from the accepted three-step Stage1 export; three independent two-step cooldown arms. No historical replay or full SFT/RL pipeline qualification.",
+  "ancestry": {
+    "stage1_export_inventory_id": "sha256:7a2ce5147af42b38df26d71fd6264f9346e51123cf7d15458f0394e975618699",
+    "training_receipt": {
+      "bytes": 13088,
+      "sha256": "sha256:cbcbc713d643ee1e9e276077e1415805cd048a39997231be92ed8ce7236258bb"
+    },
+    "fresh_optimizer_scope": "Fresh handoffs, no restore request/log, and eight-rank step 1/2 fingerprints; optimizer initialization tensors were not independently captured.",
+    "training_receipt_path": "trl-three-cooldown-training-20261223.json"
+  },
+  "exports": {
+    "safety": {
+      "export_inventory_id": "sha256:1665930c9f7bed3e0d0cde46a893d8c8602adcdba8844d852f1e76717ee1ebc8",
+      "reported_exact_bf16_tensor_pairs": 399,
+      "full_saved_config_equality": true,
+      "comparison_report": {
+        "bytes": 186621,
+        "sha256": "sha256:cd36695756373970b75e8f7a0511e7150d0e273be56163cb71d64561e7b5b633"
+      }
+    },
+    "short-think": {
+      "export_inventory_id": "sha256:253f7b09c181263320abe9b3d7f1b6456c58ee8dbbf4172fe52b33008821adbc",
+      "reported_exact_bf16_tensor_pairs": 399,
+      "full_saved_config_equality": true,
+      "comparison_report": {
+        "bytes": 186621,
+        "sha256": "sha256:5803ee45df2bed4a879c9c55fb809328c8cba30f222fb73f046cfa5f1ec403bd"
+      }
+    },
+    "long-context": {
+      "export_inventory_id": "sha256:38b558a381454aaaf7c34c8021c1931c0407834629e1d7776096a62898548e16",
+      "reported_exact_bf16_tensor_pairs": 399,
+      "full_saved_config_equality": true,
+      "comparison_report": {
+        "bytes": 186621,
+        "sha256": "sha256:b24ff104f5584a91d2e7e9f5183160efe2013f1ac2516f510f349c4539075ab3"
+      }
+    }
+  },
+  "merge": {
+    "owner": "OpenEuroLLM/post-training-hub",
+    "module": "prelude_hub.merge_checkpoints",
+    "source": {
+      "bytes": 18583,
+      "sha256": "a1c83af38bc0d6e1a06dba70d4bbf3a83037bdd9507dca0e05947e959e66e863"
+    },
+    "device": "cpu",
+    "torch": "2.10.0a0+git449b176",
+    "safetensors": "0.7.0",
+    "ordered_components": [
+      {
+        "arm": "safety",
+        "weight": 0.55
+      },
+      {
+        "arm": "short-think",
+        "weight": 0.25
+      },
+      {
+        "arm": "long-context",
+        "weight": 0.2
+      }
+    ],
+    "arithmetic": {
+      "accumulation": "float32",
+      "ordered": true,
+      "output": "bfloat16",
+      "weight_normalization": "none"
+    },
+    "tensor_count": 399,
+    "logical_parameters": 9093567488,
+    "output_shards": 4,
+    "manifest": {
+      "bytes": 8879,
+      "sha256": "sha256:255d15dbce6241dd56102f95e6b4e66ddf16288974e00d251a43675c0bc2b4a7"
+    },
+    "output_inventory_sha256": "566edd05ab996b5daaf8a2af403c060fac6b398f00dc8612a178bb8ba8ad7ea4",
+    "index_and_shard_sizes_independently_reconstructed": true,
+    "large_model_arithmetic_independently_replayed": false,
+    "optimizer_resume_supported": false
+  },
+  "readback": {
+    "passed": true,
+    "reported_real_gpu_execution": true,
+    "native_simulation_field": null,
+    "tokens": 64,
+    "logit_positions": 1,
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "device": "AMD Instinct MI325X",
+    "torch": "2.10.0a0+git449b176",
+    "hip": "7.2.26015",
+    "transformers": "5.2.0",
+    "finite_forward_and_exact_save_reload_logits": true,
+    "source_and_control_pins_verified": true,
+    "input_inventory_matches_merge_manifest": true,
+    "report": {
+      "bytes": 7849,
+      "sha256": "sha256:25b74003a0162a84b1fed1514c7433d689a15191ab284f03ee270c3c903c3194"
+    }
+  },
+  "evaluation": {
+    "backend": "ordinary lm_eval hf",
+    "lm_eval_version": "0.4.12",
+    "transformers_version": "5.2.0",
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "configured_max_length": 8192,
+    "batch_size": 1,
+    "seed": 464,
+    "chat_template": null,
+    "selection": "First 16 of each pinned 32-row local test subset; MMLU uses five-shot prompts from its pinned 32-row dev subset.",
+    "questions": 64,
+    "finite_choice_scores": 256,
+    "all_item_and_aggregate_scores_recomputed": true,
+    "all_prompts_choices_targets_and_fewshot_selection_reproduced": true,
+    "tasks": {
+      "rehearsal_belebele_en": {
+        "evaluated_questions": 16,
+        "retained_test_population": 32,
+        "doc_ids": {
+          "first": 0,
+          "last": 15
+        },
+        "fewshot": 0,
+        "correct": 14,
+        "accuracy": 0.875,
+        "standard_error": 0.08539125638299665,
+        "choice_scores": 64,
+        "source_test": {
+          "bytes": 31316,
+          "sha256": "sha256:19c565116cdba4fe1c4170040bc5275bb74c61e717f0816add17939eb935932a"
+        },
+        "fewshot_source": null,
+        "raw_samples": {
+          "bytes": 73414,
+          "sha256": "sha256:e59cd45b5aaa4f71d3aa98252f57de20d56ef532f5e59d5afdf55363335ee40d"
+        }
+      },
+      "rehearsal_belebele_fi": {
+        "evaluated_questions": 16,
+        "retained_test_population": 32,
+        "doc_ids": {
+          "first": 0,
+          "last": 15
+        },
+        "fewshot": 0,
+        "correct": 13,
+        "accuracy": 0.8125,
+        "standard_error": 0.10077822185373186,
+        "choice_scores": 64,
+        "source_test": {
+          "bytes": 32748,
+          "sha256": "sha256:aebd66c65294cd1d3baa2614842013a9c485a0b44b563bafa39b1b8410373f1d"
+        },
+        "fewshot_source": null,
+        "raw_samples": {
+          "bytes": 76964,
+          "sha256": "sha256:29a1ec8d097ef21a0857d9f2854c7127911d7bc850443aae891c980aad963897"
+        }
+      },
+      "rehearsal_global_mmlu_lite_en": {
+        "evaluated_questions": 16,
+        "retained_test_population": 32,
+        "doc_ids": {
+          "first": 0,
+          "last": 15
+        },
+        "fewshot": 5,
+        "correct": 12,
+        "accuracy": 0.75,
+        "standard_error": 0.11180339887498948,
+        "choice_scores": 64,
+        "source_test": {
+          "bytes": 24927,
+          "sha256": "sha256:1411bce4478ef0951536c62a048a096a892e527c39e3ebc2ce228a29209826c1"
+        },
+        "fewshot_source": {
+          "bytes": 21471,
+          "sha256": "sha256:96c1d44671ad28eed0e61e2f17946116d1e94606c09d5b464233a07e3094d4e5"
+        },
+        "raw_samples": {
+          "bytes": 158956,
+          "sha256": "sha256:3f1a2708e45781911ddccfb13c5b354630422905dc73778a6d0e1d91cdcb4b91"
+        }
+      },
+      "rehearsal_global_mmlu_lite_de": {
+        "evaluated_questions": 16,
+        "retained_test_population": 32,
+        "doc_ids": {
+          "first": 0,
+          "last": 15
+        },
+        "fewshot": 5,
+        "correct": 11,
+        "accuracy": 0.6875,
+        "standard_error": 0.11967838846954226,
+        "choice_scores": 64,
+        "source_test": {
+          "bytes": 26431,
+          "sha256": "sha256:8991a5ca77b4eeea5468c8a1c7053aca22159f038c638ed1a963d282406dbf8a"
+        },
+        "fewshot_source": {
+          "bytes": 22693,
+          "sha256": "sha256:247cfabd020d45af26a978572e347ded468afd21cb7baed2a7435d5e1ccce8d9"
+        },
+        "raw_samples": {
+          "bytes": 175770,
+          "sha256": "sha256:93790b23964bf7343abdfb7c5005e9f37eca125dd91672d1829e1bd255128d1d"
+        }
+      }
+    },
+    "native_result": {
+      "bytes": 17383,
+      "sha256": "sha256:17cc5507c6c6e750fc932461487b98448e776aa32f05e1888617231ddbdfb9ca"
+    },
+    "model_binding": {
+      "merge_manifest": {
+        "bytes": 8879,
+        "sha256": "sha256:255d15dbce6241dd56102f95e6b4e66ddf16288974e00d251a43675c0bc2b4a7"
+      },
+      "prelaunch_manifest_check": true,
+      "native_model_revision": "main",
+      "native_model_sha": "",
+      "native_git_hash": null,
+      "resident_weight_correspondence_verified": false,
+      "post_evaluation_inventory_verified": true,
+      "post_evaluation_report": {
+        "bytes": 2044,
+        "sha256": "sha256:ef91e2cf49bb208007bc60fcaeba41f9228d8518c6868fa5c9ecaeed8acb8905"
+      }
+    }
+  },
+  "independent_review": {
+    "merge_and_readback": {
+      "bytes": 140428,
+      "sha256": "sha256:519e8a143025589e49e665e1f37859f030ef8176d6c83956ada4d196775f7dac"
+    },
+    "evaluation": {
+      "bytes": 36692,
+      "sha256": "sha256:8df2cbb8b3c8546c0aa64368b5d5603a80f741995dee331e72d882dddadb9e73"
+    },
+    "scope": "Local copied-file, source, identity and arithmetic audit; no independent GPU or weight-byte replay."
+  },
+  "limitations": [
+    "Every cooldown is a tiny repeated real-data subset, with actual packs of 3,432/2,343/1,620 tokens; the long-context arm name and configured ceilings do not establish long-context execution.",
+    "Per-tensor comparison reports lack their own executed-source/input pins; selected commands and collection inventories join the evidence. No local original tensor-byte replay or independent large-model merge arithmetic verification.",
+    "The merged 64-token BF16 SDPA roundtrip establishes short inference load/save/reload only; no trainer agreement, vLLM serving, 32K/64K capacity or quality.",
+    "The native 64-question evaluation is a bounded workflow screen with no baseline, full benchmark or promotion decision. Manifest/path binding and unchanged file inventory are separate from resident-weight correspondence.",
+    "The initial missing-lm_eval dependency failure is retained. A subsequent renderer failure was reported by the root agent; its copied packet contains the attempted inner script without independent failure output. The existing read-only overlay then passed CPU imports/task rendering and this native evaluation.",
+    "Native readback simulation remains null; real_gpu_execution is separately reported and supported by pinned source plus scheduler evidence.",
+    "No multi-node, LUMI, Megatron comparison, RL, full-campaign or release qualification."
+  ],
+  "simulation": false
+}
