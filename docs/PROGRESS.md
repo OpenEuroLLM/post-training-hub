@@ -7,6 +7,17 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 
 ## Scoped qualification evidence, 23 December
 
+The [original Prelude v3 data subsets](../qualification/tensorwave/v3-data-subsets-20261223.json)
+now pass native token/mask checks for the three cooldowns and the separate
+FinePDFs diagnostic on TensorWave: 12 retained rows produce 14 matching
+assistant-prefix examples. All 153 selected rows from 51 files were preserved;
+Stage 1 stays blocked by two Dolci tool-result association failures. The first
+native preparation failed because its temporary socket path was too long; a
+fresh attempt with a short private temporary directory passed the four eligible
+subsets. Independent audit verified 133 collected files and recomputed the exact
+token/mask multisets. This qualifies subset preparation only, with dataset
+quality, licenses, full coverage, packing and model training still separate.
+
 The [complete CPU qualification at frozen `99b11a3`](reviews/hub-full-cpu-99b11a3-20261223.json)
 passed **6,151 tests with no failures, errors or skips** in 4,591.17 seconds.
 Independent reanalysis confirms 100% configured statement and branch coverage

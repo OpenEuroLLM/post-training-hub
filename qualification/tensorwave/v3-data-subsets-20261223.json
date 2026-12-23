@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "kind": "original_prelude_v3_subset_native_preparation",
+  "date": "2026-12-23",
+  "status": "four_eligible_subsets_passed_stage1_blocked",
+  "site": "tensorwave",
+  "simulation": false,
+  "scope": "Real retained data subsets, common Hub preparation and actual native dataset/filter/tokenizer masks in a CPU-only site step. No model/trainer/collator/packing or GPU execution.",
+  "source": {
+    "hub_code_revision": "4a7d00b27b6be357b215de3667e8b0ed411ea46c",
+    "native_base": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+    "native_patch_sha256": "d838c4c96ad915341213ac88617a095fc09e4de1e91b72e13c68dd1f5c61e65f",
+    "template_sha256": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56"
+  },
+  "tooling": {
+    "private_bounded_sampler_packet_sha256": "32f9247f8acf55f1d3503d8c3ea725d3053499ab78ac87227dba745e7eeb33ab",
+    "short_tmpdir_retry_launcher_sha256": "c90e1783e7937354bc1013c665994a88beb3cbc29dd42f7872e51df4a1e69906",
+    "source_policy_and_native_helpers_changed": false
+  },
+  "sampling": {
+    "files": 51,
+    "rows": 153,
+    "selection": "First three physical rows of each retained single-row-group Parquet member; selection unchanged after failure.",
+    "plan_sha256": "809738bc981f753cd7b334758319810c750e8d9f35f36a8194d54e02589f5f3b",
+    "all_selected_typed_rows_and_locators_verified": true,
+    "canonical_passes": 151,
+    "canonical_rejections": 2,
+    "returned_file_bytes": 146891202,
+    "read_calls": 1114,
+    "seek_calls": 1369,
+    "budget_refusals": 0,
+    "total_read_budget_bytes": 1073741824,
+    "member_read_budget_bytes": 33554432,
+    "budget_scope": "Private test-helper limits at the Python file-read boundary, including metadata/repeats; not production corpus caps, decoded-memory limits or physical-I/O measurements.",
+    "sampling_coverage": "Nonrandom first-three-per-file subset. Component, language, quality and license coverage remain incomplete.",
+    "finepdfs": "Separate three-row diagnostic; never appended to the Stage1 sample."
+  },
+  "preparation": {
+    "original_eligible_rows": 12,
+    "assistant_prefix_examples": 14,
+    "stages": {
+      "finepdfs": {
+        "status": "passed_subset_checks",
+        "selected_rows": 3,
+        "examples": 3,
+        "native_exit_code": 0,
+        "recomputed_exact_token_mask_multiset": true,
+        "all_native_classifications_zero": true,
+        "token_lengths": [
+          2789,
+          3595,
+          3897
+        ],
+        "supervised_token_counts": [
+          2195,
+          2893,
+          3177
+        ]
+      },
+      "long-context": {
+        "status": "passed_subset_checks",
+        "selected_rows": 3,
+        "examples": 4,
+        "native_exit_code": 0,
+        "recomputed_exact_token_mask_multiset": true,
+        "all_native_classifications_zero": true,
+        "token_lengths": [
+          205,
+          265,
+          364,
+          786
+        ],
+        "supervised_token_counts": [
+          51,
+          175,
+          254,
+          608
+        ]
+      },
+      "safety": {
+        "status": "passed_subset_checks",
+        "selected_rows": 3,
+        "examples": 4,
+        "native_exit_code": 0,
+        "recomputed_exact_token_mask_multiset": true,
+        "all_native_classifications_zero": true,
+        "token_lengths": [
+          327,
+          415,
+          1302,
+          1388
+        ],
+        "supervised_token_counts": [
+          260,
+          378,
+          961,
+          1317
+        ]
+      },
+      "short-think": {
+        "status": "passed_subset_checks",
+        "selected_rows": 3,
+        "examples": 3,
+        "native_exit_code": 0,
+        "recomputed_exact_token_mask_multiset": true,
+        "all_native_classifications_zero": true,
+        "token_lengths": [
+          605,
+          813,
+          925
+        ],
+        "supervised_token_counts": [
+          329,
+          630,
+          664
+        ]
+      },
+      "stage1": {
+        "status": "blocked",
+        "selected_rows": 141,
+        "canonical_rejections": 2,
+        "native_preparation_attempted": false
+      }
+    },
+    "comparison": "Independent Counter comparison of complete input-ID and assistant-mask tuples, preserving duplicate multiplicity; all 14 native classifications are zero.",
+    "conditioning": "Existing v3 policy frozen over each complete selected stage subset; not the realized choices from historical full-corpus conditioning."
+  },
+  "preserved_failure": {
+    "attempt": "prepare-01",
+    "collected_files_verified": 129,
+    "sealed_files_verified": 128,
+    "eligible_stages_failed": 4,
+    "common_hub_preparation": "passed",
+    "native_error": "multiprocess SyncManager SocketListener raises OSError: AF_UNIX path too long; parent reports EOFError.",
+    "remedy": "Fresh attempt prepare-02 uses an atomically created, owned mode-0700 short temporary directory and verifies a real manager round-trip before preparation. Original input, policy, helper and failed outputs remain unchanged.",
+    "local_regression": "Same AF_UNIX error and parent EOF reproduced with a 129-character TMPDIR; manager round-trip passes at 29 characters. Synthetic local evidence only."
+  },
+  "stage1_blocker": {
+    "retained_rows": 141,
+    "rejected_rows": 2,
+    "member_aliases": [
+      "stage1-00004",
+      "stage1-00016"
+    ],
+    "physical_row_one_based": 1,
+    "error_code": "data.tool_association",
+    "cause": "Each assistant issues two Dolci calls followed by one environment message containing two concatenated result objects without explicit call IDs. Existing adapter refuses ambiguous association.",
+    "additional_observation": "One retained row also contains a declared hyphenated tool name that the current literal Python-call parser does not support.",
+    "disposition": "No replacement rows, survivor-only Stage1 input or invented call/result mapping. Stage1 remains blocked."
+  },
+  "runtime_versions": {
+    "torch": "2.10.0a0+git449b176",
+    "transformers": "5.2.0",
+    "datasets": "5.0.0",
+    "trl": "0.29.0"
+  },
+  "tokenizer_inventory": {
+    "special_tokens_map.json": {
+      "bytes": 2088,
+      "sha256": "f73be11ea5da101b0dda538f7558ffaf078b1a6fe547f7e0aca73e057cb6199c"
+    },
+    "tokenizer.json": {
+      "bytes": 37807300,
+      "sha256": "9f689afc8015be706ca3fe2bb7884534b9c4dc983af3a4bd015dab8435761b98"
+    },
+    "tokenizer_config.json": {
+      "bytes": 24339,
+      "sha256": "9e41253de9d9cb1e42e29f57535616e2cd11c72e33729c8dbc176e5bdd3f8d9f"
+    }
+  },
+  "tokenizer_identity_scope": "Observed tokenizer file bytes; repository/revision equivalence and general runtime qualification are not asserted.",
+  "independent_audit": {
+    "sample_collected_files_verified": 215,
+    "sample_sealed_files_verified": 214,
+    "sample_rows_replayed": 153,
+    "prepare02_collected_files_verified": 133,
+    "prepare02_sealed_files_verified": 132,
+    "exact_native_examples_recomputed": 14
+  },
+  "private_collections": {
+    "sample_and_score": {
+      "files": 242,
+      "archive_sha256": "baf0fdf8f79a07a68f80d646e0431ac620b2334001fe530f839709506cb9d15c",
+      "bytes": 70789821
+    },
+    "failed_prepare01": {
+      "files": 129,
+      "archive_sha256": "2cd3b980a9da858937adc869cea0750329812f9934af432a144aa4c05aeee104",
+      "bytes": 246452
+    },
+    "successful_prepare02": {
+      "files": 133,
+      "archive_sha256": "eac65b8142860b553008129a82e241255669821da6f0cb0e677e2605f2cd2d59",
+      "bytes": 276456
+    }
+  },
+  "evidence_pins": {
+    "REPORT.json": {
+      "bytes": 5272,
+      "sha256": "1553b5ab483e14e6240530c762d5db5c871045f15d21cbbf44bfa216ecb6665e"
+    },
+    "FILES.json": {
+      "bytes": 17773,
+      "sha256": "e8cce650f45b155ad41992082e1c3fb595b9ae19e8f38198ac88c74624e04ef4"
+    },
+    "finepdfs/REPORT.json": {
+      "bytes": 1144,
+      "sha256": "27b2580ef864792c7418a9eedbdcbcada0077ef4e626b7cf4b5835e846d04a6d"
+    },
+    "finepdfs/prepared/preparation-examples.jsonl": {
+      "bytes": 238471,
+      "sha256": "02f357b0e0e45483f8592b6549067b9880a8430de16b468c31c0a8771127986c"
+    },
+    "finepdfs/native-masks/native-token-masks.jsonl": {
+      "bytes": 99974,
+      "sha256": "954b11c528e52eb9fa738920642fb2d543199e3deb70408f7774d1a21e650f3a"
+    },
+    "finepdfs/native-masks/REPORT.json": {
+      "bytes": 532,
+      "sha256": "cf4cb46c4e175d4c5ca9332c3718d60702b8711a62dc25e28cfe74294c8b484f"
+    },
+    "finepdfs/native.stdout": {
+      "bytes": 146,
+      "sha256": "81c0d045789f43c89b37d714f074a577e2119bc23d64cf365fdc13896c28807d"
+    },
+    "finepdfs/native.stderr": {
+      "bytes": 645,
+      "sha256": "a6a841e681967df59c843cb9b8d4bf5a6230adb87595dd8ae3e0d402980123a0"
+    },
+    "long-context/REPORT.json": {
+      "bytes": 1143,
+      "sha256": "51fe3c65eea01ac2cac437c5f4d340f1874c39a7abe34f480fb03a8d4fa447c2"
+    },
+    "long-context/prepared/preparation-examples.jsonl": {
+      "bytes": 40610,
+      "sha256": "e0b18fa8077cb3bfd0c10f30fc77f587b3c1b94d31129f0b3b5656444283b49d"
+    },
+    "long-context/native-masks/native-token-masks.jsonl": {
+      "bytes": 16504,
+      "sha256": "c50ce62d6119c7387daf8ec815090264ef966d42888ee2909d9e263b75959b45"
+    },
+    "long-context/native-masks/REPORT.json": {
+      "bytes": 532,
+      "sha256": "71c0b9428f523a63e07c5d4d389ea7438e83e5e535c846099468f34d05ec968d"
+    },
+    "long-context/native.stdout": {
+      "bytes": 150,
+      "sha256": "67ed170011db2805ba6ecf9ed79628b456afbf26a5b21893e0c9254368e9447a"
+    },
+    "long-context/native.stderr": {
+      "bytes": 645,
+      "sha256": "96b022102a2c5522ca02da0787abe92769acec6fa72cb8774faa70920b823bd8"
+    },
+    "safety/REPORT.json": {
+      "bytes": 1144,
+      "sha256": "37c91edd689743f8bd4904bb195b06d1aaad187c78d3619945d4f42ab44d1dab"
+    },
+    "safety/prepared/preparation-examples.jsonl": {
+      "bytes": 82281,
+      "sha256": "b0f5feeadb3370a503f9c180c3c30b79dd42831eaf85ef3b9b3707198c91085f"
+    },
+    "safety/native-masks/native-token-masks.jsonl": {
+      "bytes": 33973,
+      "sha256": "8ee3218afe2e9cdbf6d696f0afdd8430374e5195c8e05756d9ced02a01c29b86"
+    },
+    "safety/native-masks/REPORT.json": {
+      "bytes": 532,
+      "sha256": "71c0b9428f523a63e07c5d4d389ea7438e83e5e535c846099468f34d05ec968d"
+    },
+    "safety/native.stdout": {
+      "bytes": 144,
+      "sha256": "4a8d284bc683fa2efe2ab5fa618746a3e069590e59898d8fc3dfd2ae75f0b032"
+    },
+    "safety/native.stderr": {
+      "bytes": 645,
+      "sha256": "08d62a847bb87e08829cc17cc8f90109bfd3ba7e6501fd1e2439e719be05810e"
+    },
+    "short-think/REPORT.json": {
+      "bytes": 1143,
+      "sha256": "091bfdbfdd8d64a64ff35aec6471802371f38744c26feb8b22a6460e29162afa"
+    },
+    "short-think/prepared/preparation-examples.jsonl": {
+      "bytes": 55280,
+      "sha256": "015496420b9fe2979a18ca4ec6798f9ef3ee5f1f72f17423787937321c236e2f"
+    },
+    "short-think/native-masks/native-token-masks.jsonl": {
+      "bytes": 23529,
+      "sha256": "ad773bf709e34a1caa320b466316b543da7e58a44869cd7c0c79d0bb3c4082e2"
+    },
+    "short-think/native-masks/REPORT.json": {
+      "bytes": 532,
+      "sha256": "cf4cb46c4e175d4c5ca9332c3718d60702b8711a62dc25e28cfe74294c8b484f"
+    },
+    "short-think/native.stdout": {
+      "bytes": 149,
+      "sha256": "b8c75a175f87928f5e0550474c21d90ed9b0ec65e8a28ef2c240aaaa36f20af6"
+    },
+    "short-think/native.stderr": {
+      "bytes": 644,
+      "sha256": "d828486ae584ba0fab786693cbfbd877b054695e36ab429220e798dfb321efd8"
+    },
+    "stage1/REPORT.json": {
+      "bytes": 237,
+      "sha256": "001ed1f3db9a809157484e5370598d01d895545dd416e2165c0485f5e6cc5f34"
+    }
+  },
+  "limitations": [
+    "Raw texts, token arrays, local paths and original row IDs remain private.",
+    "Parsed data is not admitted data: no quality, license or complete-component review.",
+    "These are short retained subsets, not 64K-capacity or full-population conditioning qualification.",
+    "No TRL collator, packing, optimizer, model forward/update, inference export, numerical parity or release qualification.",
+    "Stage1 is still blocked; the overall helper correctly returns exit code 2.",
+    "New collection/runtime/container combinations do not inherit broader qualification from these receipts."
+  ]
+}
