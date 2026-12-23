@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "kind": "native_checkpoint_merge_review",
+  "date": "2026-12-23",
+  "repository": "https://github.com/OpenEuroLLM/post-training",
+  "pull_request": "https://github.com/OpenEuroLLM/post-training/pull/85",
+  "tested_revision": "b981c27bfc3d4b7d7e4a95cbc4a98fcbff48840b",
+  "published_revision": "91ce696d3ebda347fd932f337a597d0ac3c3c808",
+  "identical_git_tree": "e643a68237c9d247c011e31d047856b3ff3fbaa2",
+  "publication_difference": "Commit email metadata only; identical source, tests, golden fixture and guide.",
+  "interface": {
+    "path": "scripts/merge_checkpoints.py",
+    "sha256": "05559470b3268fbef7dd090c8e1158bf16014b90fe5960e1ee77c9515d924144",
+    "documentation": "https://github.com/OpenEuroLLM/post-training/blob/91ce696d3ebda347fd932f337a597d0ac3c3c808/docs/checkpoint-merging.md"
+  },
+  "implementation": {
+    "path": "src/post_training/merge_checkpoints.py",
+    "sha256": "ae35d10714444fd61ef6e0982eadb9b1fc834c52513996254191117da6a911e4"
+  },
+  "behavior": "Explicit ordered checkpoint paths and positive weights summing to one; streamed FP32 accumulation, BF16 output, complete config and tokenizer/template compatibility, immutable input verification and fresh output publication. No automatic configuration or token-ID rewrites.",
+  "validation": {
+    "native_cpu_tests_passed": 55,
+    "native_test_source": "https://github.com/OpenEuroLLM/post-training/blob/91ce696d3ebda347fd932f337a597d0ac3c3c808/tests/test_merge_checkpoints.py",
+    "python": "3.12",
+    "torch": "2.9.1+cpu",
+    "safetensors": "0.8.0",
+    "junit_sha256": "9ee2e792fb47124d1e1a48fefcc53b3af5e9a5c5373bab4325a8cf439d5e0391",
+    "ruff_0_9_10": "lint and format check passed",
+    "black_25_1_0": "format check passed",
+    "coverage": [
+      "Actual multi-shard safetensors and CLI",
+      "RMSNorm epsilon, unknown config fields and tokenizer/template mismatch refusal",
+      "Finite tensors, keys/shapes/dtypes and index validation",
+      "Parent mutation, unknown sidecars, existing destinations and concurrent publication refusal",
+      "Retained failures and actionable CLI errors"
+    ]
+  },
+  "historical_arithmetic": {
+    "owner": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "scripts/stage2/merge_bf16_linear.py",
+      "sha256": "283037a652d028772cd204fbbfad7a1c39af3dee8794ee1208ef3da88d0ff96a"
+    },
+    "fixture": "https://github.com/OpenEuroLLM/post-training/blob/91ce696d3ebda347fd932f337a597d0ac3c3c808/tests/fixtures/linear_merge_historical.safetensors",
+    "provenance": "https://github.com/OpenEuroLLM/post-training/blob/91ce696d3ebda347fd932f337a597d0ac3c3c808/tests/fixtures/linear_merge_historical.json",
+    "fixture_sha256": "22251cbb365952e014860b63e522131be238cd8ded795f900ef52be8d6d6970f",
+    "scope": "The unmodified historical merge function produced the retained golden from three synthetic BF16 parents with 4096 varied finite bit patterns each. The new native output matches every tensor bit at the recorded runtime. This checks arithmetic, not the historical configuration rewrites or a full-size model."
+  },
+  "reviews": [
+    {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "verdict": "ACCEPT",
+      "receipt_sha256": "ad2f239ff3da5fc985fca97012a3a97a5b04c3327c72ffaa6ec165c0c8944606",
+      "review_sha256": "a03f1bea30b4e72f13106adc672239b73957b2693d1c4827243fec62498d1d64"
+    },
+    {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "verdict": "ACCEPT",
+      "receipt_sha256": "4a1560a980534f4236d66d53378840220671ec9bb185bf94dcffcb02790849b5",
+      "review_sha256": "db686cd6de5fb3c4224a19b14737cdcef38f18ef612a544654f857f5926474db"
+    }
+  ],
+  "review_scope": "Source and supplied CPU evidence; reviewers did not execute tools. Neon wrote and approved the native human guide. Final documentation clarifies model-card/licence handling; reviewed code and tests are unchanged.",
+  "limitations": [
+    "The repeat's three final cooldown exports remain unbound; no new campaign merge was executed.",
+    "Only tiny CPU fixtures were merged. Full-size capacity, target-filesystem behavior, readback, evaluation and RL-parent admission remain separate.",
+    "Standalone utility verifies content compatibility; Hub evidence owns ancestry and release qualification.",
+    "Atomic visibility is tested locally; explicit fsync/power-loss durability is outside this change."
+  ],
+  "full_size_merge_executed": false,
+  "campaign_parents_bound": false,
+  "release_qualified": false
+}

@@ -205,10 +205,24 @@
       "long-context": 0.2
     },
     "input_checkpoints_bound": false,
-    "native_repository": "OpenEuroLLM/post-training-hub",
-    "native_revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
-    "native_path": "scripts/stage2/merge_bf16_linear.py",
-    "native_sha256": "283037a652d028772cd204fbbfad7a1c39af3dee8794ee1208ef3da88d0ff96a"
+    "native_repository": "OpenEuroLLM/post-training",
+    "native_revision": "91ce696d3ebda347fd932f337a597d0ac3c3c808",
+    "native_path": "scripts/merge_checkpoints.py",
+    "native_sha256": "05559470b3268fbef7dd090c8e1158bf16014b90fe5960e1ee77c9515d924144",
+    "implementation": {
+      "path": "src/post_training/merge_checkpoints.py",
+      "sha256": "ae35d10714444fd61ef6e0982eadb9b1fc834c52513996254191117da6a911e4"
+    },
+    "pull_request": "https://github.com/OpenEuroLLM/post-training/pull/85",
+    "review": "../../../../../docs/reviews/native-checkpoint-merge-20261223.json",
+    "executed": false,
+    "historical_implementation": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "scripts/stage2/merge_bf16_linear.py",
+      "sha256": "283037a652d028772cd204fbbfad7a1c39af3dee8794ee1208ef3da88d0ff96a"
+    },
+    "historical_difference": "Preserves ordered FP32 accumulation and BF16 output; compares the full configuration and retains input configuration/token IDs instead of applying the historical rewrites."
   },
   "claim": "Descriptive provenance only. The standalone run files own authoring; this record does not resolve parents, launch jobs, override science or define a new campaign schema.",
   "local_checkpoint_contract": "schema_version:2 model.checkpoint.inventory_sha256; complete canonical relative-file inventory; no repository upload required",

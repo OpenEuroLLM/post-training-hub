@@ -1,42 +1,42 @@
-# Trio merge: explicit inputs
+# Trio merge
 
 Merge the three accepted final cooldown exports with the historical 55/25/20
-weights. All inputs are currently unbound; no merged checkpoint exists.
+weights. **The inputs remain unbound; this repeat has no merged checkpoint.**
 
-| Input | Required ancestry | Weight | Existing native CLI slot beneath `--base-fs` |
-|---|---|---:|---|
-| [Safety](../safety/run.yaml) final export | New accepted Stage 1 final export | 0.55 | `prelude-sft-v3-s2-2s-safe/final_clean` |
-| [Short-think](../short-think/run.yaml) final export | The same Stage 1 export | 0.25 | `prelude-sft-v3-s2-4-short-think/final_clean` |
-| [Long-context](../long-context/run.yaml) final export | The same Stage 1 export | 0.20 | `prelude-sft-v3-s2-lc-specialist/final_clean` |
+| Input | Required ancestry | Weight |
+|---|---|---:|
+| [Safety](../safety/run.yaml) final export | Accepted final Stage 1 export | 0.55 |
+| [Short-think](../short-think/run.yaml) final export | The same Stage 1 export | 0.25 |
+| [Long-context](../long-context/run.yaml) final export | The same Stage 1 export | 0.20 |
 
-Each input needs its explicit stage collection, exact final export inventory,
-parent identity and saved-configuration/tokenizer audit. The slot names are the
-existing merge tool's fixed CLI convention; create an operator-owned staging root
-with verified copies of those particular exports. They are not an instruction to
-discover old directories or select the latest checkpoint. Keep the three source
-exports immutable.
-
-The historical merge owner remains
-[`OpenEuroLLM/post-training-hub@34f5717`](https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/stage2/merge_bf16_linear.py),
-file `scripts/stage2/merge_bf16_linear.py`, SHA-256
-`283037a652d028772cd204fbbfad7a1c39af3dee8794ee1208ef3da88d0ff96a`.
-It accumulates the weighted tensors in FP32 and emits BF16, checking tensor keys,
-shapes, finite outputs, listed semantic configuration fields and tokenizer/template
-sidecars. Its listed configuration fields are not a complete architecture audit
-(for example, they omit RMSNorm epsilon). Require the full saved-config comparison
-for the three parents separately; matching tensor shapes alone is insufficient.
-
-After pinning the native tool, runtime and all three staging inventories, its
-existing command is:
+Use the standalone merger in
+[`OpenEuroLLM/post-training@91ce696`](https://github.com/OpenEuroLLM/post-training/tree/91ce696d3ebda347fd932f337a597d0ac3c3c808)
+([draft PR #85](https://github.com/OpenEuroLLM/post-training/pull/85)). From its
+checkout, in the native Python environment, bind the exact audited inference
+exports directly:
 
 ```bash
-python -B /path/to/pinned/post-training-hub/scripts/stage2/merge_bf16_linear.py \
-  --base-fs /private/exact-three-export-staging \
-  --out-dir /private/new-v3-repeat-trio-export
+python scripts/merge_checkpoints.py \
+  --component /path/to/safety-final-export 0.55 \
+  --component /path/to/short-think-final-export 0.25 \
+  --component /path/to/long-context-final-export 0.20 \
+  --output /path/to/new-trio-export
 ```
 
-Use a fresh output and retain the native merge manifest, parent shard hashes,
-weights and output inventory. Independent finite readback, configuration and
-tokenizer checks, downstream evaluation and any RL-parent admission remain
-separate. The historical label `S2-Merge-Trio-Safe` does not identify this future
-artifact or grant it the historical release's status.
+This runs on a Linux CPU host. The output must be a fresh path. Keep the inputs
+immutable and retain their stage collections and shared Stage 1 identity.
+The native tool checks content compatibility; the campaign evidence establishes
+ancestry. Every configuration field, including RMSNorm epsilon, and the tokenizer
+and template files must match. See the
+[native guide](https://github.com/OpenEuroLLM/post-training/blob/91ce696d3ebda347fd932f337a597d0ac3c3c808/docs/checkpoint-merging.md)
+for memory, sharding and recovery guidance.
+
+Retain `merge_manifest.json` alongside the output inventory and parent evidence.
+Independent readback, evaluation and RL-parent admission follow the merge.
+The [CPU review receipt](../../../../../../docs/reviews/native-checkpoint-merge-20261223.json)
+records 55 passing checks and a golden comparison against the
+[historical v0.1 merger](https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/stage2/merge_bf16_linear.py).
+The new tool preserves its ordered FP32-to-BF16 arithmetic while preserving the
+inputs' configuration and token IDs. It does not apply the historical tool's
+configuration rewrites. The CPU checks do not establish a completed three-arm
+campaign or a full-size Prelude merge.
