@@ -8,16 +8,16 @@
   },
   "source_template_files": {
     "trainer.toml": {
-      "sha256": "708ce653d25fd980514c3ffade6860862616e93f47f0fd7a5888d084186eb6af",
-      "bytes": 625
+      "sha256": "a96d12d916051d16595723cf69722b8a53ed0dea7955346489527c60aab287f4",
+      "bytes": 624
     },
     "orchestrator.toml": {
-      "sha256": "c363ed737dde2b2ee1c62185ff9f30764c4a93ec1047bb0f624a6862017d5952",
-      "bytes": 1472
+      "sha256": "3af11af6d9b2a43ca20548eb50cd84207bd41c180f8268fc4a6c7b09959b0e2a",
+      "bytes": 1471
     },
     "inference.toml": {
-      "sha256": "b809be4f29c476fe7f6f4091bc848c1302d6c33101fe4a4da9eaeb800f73d995",
-      "bytes": 401
+      "sha256": "3eb43d8b5302e2c2bf261297b3d3bcfb1d6b6e51989530f3d47a9b8ec16e26a0",
+      "bytes": 400
     }
   },
   "transformations": [

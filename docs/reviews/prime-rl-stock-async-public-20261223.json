@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-23",
+  "kind": "native_source_and_cpu_workflow_review",
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "pull_request": "https://github.com/LumiOpen/prime-rl/pull/10",
+  "published_revision": "239dd0d3a8198c1b24eb6571f7aa945129322a9b",
+  "tested_revision": "46ef0b20f3227fcec9d1d66cba4e44b5e7677610",
+  "identical_git_tree": "c4c337530147ac8c3314b4fc6518de500f1fbae8",
+  "source_mapping": {
+    "rewritten_commits": 11,
+    "matching_recursive_entries": 2283,
+    "only_changes": "Commit email metadata and resulting parent IDs; code trees/messages unchanged."
+  },
+  "cpu_tests": 119,
+  "native_cli_campaign": {
+    "simulation": true,
+    "status": "passed",
+    "cases": [
+      "prepare and four-update run followed by audit",
+      "deliberate trainer failure and cleanup with audit refusal",
+      "completed-parent step-2 resume with five loaded-state receipts and updates3/4",
+      "incomplete-parent recovery refusal"
+    ]
+  },
+  "memoryless_agent_trial": {
+    "model": "gpt-6-luna",
+    "simulation": true,
+    "status": "passed",
+    "turns": 17,
+    "tool_calls": 41,
+    "trials_claimed": 1,
+    "scope": "Fresh isolated restricted CLI/read-evidence tools; no earlier answers, network or credentials. Not arbitrary-shell authoring or a broad reliability estimate.",
+    "earlier_trial": "Retained failed sandbox trial: missing loopback identity prevented CPU rendezvous; agent preserved failure and refused unsupported recovery."
+  },
+  "reviews": {
+    "source_opus_5_5_high": {
+      "bytes": 3597,
+      "sha256": "c3ce522599ce710631ad27047ec4dc6aaee9f594a05d53bfe32d6eed7ca3057d"
+    },
+    "publication_mapping_independent": {
+      "bytes": 3511,
+      "sha256": "c3c7319009a6e68fe40a275ca9d3b40389e7c0ebf68ae800b1362b3f283416cd"
+    },
+    "luna_independent": {
+      "bytes": 2636,
+      "sha256": "1af514ad9526c7bb9d78bd64344a14b25cd7fe3965989ff4b1f01c2aaf262007"
+    }
+  },
+  "ci": {
+    "status": "blocked_in_unchanged_base_paths",
+    "failures": [
+      "Workspace-local amdsmi install dependency",
+      "Slim configs import: verifiers.v1.EnvServerConfig",
+      "Existing environment/script/filter Ruff violations"
+    ],
+    "base_files_compared": 16,
+    "baseline_ci_separately_rerun": false
+  },
+  "gpu_qualification": false,
+  "release_eligible": false,
+  "scope": "Native source and CPU contracts, simulated lifecycle and one memoryless-agent scenario only. Actual GPU outcome, numerics, export equivalence and exact async recovery remain separate."
+}

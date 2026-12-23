@@ -48,14 +48,14 @@
     "locally_verified_packet_files": 91,
     "locally_verified_native_evidence_files": 32,
     "observation_journals": 7,
-    "stable_marker": "Native collector checked existence; zero-byte marker omitted from retained packet."
+    "stable_marker": "Native collector requires STABLE before producing a passed result; the marker is not among the 32 pinned evidence files and is omitted from this packet."
   },
-  "prior_failed_attempt": "Retained separately; native response IDs use generate-tokens-UUID. The corrected collector preserves HTTP bytes before validating identity.",
+  "prior_failed_attempt": "Retained separately; this is a separate corrected run.",
   "limits": [
     "No learning, numerical parity, realistic long-completion loss workload, performance or general deployment qualification.",
     "Returned context and sampler-consumed context remain distinct.",
     "The failed original attempt remains failed; this is a separate corrected run.",
-    "This diagnostic does not qualify the separate public stock-async CLI."
+    "No public stock-async CLI qualification."
   ],
   "release_eligible": false
 }

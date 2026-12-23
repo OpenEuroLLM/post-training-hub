@@ -17,4 +17,3 @@ type = "nccl"
 generation_config = "vllm"
 [vllm_extra.override_generation_config]
 eos_token_id = [4]
-

@@ -38,7 +38,8 @@
   "limits": [
     "Yield observations only; no accepted captured numerical scoring, optimizer training or nine-arm qualification.",
     "No acknowledgement is reconstructed or manufactured for this retained attempt.",
-    "This diagnostic does not qualify the separate public stock-async CLI."
+    "Fixed English/Finnish math cohort only; other configured arms were not sampled.",
+    "No numerical parity, learning, recovery or public stock-async CLI qualification."
   ],
   "release_eligible": false
 }

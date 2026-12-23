@@ -404,3 +404,11 @@ GPU qualification remains open.
   tests and the actual native-to-Hub preparation checks pass. Runtime source is
   unchanged. Three hosts reserve four devices each for a 4/2/1 role layout;
   five updates are authored, with model fit and GPU behavior still unqualified.
+
+- 23 December: actual Opus 5.5 high and independent review accept the
+  [public stock-async native workflow](reviews/prime-rl-stock-async-public-20261223.json).
+  All 119 focused CPU checks and the explicit simulated CLI campaign pass. A
+  fresh, isolated Luna trial completed the lifecycle and recovery task in 17
+  turns and made the expected failure/refusal decisions. The published commit
+  has the exact tested code tree. GitHub CI fails in unchanged base installation
+  and lint paths; GPU outcomes and numerical qualification remain separate.

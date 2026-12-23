@@ -33,4 +33,3 @@ type = "nccl"
 host = "0.0.0.0"
 port = 29531
 inference_world_size = 2
-
