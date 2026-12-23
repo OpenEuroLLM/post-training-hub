@@ -171,6 +171,20 @@ failed run stays unchanged, export ancestry remains unclassified, and these
 observations establish neither learning gain nor trainer/export correspondence,
 recovery or pipeline qualification.
 
+A separate [checkpoint-3 → step-4 recovery](../qualification/prime_rl/tensorwave/native-step4-resume-readback-eval-20261223.json)
+completed one native update, final save and clean shutdown on TensorWave. All
+399 saved Adam counters advanced 3→4; optimizer groups stayed unchanged and
+scheduler/progress changes matched native behavior. The 16 English-math samples
+include three useful 32K sequences and 225,059 useful loss tokens. Mean sampled-action
+K3 `0.000428306` remains above the practical `~0.0001` aim; maximum absolute log-probability error
+`0.374171` and 58 positions above `0.2` preserve numerical failure. Actual packed
+tokens total 227,107 with no padding; native progress reports 262,144 because
+its first-microbatch estimate overcounts variable lengths. The separate 64-token
+BF16/SDPA export readback passed, and the same 64-item evaluation scored 49
+versus the SFT parent's 50. The allocation was released. Original receipts stay
+unchanged; resident tensor equality, RNG/cursor replay, learning gain and
+full-pipeline qualification remain unverified.
+
 Four eligible subsets of the [original Prelude v3 data](../qualification/tensorwave/v3-data-subsets-20261223.json)—
 long-context, safety, short-think and the separate FinePDFs diagnostic—now pass
 CPU-only native token/mask checks on TensorWave, with 12 rows yielding 14 matching

@@ -1,0 +1,437 @@
+{
+  "schema_version": 1,
+  "kind": "native_checkpoint3_to4_recovery_with_scoped_export_readback_and_evaluation",
+  "date": "2026-12-23",
+  "site": "TensorWave",
+  "status": "native_recovery_and_scoped_postrun_completed",
+  "simulation": false,
+  "qualification": false,
+  "release_eligible": false,
+  "scope": "Later native continuation from the retained checkpoint 3 of the failed original run: one completed update 4, saved scalar progression, clean native exits and supervised cleanup. Short export readback and paired evaluation completed separately. Numerical parity remains failed; resident tensor equality and deterministic replay are unverified.",
+  "related_receipts": {
+    "native-merged-sft-updates-20261223.json": {
+      "receipt": "native-merged-sft-updates-20261223.json",
+      "pin": {
+        "bytes": 15802,
+        "sha256": "8b2d19f95c4a57417a7669a3c10765e1958879b4ed536552c5a324d562842df0"
+      }
+    },
+    "native-step3-export-readback-eval-20261223.json": {
+      "receipt": "native-step3-export-readback-eval-20261223.json",
+      "pin": {
+        "bytes": 19143,
+        "sha256": "eb92b3a421fdf6cda11659188a98fa2eceed8567c8ddd57afad48cc9cfcca962"
+      }
+    }
+  },
+  "original_outcomes_preserved": true,
+  "source": {
+    "native_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+    "native_changes": false,
+    "source_inventory": {
+      "bytes": 492358,
+      "sha256": "59f22542a36d8972179aef404960d0767ff805a863e07ddede715dcd21a46a07"
+    },
+    "runtime_assets": {
+      "bytes": 11155,
+      "sha256": "667be9d9ee842d45a567e925aeefc89200998a4ddc1145c4e0c507a117352905"
+    },
+    "configuration": "Same native model/data/loss/context/topology; explicit resume_step = 3 and max_steps = 4. Four trainer GPUs, two policy replicas and frozen two-GPU judge; 32,768-token trainer/policy context, 49,152 judge context.",
+    "operator_budget_seconds": 1800,
+    "separate_cleanup_reserve_seconds": 300,
+    "budget_scope": "Only private operator budget increased from 600; native completion and cleanup rules unchanged."
+  },
+  "preservation": {
+    "original_mutable_trees_quarantined": true,
+    "independent_orchestrator_progress3_copy": true,
+    "checkpoint3_and_export3_full_before_after_hashes_equal": true,
+    "files_hashed": {
+      "checkpoints/step_3": 5,
+      "weights/step_3": 11
+    },
+    "before_manifest": {
+      "bytes": 27936,
+      "sha256": "ccc0d205811a0f418fc8773e606d6c66f1b952cdd5e2418a2c5e6d9c4194696d"
+    },
+    "after_inputs": {
+      "bytes": 3400,
+      "sha256": "bb2e05d71604b8ad2d12d3c69d36b6a09457e20efcbdf9b69e6c1352afd54eb1"
+    },
+    "scope": "Fresh full hashes bind the selected restoration input and its immutability during this attempt; they do not retroactively establish historical payload identity."
+  },
+  "execution": {
+    "allocation": "70616",
+    "native_training_step": "70616.6",
+    "native_training_elapsed_seconds": 1032,
+    "worker_elapsed_seconds": 1031.5242247581482,
+    "completed_optimizer_steps": [
+      4
+    ],
+    "role_returncodes": {
+      "judge": 143,
+      "policy-0": 0,
+      "policy-1": 0,
+      "orchestrator": 0,
+      "trainer": 0
+    },
+    "judge_exit_scope": "143 follows recorded intentional service SIGTERM; trainer and orchestrator exited zero before service cleanup.",
+    "native_terminal_markers": {
+      "trainer_observations": 4,
+      "orchestrator_finished": true,
+      "extra_unshipped_batch_drain_completed": true
+    },
+    "cleanup_completed": true,
+    "independent_cleanup": {
+      "owned_identities_checked": 89,
+      "remaining_owned_processes": 0,
+      "remaining_role_listeners": 0
+    },
+    "warnings": {
+      "policy_detokenizer_stream_resets": 5,
+      "resource_tracker_shutdown_warnings": 4,
+      "scope": "Policy warnings report one semaphore per replica; judge warnings report two semaphores and four shared-memory objects. Warnings remain despite successful process/listener cleanup; object removal is not independently attested. Optional deep_ep import warnings also remain."
+    },
+    "collection_name_collision": {
+      "step": "70616.10",
+      "state": "FAILED",
+      "exit": "1:0",
+      "scope": "Refused existing destination before collection writes; fresh 70616.11 collected terminal evidence successfully."
+    },
+    "postrun_steps": {
+      "preflight": "70616.12",
+      "readback": "70616.13",
+      "pre-eval": "70616.14",
+      "eval": "70616.15",
+      "post-eval": "70616.16",
+      "collection": "70616.17"
+    },
+    "postrun_steps_completed_exit_zero": true,
+    "allocation_released_at": "2026-12-23T12:38:32Z",
+    "release_scope": "Intentional allocation cancellation after all planned steps and verified local collection; batch termination is not a training failure."
+  },
+  "recovery_observations": {
+    "native_load_returned_and_trainer_started_at_step4": true,
+    "four_starting_counter_observations": {
+      "total_tokens": 1310720,
+      "total_samples": 10
+    },
+    "startup_policy_version": 3,
+    "trainer_startup_broadcast_observations": 4,
+    "policy_update_http200_responses": 2,
+    "shipped_dispatch_versions": {
+      "3": 16
+    },
+    "dispatch_lag_vs_preupdate": {
+      "0": 16
+    },
+    "worker_reload_regex_events": [],
+    "reload_scope": "Startup uses direct awaited update RPCs, not the watcher regex. Final NCCL version 4 broadcast is intentionally skipped by stock source. Logs/RPCs/dispatch labels are not resident-weight equality observations.",
+    "selected_saved_fields": 423,
+    "adam_parameter_counters": {
+      "count": 399,
+      "before": 3,
+      "after": 4,
+      "exact_parameter_keysets_and_types_unchanged": true
+    },
+    "optimizer_group_fields_unchanged": 13,
+    "scheduler": {
+      "fields": 8,
+      "last_epoch": [
+        3,
+        4
+      ],
+      "step_count": [
+        4,
+        5
+      ],
+      "other_fields_unchanged": true
+    },
+    "trainer_progress": {
+      "before": {
+        "step": 3,
+        "total_samples": 10,
+        "total_tokens": 1310720
+      },
+      "after": {
+        "step": 4,
+        "total_samples": 12,
+        "total_tokens": 1572864
+      },
+      "deltas": {
+        "step": 1,
+        "total_samples": 2,
+        "total_tokens": 262144
+      }
+    },
+    "orchestrator_progress": {
+      "3": {
+        "step": 3,
+        "total_problems": 6,
+        "total_samples": 48,
+        "total_tokens": 1062739
+      },
+      "4": {
+        "step": 4,
+        "total_problems": 8,
+        "total_samples": 64,
+        "total_tokens": 1289846
+      }
+    },
+    "resident_model_and_optimizer_moment_equality_verified": false,
+    "rng_or_data_cursor_restore_verified": false
+  },
+  "batch": {
+    "actual_shipped_samples": 16,
+    "groups": 2,
+    "by_env": {
+      "english-math": 16
+    },
+    "loss_tokens": 225059,
+    "nonzero_advantage_tokens": 225059,
+    "useful_unmasked_tokens": 225059,
+    "zero_advantage_samples": 0,
+    "dppo_masked_tokens": 0,
+    "sequences_ge_32768": 3,
+    "useful_sequences_ge_32768": 3,
+    "max_sequence_tokens": 32768,
+    "selected_nonfinite_or_null": {
+      "trainer_logprobs": 0,
+      "inference_logprobs": 0,
+      "advantages": 0,
+      "entropy": 0,
+      "mismatch_kl": 0,
+      "importance_ratio": 0,
+      "log_importance_ratio": 0,
+      "prob_delta": 0
+    }
+  },
+  "training_accounting": {
+    "actual_packed_tokens": 227107,
+    "context_tokens": 2048,
+    "loss_tokens": 225059,
+    "padding_tokens": 0,
+    "native_saved_token_delta": 262144,
+    "native_saved_sample_delta": 2,
+    "sample_counter_unit": "local microbatches; 16 shipped sequences",
+    "native_token_overestimate": 35037,
+    "counter_formula": "first local microbatch length \u00d7 local microbatch count \u00d7 DP size",
+    "formula_per_rank": {
+      "0": 262144,
+      "1": 258656,
+      "2": 262144,
+      "3": 262144
+    },
+    "effect_scope": "This step-limited single-run ConstantLR recipe uses progress.step for termination and actual mask counts for loss normalization. The estimate affects saved progress and throughput/MFU reporting; no performance claim is made.",
+    "cohort_scope": "Only English-math samples were shipped in this resumed update; it does not establish renewed judge-environment training coverage."
+  },
+  "numerical_results": {
+    "optimizer_metrics": {
+      "loss/mean": 0.005454001948237419,
+      "mismatch_kl/all/mean": 0.00042830390157178044,
+      "optim/grad_norm": 0.30586937069892883,
+      "optim/lr": 1e-06,
+      "optim/zero_grad_ratio": 0.1104157418012619
+    },
+    "trainer_minus_sampler": {
+      "tokens": 225059,
+      "mean_abs_delta": 0.01851345742381764,
+      "p99_abs_delta": 0.09583854675292969,
+      "max_abs_delta": 0.37417125701904297,
+      "signed_mean_delta": -0.00043537029660340533,
+      "mean_k3_fp64": 0.0004283063936347181,
+      "ratio_min": 0.6878591010421392,
+      "ratio_max": 1.43131138962062,
+      "ratio_mean": 0.9999929360970313,
+      "absolute_log_delta_gt_original_0_2": 58
+    },
+    "practical_mean_sampled_action_k3_target": 0.0001,
+    "target_met": false,
+    "original_maximum_absolute_log_delta_limit": 0.2,
+    "original_maximum_limit_passed": false,
+    "scope": "Resumed cohort with zero dispatch-label lag. These score differences remain separate from the short HF save/reload check and grant no numerical qualification."
+  },
+  "unshipped_arrivals": {
+    "step4": 7,
+    "step5": 19,
+    "step5_shipped": false,
+    "scope": "All 42 raw arrivals retained; only 16 step 4 samples trained. Unshipped arrivals are excluded from update/token totals."
+  },
+  "export_readback": {
+    "step": 4,
+    "serialized_tensors": 399,
+    "serialized_dtype": "BF16",
+    "config_dtype": "float32",
+    "rms_norm_eps": 1e-06,
+    "model_pad_token_id": 262144,
+    "tokenizer_pad_token_id": 4,
+    "metadata_repair_performed": false,
+    "export_inventories_unchanged": true,
+    "protocol": {
+      "tokens": 64,
+      "compute_dtype": "bfloat16",
+      "attention": "sdpa",
+      "logit_positions": 1
+    },
+    "producer_reports_finite_forward": true,
+    "producer_reports_exact_save_reload_logits": true,
+    "logits_float32_sha256": "3a142b0a120959eedc0ba4dd1b6c2bb061afb8072eeed58a631d8be3086fe7ae",
+    "raw_logits_retained": false,
+    "token_reference_independently_recomputed": true,
+    "simulation": null,
+    "scope": "Pinned public explicit-export producer reports last-position equality after save/reload. No independent logit recomputation, trainer/export tensor correspondence or export-ancestry classification."
+  },
+  "paired_evaluation": {
+    "protocol": {
+      "items": 64,
+      "tasks": 4,
+      "items_per_task": 16,
+      "choice_scores_per_model": 256,
+      "batch_size": 1,
+      "max_length": 8192,
+      "dtype": "bfloat16",
+      "attention": "sdpa",
+      "seed": 464
+    },
+    "parent_correct": 50,
+    "step4_correct": 49,
+    "task_correct": {
+      "rehearsal_belebele_en": {
+        "parent": 14,
+        "step4": 14
+      },
+      "rehearsal_belebele_fi": {
+        "parent": 13,
+        "step4": 13
+      },
+      "rehearsal_global_mmlu_lite_en": {
+        "parent": 12,
+        "step4": 12
+      },
+      "rehearsal_global_mmlu_lite_de": {
+        "parent": 11,
+        "step4": 10
+      }
+    },
+    "changed_predictions_from_parent": 1,
+    "correct_to_incorrect": 1,
+    "incorrect_to_correct": 0,
+    "change_task": "German MMLU",
+    "step3_to_step4": {
+      "items": 64,
+      "changed_predictions": 0,
+      "changed_choice_scores": 187
+    },
+    "tokenizer_evidence": "Step 4 tokenizer/config files, all 256 request strings and evaluator overlay match the previous step 3 check; prior CPU token-input reconstruction is reused by content identity. Model/config pad discrepancy remains. Actual GPU token inputs and remote tokenizers package version are unrecorded.",
+    "scope": "Recorded likelihood arithmetic, original documents, targets and fewshot prompts checked locally. This small workflow screen establishes no learning gain or benchmark improvement."
+  },
+  "evidence": {
+    "terminal_archive": {
+      "bytes": 56250054,
+      "sha256": "49efc7cd90417e66bb613709569c3a4c967d9eaa7b7f3b0c7f189babb3a6b392"
+    },
+    "terminal_files_verified": 142,
+    "postrun_archive": {
+      "bytes": 76277,
+      "sha256": "15d8d00e9999227b232c1b3fbff77c11774f72299f3228090c3ad7ab896624a3"
+    },
+    "postrun_files_verified": 34,
+    "reports": {
+      "terminal-evidence.json": {
+        "bytes": 24273,
+        "sha256": "3d6e9b0b0d6bad890a634ca4402a0340f4ea8e3836981bc27c02d82d070aa800"
+      },
+      "tokens/analysis.json": {
+        "bytes": 61807,
+        "sha256": "eb43a04855b9f4d33ec1b52cfc507418350f2847f79d634aa1518962094ac27b"
+      },
+      "scalars.json": {
+        "bytes": 2242088,
+        "sha256": "7f92b9feeb5993561acce3d938ef5ba4a8cb1063cc1e2f16c57220e5e55bb669"
+      },
+      "checkpoints.json": {
+        "bytes": 23123,
+        "sha256": "d2c2c5e0cceb9fa335b8a5c234922d9be9259c1d289931321027cf5d331844e9"
+      },
+      "PACKED-BATCH-ACCOUNTING.json": {
+        "bytes": 15816,
+        "sha256": "ba2a0742f0f6efa8de3970b399cc08f1025e88ff5940005e20c6a9b6d724631f"
+      },
+      "SAVED-SCALAR-COMPARISON.json": {
+        "bytes": 177869,
+        "sha256": "ee9884f5e792d905645f987be3f2619aabf7d9c37e56c6a62182251b2b0a7702"
+      },
+      "PROGRESSION-EVIDENCE-BINDING.json": {
+        "bytes": 7420,
+        "sha256": "a34742be9f53696529ca92f93a888b6ba7729dae3751be8bc661d1ed52cadff5"
+      },
+      "readback.json": {
+        "bytes": 58885,
+        "sha256": "c729d3ee9500347032fcad330d36c19b6d2d405c23b6083b6fd35a1c06b2a1ff"
+      },
+      "paired-eval.json": {
+        "bytes": 71885,
+        "sha256": "eb0ce05ad4cd08d7fe137aab23b4142323483a44c48c879be01d45cb4f37caed"
+      },
+      "postrun-controls.json": {
+        "bytes": 2972,
+        "sha256": "1e204bcca47dd9e52eb35755ee68b453d0ffd47cfee61b0b96ecc5e6440eaba4"
+      }
+    },
+    "native_independent_review": {
+      "bytes": 8233,
+      "sha256": "b94c82cee946860dbbbe863d3c539c8173b9ff065c1dfc2d874a65b8f7cce815"
+    },
+    "privacy": "Raw inputs, traces, model payloads and site-specific controls remain private."
+  },
+  "limitations": [
+    "Original three-update worker shutdown failure and standalone step 3 receipt remain unchanged.",
+    "Native load/one update/saved scalar progression establish a scoped continuation; complete resident weights/optimizer moments were not compared immediately after restore.",
+    "RNG state and TrainSource cursors were not checkpointed; full deterministic replay is unverified.",
+    "Native token accounting overestimates this variable-length packed batch; actual retained arrays own token counts.",
+    "Numerical parity fails the unchanged practical K3 target and maximum-error limit. The short HF roundtrip cannot override those failures.",
+    "No learning-quality, full-pipeline or release qualification."
+  ],
+  "documentation_followup": {
+    "original_packaging_record": {
+      "repository_file": "models/prelude/next/rl/2026-12-23-merged-sft-engineering/VALIDATION.json",
+      "pin": {
+        "bytes": 16274,
+        "sha256": "0cf5e654161ea6772d187ff01ebb47500645535f0a89cff1adf6c87d2738ae78"
+      },
+      "scope": "Unchanged historical packaging snapshot; its final_recipe_input_pins identify the original README/RECOVERY bytes, not these later documentation edits."
+    },
+    "current_document_pins": {
+      "models/prelude/next/rl/2026-12-23-merged-sft-engineering/README.md": {
+        "bytes": 5781,
+        "sha256": "c53061631b69f8f04719ff1bc2c8b69e3ef85aaca36faf46d1d2352fcd2e272b"
+      },
+      "models/prelude/next/rl/2026-12-23-merged-sft-engineering/RECOVERY.md": {
+        "bytes": 3897,
+        "sha256": "1038916808371d0a22c626dc62df032fb3b7a6076f29f208f5020458738b2257"
+      },
+      "docs/PROGRESS.md": {
+        "bytes": 105298,
+        "sha256": "319fa4e5a88f1164e7fa191bddaec2fa33bd4587e5b5bdc304fa325f367adafe"
+      }
+    },
+    "native_templates": {
+      "count": 7,
+      "all_byte_identical_to_original_packaging_pins": true
+    },
+    "wording_review": {
+      "model": "gemini-4-neon",
+      "reasoning_effort": "high",
+      "status": "ACCEPT",
+      "receipt": {
+        "bytes": 1163,
+        "sha256": "2906ecba91f91fb5ddb2bf0985c940e3fd2575cb2880d4a270a59de84e78917c"
+      },
+      "review": {
+        "bytes": 547,
+        "sha256": "75ffabbf23002021e8483e95a837b81ba97441c19b8d2973f3edc3cfb7169139"
+      },
+      "scope": "Actual model review of final supplied README/RECOVERY wording only; no independent execution or numerical audit claimed."
+    },
+    "validation_scope": "Evidence and documentation follow-up only. Original native configuration and packaging-test evidence is retained unchanged; no functional code change or new native qualification is claimed."
+  }
+}

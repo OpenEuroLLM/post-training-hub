@@ -13,8 +13,15 @@ First-batch mean sampled-action K3 was `0.000312238`, above the practical
 original `0.2` limit. This is an
 engineering repeat, with no numerical, learning-quality or full-pipeline pass
 ([receipt](../../../../../qualification/prime_rl/tensorwave/native-merged-sft-updates-20261223.json)).
-The [packaging checks and model reviews](VALIDATION.json) cover this recipe's
-configuration and instructions; they do not qualify another training run.
+The [initial packaging checks and model reviews](VALIDATION.json) retain the
+original configuration and instruction snapshot; they do not qualify another
+training run. The recovery receipt records the later documentation review.
+
+A later [checkpoint-3 → step-4 recovery](RECOVERY.md) completed one update and
+clean shutdown, followed by export readback and the same 64-item evaluation.
+That update included three actual 32K English-math sequences. Its K3 was
+`0.000428306`, still above the `~0.0001` aim; numerical qualification remains
+failed. The original shutdown failure stays unchanged.
 
 ## What you need
 
@@ -43,8 +50,8 @@ configuration and instructions; they do not qualify another training run.
 
 Stock `499fb3d` can wait for an extra unshipped batch before final drain. The
 recorded trial needed an operator stop and retained a cleanup syscall failure.
-The [planned 3+1 recovery configs](RECOVERY.md) remain unexecuted; using them is
-an advanced, separate recovery experiment.
+The [3+1 recovery configs and observed outcome](RECOVERY.md) describe the later,
+separate continuation and its limits.
 
 ## Inspect the export separately
 
