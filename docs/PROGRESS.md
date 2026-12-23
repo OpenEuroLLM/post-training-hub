@@ -53,6 +53,15 @@ the unchanged 0.1/0.2 limits. Sampled-action K3 is 0.000488623. Independent repl
 and a separate numerical recomputation agree. Later batches are off-policy;
 missing per-call sampling controls and processed-score conventions remain explicit.
 
+The [same native command's bounded recovery](../qualification/prime_rl/tensorwave/public-stock-async-resume-20261223.json)
+also passed: step-2 model/optimizer/scheduler/Progress restoration, five matched
+load receipts, startup policy-v2 reload, updates 3/4, final artifacts and native
+audit. Independent replay of the retained native receipt checks agrees on 1,596
+tensor-state entries and 24 scalars, without rereading tensor payloads. All four
+roles exited zero and cleanup completed. This covers recovery from the completed
+parent's retained checkpoint; it does not establish interrupted-parent recovery,
+RNG/data-cursor/trajectory replay, numerical agreement or full-length 32K behavior.
+
 While LUMI is unavailable, prioritize the end-to-end Prelude path on TensorWave
 and a separately pinned Poro-source async baseline. RL context is at least 32,768
 tokens; shorter smoke cases do not qualify that target. The [fixed math screen](../qualification/prime_rl/tensorwave/math-32k-timeout-20261222.json)

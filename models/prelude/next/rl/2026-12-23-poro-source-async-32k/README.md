@@ -4,7 +4,7 @@ This recipe transfers stock Poro-source asynchronous RL to the released `openeur
 
 The native `trainer.toml`, `orchestrator.toml`, and `inference.toml` files define the scientific configuration and remain independent of site-specific execution settings.
 
-**Status: GPU execution tested; numerical tail limits failed.** The native command completed four updates, policy reloads, checkpoint/export writes and its execution audit on TensorWave ([execution evidence](../../../../../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json)). The tested source tree matches the [published entrypoint](https://github.com/LumiOpen/prime-rl/pull/10). The [128-sample audit](../../../../../qualification/prime_rl/tensorwave/public-stock-async-population-20261223.json) found that first-batch p99 and maximum score differences exceeded the retained limits. Its longest trained sequence was 20,505 tokens; full-length 32K behavior, recovery and learning quality remain unqualified.
+**Status: GPU execution and bounded recovery tested; numerical tail limits failed.** The native command completed four updates, policy reloads, checkpoint/export writes and its execution audit on TensorWave ([execution evidence](../../../../../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json)). The tested source tree matches the [published entrypoint](https://github.com/LumiOpen/prime-rl/pull/10). The [128-sample audit](../../../../../qualification/prime_rl/tensorwave/public-stock-async-population-20261223.json) found that first-batch p99 and maximum score differences exceeded the retained limits. Its longest trained sequence was 20,505 tokens; full-length 32K behavior and learning quality remain unqualified.
 
 ## Before you run
 
@@ -41,6 +41,8 @@ uv run --no-project --offline --python "$RUNTIME_PYTHON" python -m prime_rl.util
 - `run` requires your allocation's real inherited `ROCR_VISIBLE_DEVICES` (ROCm) or `CUDA_VISIBLE_DEVICES` (CUDA) selectors. Do not clear or hide them: `run` validates those selectors against `bindings.execution.visible_devices` before masking controller devices.
 
 ## Bounded step-2 recovery
+
+This path has [passed on TensorWave](../../../../../qualification/prime_rl/tensorwave/public-stock-async-resume-20261223.json), including five matched state-load receipts, startup policy reload, updates 3/4, final exports and the native audit.
 
 From a **completed** fresh four-update attempt (`OLD_ATTEMPT`), you can test bounded recovery of the retained step-2 checkpoint through updates 3 and 4 into a new output directory (`NEW_ATTEMPT`):
 
