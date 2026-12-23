@@ -172,9 +172,13 @@ before/after inventory and preserves the reference attempt's evidence; it does
 not establish export ancestry or trainer-logit agreement. The export's
 `simulation` stays unclassified (`null`) even with a real reference attempt,
 because its ancestry is unknown; a simulated reference propagates `true`.
-The new `--export` interface is CPU-tested; its site execution must be checked separately from the
-older readback receipt. Add `--resume-step 2` only when requiring the recorded
-step-2 recovery checks for an actually resumed reference attempt.
+The public `--export` command at Hub `52cfcd4` has now
+[passed this scoped check on TensorWave](../../../../../qualification/tensorwave/public-hf-export-roundtrip-20261223.json)
+for the engineering merge: one GPU, 64 tokens, BF16/SDPA and exact final-position
+logits after save/reload. Its model inventory, reference tokens and logit digest
+match the earlier readback. This covers that checkpoint and runtime; check new
+exports and affected runtime changes separately. Add `--resume-step 2` only when
+requiring the recorded step-2 recovery checks for an actually resumed reference attempt.
 
 After that check, follow the [ordinary lm_eval recipe](evaluation/README.md).
 The original cooldown packs contained only 1,620–3,432 tokens; Stage 1 packed

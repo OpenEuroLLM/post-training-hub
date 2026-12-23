@@ -68,6 +68,31 @@ workflow checks: cooldown packs contain only 1,620–3,432 tokens, with one zero
 warmup step followed by one nonzero-LR step. They do not establish long-context
 capacity, historical replay, model quality, RL, Megatron or the two-site pipeline.
 
+The [public merged-export readback](../qualification/tensorwave/public-hf-export-roundtrip-20261223.json)
+at Hub `52cfcd4` now passes through the existing postflight command's `--export`
+option on TensorWave. One MI325X runs a 64-token BF16/SDPA load/save/reload check
+with exact final-position logits; the reference tokens, export inventory and
+logit digest match the earlier private readback. The 63 focused CPU tests cover
+input binding, mutation, output confinement and simulation scope. Actual GPU
+execution is recorded separately from the export's unclassified ancestry.
+This establishes the public command for that checkpoint/runtime, without
+trainer-logit agreement, full-context, model-quality or release qualification.
+The [engineering recipe](../models/prelude/next/sft/2026-12-23-v3-engineering/README.md)
+packages the native configs, input pins and ordinary evaluation commands; private
+data/runtime assets and a newly audited common cooldown parent remain required.
+
+The separate [Megatron PP1 export check](../qualification/tensorwave/megatron-pp1-export-readback-20261223.json)
+retains three actual four-GPU updates at TP1/PP1/CP4 on 16 synthetic S512
+conversations. One ordinary export and one fresh GPU export from the same native
+checkpoint report 399 exact BF16 tensor pairs: 330 changed from the parent and
+69 remained unchanged. The local audit verifies the collected metadata, source
+pins and native reports; the 18 GB weight files were not transferred or locally
+rehashed. Saved configuration retains epsilon `1e-6`, with no historical epsilon
+repair. Simulation stays true despite actual GPU execution. This is serialized
+checkpoint evidence, not HF forward parity, optimizer recovery, multi-document
+isolation, dense long-context capacity, a selected layout or serious-training
+qualification. The final scheduler accounting record was not collected.
+
 Shared Slurm `Site` configurations now support explicit [read-only container
 overlays](../qualification/tensorwave/readonly-eval-overlay-20261223.json). All 314 focused checks pass, with 26 independently repeated cases and
 unchanged identities/rendering for sites without overlays. A real CPU step using
@@ -94,6 +119,21 @@ all metrics and checks the captured runtime and cleanup evidence. These are
 fixed-prefix diagnostics on retained actions, not fresh rollout or training
 qualification. Original thresholds and failures remain unchanged; Poro historical
 settings and full-pipeline qualification remain separate.
+
+The subsequent [stock Transformers-backend experiment](../qualification/prime_rl/tensorwave/stock-transformers-backend-20261223.json)
+changes only inference `model_impl` from native Qwen3 to `transformers`, with
+BF16 model computation and an FP32 output head. Against the retained corrected
+FP32-head trainer capture, mean retained-action K3 falls from `0.000179434` to
+`0.000150710` over the same 64 cases and 849,784 selected positions, including
+two complete 32K sequences. This is a 16.0% improvement but remains above the
+central `0.0001` target; 35 cases still fail the original maximum-error limit,
+with 103 selected positions above `0.2`. The retained trainer at `c8cd109`
+differs from stock inference at `499fb3d`; stock `499fb3d` does not expose the
+corrected trainer FP32-head option, so this does not qualify a stock pair.
+The Transformers integration still uses vLLM attention and substituted
+operations. These fixed-prefix measurements do not establish fresh-rollout,
+optimizer-update, serious-training or historical-run behavior. Original tail
+failures remain unchanged; fresh trainer/runtime and update evidence is required.
 
 Four eligible subsets of the [original Prelude v3 data](../qualification/tensorwave/v3-data-subsets-20261223.json)—
 long-context, safety, short-think and the separate FinePDFs diagnostic—now pass

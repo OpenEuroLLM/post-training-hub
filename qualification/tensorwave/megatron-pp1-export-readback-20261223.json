@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_megatron_pp1_native_export_readback",
+  "date": "2026-12-23",
+  "site": "tensorwave",
+  "status": "accepted_serialized_export_scope",
+  "simulation": true,
+  "release_eligible": false,
+  "scope": "Synthetic S512 engineering training with actual four-GPU Megatron updates; one ordinary export plus one fresh GPU native export, followed by on-site CPU tensor readback. This is scoped checkpoint evidence, not a selected training layout or full pipeline qualification.",
+  "ancestry": {
+    "model": {
+      "repository": "openeurollm/prelude-sft-v0.1",
+      "revision": "facb28df6367b7b60da08343903be29f6905f744"
+    },
+    "ordinary_attempt": "685c5a3a30e347d3a134e3771581fff1",
+    "handoff_id": "sha256:92d544386e60b33efd261d3c4cbdaf93d024d6ab8288e4d1f7de022201031246",
+    "collection_id": "sha256:6ae84c1d37ee72c594af8dbe4bb4b7970ec4e81272c61e5c527f8325c2948039",
+    "preparation_id": "9585c68e1fa999c97aa8e9ed029425cfbe0cf2163bac87038837a5ba57fe8007",
+    "accepted_training_evidence": {
+      "bytes": 41940,
+      "sha256": "91bdcf3a5a16699f62fdd214ee27e14d9cfd9b9c3e5437bcd48f4c8f8526c750"
+    },
+    "converted_parent_receipt": {
+      "bytes": 188245,
+      "sha256": "8e2593937affc76deb9cb1d552f5ec9852a40e1c1458bf7ebeccf7aee2514bdf"
+    }
+  },
+  "implementation": {
+    "name": "megatron-prelude",
+    "declared_training_owner": {
+      "repository": "LumiOpen/model-factory-projects",
+      "revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60"
+    },
+    "native_composite_revision": "d838705b1de1c3d7e496024e4d5c1a6786a81ae5",
+    "megatron_base_revision": "6c910959b27df154d7adbba80f041bd73ed24260",
+    "native_source_and_patch_inventory": {
+      "bytes": 1774,
+      "sha256": "9d3e73a64f9174877ef1ff58db0c1cc32b31e9b38701c2611472ffa46358b8c9"
+    },
+    "patches": [
+      {
+        "bytes": 83186,
+        "name": "fork.patch",
+        "sha256": "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
+      },
+      {
+        "bytes": 481,
+        "name": "parsed-softmax-scale.patch",
+        "sha256": "522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633"
+      },
+      {
+        "bytes": 1915,
+        "name": "unset-eval-interval.patch",
+        "sha256": "965b5b17de72a08fca4ed494d3616a1c84c0f72f5900cbe5bd3da46466e58ce7"
+      },
+      {
+        "bytes": 447,
+        "name": "packed-pp-padded-boundaries.patch",
+        "sha256": "60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532"
+      },
+      {
+        "bytes": 2439,
+        "name": "remap-before-grad-buffer.patch",
+        "sha256": "b283ba5dc4b08ae0ae727cc44f4ae7284a5e915c56ccd54a351443212f44bf85"
+      },
+      {
+        "bytes": 4885,
+        "name": "post-load-memory-reclaim.patch",
+        "sha256": "14668166e2cf8ff061ec7cac6957150907bcc33a8f4827c9b19a1eb017cc5259"
+      },
+      {
+        "bytes": 12392,
+        "name": "synchronized-timing-window.patch",
+        "sha256": "f5a4cf31b2f73f8d2a0c93bdf3a451452b3a2c55296c2fbf131b663ef84101fe"
+      }
+    ],
+    "exporter_source": {
+      "bytes": 13493,
+      "sha256": "5f828adfa2acc4670bb52152b72139ba17bae7b92a167a635b2b8f12b2f68935"
+    },
+    "config_auditor_commit": "0c63f9f525c121c59ac988aa734cfa211859c71f",
+    "loaded_export_sources": {
+      "bridge_auditor": {
+        "bytes": 24791,
+        "sha256": "7e86ef5a706da15d705a7c7098cf0b04a659633b24fb6b3e8a57273c1eced0d0"
+      },
+      "bridge_model_load_save": {
+        "bytes": 32712,
+        "sha256": "735dfff6b7e2db649b0441986d45476e6ee92e2b793ec50ea4a3d1a3e8c6fbeb"
+      },
+      "megatron_core": {
+        "bytes": 1321,
+        "sha256": "cdf5e08f9796cb222d63fe6ac98d4d46d1cb8fff950b8817adf887af77ad0669"
+      }
+    }
+  },
+  "training": {
+    "dtype": "bfloat16",
+    "layout": {
+      "context_parallel": 4,
+      "data_parallel": 1,
+      "global_batch_size": 16,
+      "gradient_accumulation_steps": 16,
+      "micro_batch_size": 1,
+      "pipeline_parallel": 1,
+      "tensor_parallel": 1,
+      "world_size": 4
+    },
+    "sequence_length": 512,
+    "synthetic_conversations": 16,
+    "checkpoint_iteration": 3,
+    "observed_updates": [
+      {
+        "consumed_samples": 16,
+        "global_batch_size": 16,
+        "grad_norm": 12.372,
+        "learning_rate": 1e-05,
+        "loss": 0.4092363,
+        "loss_scale": 1.0,
+        "nan_updates": 0,
+        "skipped_updates": 0,
+        "update": 1
+      },
+      {
+        "consumed_samples": 32,
+        "global_batch_size": 16,
+        "grad_norm": 59.638,
+        "learning_rate": 1e-05,
+        "loss": 0.3562104,
+        "loss_scale": 1.0,
+        "nan_updates": 0,
+        "skipped_updates": 0,
+        "update": 2
+      },
+      {
+        "consumed_samples": 48,
+        "global_batch_size": 16,
+        "grad_norm": 8.666,
+        "learning_rate": 1e-05,
+        "loss": 0.1366034,
+        "loss_scale": 1.0,
+        "nan_updates": 0,
+        "skipped_updates": 0,
+        "update": 3
+      }
+    ],
+    "supervision_scope": "Single-conversation spans; packed-SFT options were enabled but no two input conversations fit together at S512.",
+    "recomputation": "full, uniform, one layer",
+    "checkpoint_inventory_id": "sha256:6a4fd80831cd321f84d776f3294a98827f6c9221c1ceed31a6641359001c809c",
+    "checkpoint_inventory_id_encoding": "SHA256 of sorted compact JSON of the seven native checkpoint file pins"
+  },
+  "repeat_export": {
+    "existing_exports_reused": 1,
+    "fresh_exports_completed": 1,
+    "actual_gpu_execution_reported": true,
+    "allocated_gpus": 1,
+    "runtime": {
+      "cuda": null,
+      "device": "AMD Instinct MI325X",
+      "hip": "7.2.26015",
+      "torch": "2.10.0a0+git449b176"
+    },
+    "container_image": {
+      "bytes": 12872732672,
+      "sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+    },
+    "export_process_exit_code": 0,
+    "execution_receipt": {
+      "bytes": 6044,
+      "sha256": "7fc3987e1efa7fd3750b54468f48a772da2af3a322fbf350217f7cfcaad3ffaa"
+    },
+    "worker_verification": {
+      "bytes": 299,
+      "sha256": "2d0f2716736efd5b0d894c5cbb15652883ff2363a1141ac5d16421a3713c89f8"
+    },
+    "execution_evidence_scope": "Successful process receipt and observed Slurm step assignment; final sacct terminal record was not included in the collected packet.",
+    "input_tree_count": 7,
+    "reported_input_tree_files_unchanged": 4044,
+    "recorded_first_and_fresh_weight_file": {
+      "bytes": 18187181536,
+      "sha256": "390f625145605236f1b881bb819e17175b5dff439b4ef9a0cd8a07c0bde6bc22"
+    },
+    "recorded_whole_weight_file_identity_equal": true,
+    "tensor_report": {
+      "bytes": 714525,
+      "sha256": "c0092208c7fbdc85898d87fb64eee239b83a4a40bee4bb166d6022f81b248a25"
+    },
+    "result": {
+      "bytes": 2084,
+      "sha256": "b3592ec6b9083b5be9b888d6a407705bff2a1a6397ec27e54474a6adeff454df"
+    }
+  },
+  "native_tensor_readback": {
+    "reported_exact_bf16_tensor_pairs": 399,
+    "logical_parameters": 9093567488,
+    "reported_changed_from_parent": 330,
+    "reported_unchanged_from_parent": 69,
+    "reported_finite_tensors": {
+      "parent": 399,
+      "first_export": 399,
+      "fresh_export": 399
+    },
+    "physical_embedding_and_head_shape": [
+      262145,
+      4096
+    ],
+    "parent_equality_passed": false,
+    "parent_equality_interpretation": "Expected inequality after training; this does not represent a failed trained-export comparison.",
+    "full_first_and_fresh_config_equality": true,
+    "saved_native_tokenizer_and_effective_template_preserved": true,
+    "native_special_token_ids": {
+      "bos_token_id": 1,
+      "eos_token_id": 4,
+      "pad_token_id": 262144
+    }
+  },
+  "configuration": {
+    "saved_config_checks_verified": 117,
+    "rms_norm_eps": 1e-06,
+    "epsilon_scope": "Saved native arguments, resolved configuration and HF export retain 1e-6. No historical 1e-5 correction was performed or inferred.",
+    "hf_config": {
+      "bytes": 1588,
+      "sha256": "cdeb701f6bc918ea679bc2d2ed0b2940e267ffa77d1727d9e39f9224d80a7eeb"
+    },
+    "saved_config_audit": {
+      "bytes": 19004,
+      "sha256": "9c17542bb31277053d5f7f600a1317b6163fa9243c4b593a624cbb42e41c9b42"
+    }
+  },
+  "independent_review": {
+    "report": {
+      "bytes": 1174480,
+      "sha256": "f8f0caa3785007bf9b0c8a140d5bdf8237c91207e32835ebcb2861d6b32c8636"
+    },
+    "checks_passed": 8571,
+    "collected_archive": {
+      "bytes": 6686004,
+      "sha256": "5dd9d8e189f0148e5bfcce7e319810467b7f8869e63055da9fd1249952b38994"
+    },
+    "archive_members": {
+      "directories": 11,
+      "members": 66,
+      "regular_files": 55
+    },
+    "original_training_metadata_files": 107,
+    "frozen_packet_files": 23,
+    "plan": {
+      "bytes": 762723,
+      "sha256": "cc64a307e27bb81f95d4f0a4deec728bf559d837e9a762b8d4198e0b40d0ddec"
+    },
+    "plan_files_locally_rehashed": 31,
+    "plan_files_remote_observation_only": 2,
+    "scope": "Locally rehashed collected evidence and available pinned sources; compared original inputs and all before/after tree inventories, reconstructed tensor keys/shapes/counts, and checked native report consistency. The 18GB weights were not transferred or locally rehashed; tensor equality/finiteness remain native reported observations."
+  },
+  "limitations": [
+    "No HF model forward, training-inference numerical parity, optimizer resume or learning-quality claim.",
+    "No PP1/CP4 multi-document isolation or dense long-context qualification; no TRL comparison or performance selection.",
+    "The repeated export retains the same checkpoint, sources and runtime. Agreement does not exclude a shared conversion error.",
+    "Native tokenizer metadata and effective template intentionally follow the saved SFT tokenizer; blanket byte equality with all released-parent tokenizer sidecars is not asserted.",
+    "Original Aiter fused RoPE precision and repeat-export ibverbs/PyTorch warnings remain in private evidence.",
+    "Earlier failed setup attempts and the CPU environment observation are retained privately; successful execution does not replace them.",
+    "No multi-node, LUMI, RL, full-campaign or release qualification."
+  ],
+  "numerical_parity_qualified": false,
+  "optimizer_resume_qualified": false,
+  "packed_document_isolation_qualified": false,
+  "performance_qualified": false,
+  "runtime_qualified": false
+}

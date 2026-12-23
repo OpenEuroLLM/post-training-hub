@@ -1,0 +1,130 @@
+{
+  "command": "python qualification/lumi/native_interface/postflight.py --attempt STAGE1_ATTEMPT --export MERGED_EXPORT --output FRESH_OUTPUT --probe-tokens 64",
+  "cpu_validation": {
+    "includes": "Shard dependency binding, input mutation, simulation scope, output confinement and original checkpoint behavior.",
+    "independent_postflight_tests": 63,
+    "postflight_tests": 63
+  },
+  "date": "2026-12-23",
+  "evidence": {
+    "archive": {
+      "bytes": 37023,
+      "members": 21,
+      "sha256": "80d3591a7d5039165b77c530c95c2fb9882e51e2be28d14960f0ed05d58457ca"
+    },
+    "execution": {
+      "bytes": 5001,
+      "sha256": "26c81d7b36289cc7faede28892a4af404c7496489f54975e4c1a423dc33cf873"
+    },
+    "matches_prior_private_readback": {
+      "final_position_logits_sha256": true,
+      "model_inventory": true,
+      "reference_tokens": true
+    },
+    "model_file_inventory": {
+      "chat_template.jinja": {
+        "bytes": 4709,
+        "sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+      },
+      "config.json": {
+        "bytes": 1589,
+        "sha256": "sha256:3dc8656910bdb4325cfc9423c7328f5eb4f6123d04ae604a3c5cec3283d050b2"
+      },
+      "generation_config.json": {
+        "bytes": 237,
+        "sha256": "sha256:848569be291c705301aae59d3d55ef46fa87f70e9063c16fb6f9eef2f4841334"
+      },
+      "merge_manifest.json": {
+        "bytes": 8879,
+        "sha256": "sha256:255d15dbce6241dd56102f95e6b4e66ddf16288974e00d251a43675c0bc2b4a7"
+      },
+      "model-00001-of-00004.safetensors": {
+        "bytes": 4991273984,
+        "sha256": "sha256:ed2e662e24dfb9d57838c2be02599f54965ecaa8d10ce8b5ab2f048e13e7c0ea"
+      },
+      "model-00002-of-00004.safetensors": {
+        "bytes": 4907562944,
+        "sha256": "sha256:5f28b32fc9c16245337108752f2d90795dd0533b2d66f751607300d67fa95ba9"
+      },
+      "model-00003-of-00004.safetensors": {
+        "bytes": 4915960360,
+        "sha256": "sha256:35cb35a2f2f7a7776b66285bd070f58b21c5b6466a1914b451297df065ce3ee5"
+      },
+      "model-00004-of-00004.safetensors": {
+        "bytes": 3372383736,
+        "sha256": "sha256:137d4d65efd6eaffad37a5aa30ab130ea9040192f59603abc69ba5237d6f8dd1"
+      },
+      "model.safetensors.index.json": {
+        "bytes": 32878,
+        "sha256": "sha256:7b2fa949ff44600fa160a1d8a98a2e054ed1c1cf427aac7834bf5b828da17b64"
+      },
+      "tokenizer.json": {
+        "bytes": 37807299,
+        "sha256": "sha256:5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+      },
+      "tokenizer_config.json": {
+        "bytes": 2485,
+        "sha256": "sha256:13a92e39c20adcf1b2ee0c9df42346f7c4caa2b6e300bed617d13172c754588f"
+      }
+    },
+    "prior_receipt": "trl-cooldowns-merge-readback-eval-20261223.json",
+    "reference_collection_id": "sha256:fb692b03fbd20e9e1537b37048605196a2d6bf0b3e4048579475360bd6bec14b",
+    "reference_handoff_id": "sha256:aca80719d5c93920405dfb84bcecaedc8053d5f2f7149fbde4283bbae09d39cb",
+    "result": {
+      "bytes": 12548,
+      "sha256": "3af876929362d2b05913569728d3dc151b9d91c99fc330539610fc2d7212cc94"
+    },
+    "scheduler": {
+      "ROCR_VISIBLE_DEVICES": "0",
+      "SLURM_JOB_ID": "70599",
+      "SLURM_STEP_GPUS": "0",
+      "SLURM_STEP_ID": "36"
+    },
+    "sources": {
+      "controller_pin": {
+        "bytes": 18187,
+        "sha256": "sha256:b6622aa8ef13e0230c2e0c1590a009c045804b0b4324eb02fb3b1a2ea750304d"
+      },
+      "worker_pin": {
+        "bytes": 14878,
+        "sha256": "sha256:1bd067e13313424c5a5dd431bbd70ad5e0bc0cd3b1630d963462994c96e87f4d"
+      }
+    }
+  },
+  "hub_commit": "52cfcd4cd79d29b52d526ab7a3909e868fcb46a6",
+  "kind": "public_hf_export_roundtrip",
+  "probe": {
+    "checkpoint_forward_finite": true,
+    "checkpoint_roundtrip_logits_exact": true,
+    "device": "AMD Instinct MI325X",
+    "hip_version": "7.2.26015",
+    "logits_float32_sha256": "68ba2fda7697e2899bd316e4c22dad2ec8d2715c5855d4dcc142bbf900232e60",
+    "probe_attention": "sdpa",
+    "probe_dtype": "bfloat16",
+    "probe_input_sha256": "sha256:e4aeee7bc0ce41d132f9107fcb25f000d6b43ad645b573c5b35f7b34498595c2",
+    "probe_memory_allocated_bytes": {
+      "load_forward_save_peak": 18274727936,
+      "reload_forward_peak": 18274727936
+    },
+    "probe_token_count": 64,
+    "torch_version": "2.10.0a0+git449b176",
+    "transformers_version": "5.2.0"
+  },
+  "real_gpu_execution": true,
+  "release_eligible": false,
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "scope": "Public postflight --export entrypoint applied to the accepted engineering merge with its collected Stage 1 reference. One GPU, 64 tokens, BF16/SDPA, final-position logits only.",
+  "simulation": null,
+  "site": "TensorWave",
+  "status": "passed_scoped_roundtrip",
+  "unverified": [
+    "export ancestry",
+    "export weights correspond to trainer weights",
+    "trainer-logit agreement",
+    "vLLM serving",
+    "full-context capacity",
+    "model quality",
+    "cross-cluster parity"
+  ]
+}
