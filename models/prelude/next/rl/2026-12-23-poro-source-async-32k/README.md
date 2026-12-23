@@ -4,7 +4,7 @@ This recipe transfers stock Poro-source asynchronous RL to the released `openeur
 
 The native `trainer.toml`, `orchestrator.toml`, and `inference.toml` files define the scientific configuration and remain independent of site-specific execution settings.
 
-**Status: Diagnostic and unqualified.** This recipe is a bounded engineering transfer diagnostic, not a numerical acceptance for serious training. The pinned native entrypoint is [published for review](https://github.com/LumiOpen/prime-rl/pull/10); the public native command still requires its own GPU execution, numerical, and recovery evidence.
+**Status: GPU execution tested; numerical qualification pending.** The native command completed four updates, policy reloads, checkpoint/export writes and its execution audit on TensorWave ([evidence](../../../../../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json)). The tested source tree matches the [published entrypoint](https://github.com/LumiOpen/prime-rl/pull/10). Full-length 32K behavior, numerical agreement, recovery and learning quality require separate evidence; this remains a bounded engineering diagnostic.
 
 ## Before you run
 
@@ -62,7 +62,7 @@ Recovery does not support arbitrary interrupted jobs, dataloader cursor or RNG r
 
 ## Evidence and references
 
-An earlier private supervised four-update run ([historical TensorWave retry report](../../../../../qualification/prime_rl/tensorwave/PORO_ASYNC_RETRY_20261222.md)) is retained as historical context only; its first-batch numerical comparison exceeded existing limits. That run does not qualify this recipe or the public native entrypoint, which has not yet established GPU execution, numerical, or recovery qualification.
+An earlier private supervised four-update run ([historical TensorWave retry report](../../../../../qualification/prime_rl/tensorwave/PORO_ASYNC_RETRY_20261222.md)) is retained as historical context only; its first-batch numerical comparison exceeded existing limits. The separate [native-command execution report](../../../../../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json) retains this attempt's own audit and artifact identities. Neither execution success nor the configured context establishes numerical or full-length qualification.
 
 - [recipe.json](recipe.json) — recipe manifest and pinned `native_revision`
 - [parent.json](parent.json) — released parent checkpoint manifest and token IDs

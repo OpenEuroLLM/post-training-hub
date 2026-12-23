@@ -34,6 +34,16 @@ the missing execution capabilities; the Hub retains recipes and their evidence.
 
 ## TensorWave 32K RL target, 22 December
 
+The [public Poro-source async command](../qualification/prime_rl/tensorwave/public-stock-async-execution-20261223.json)
+completed four real updates, two policy reloads, final optimizer checkpoint and
+HF export, followed by a matched native audit and owned cleanup. All 110 files
+in its private evidence packet were independently checked against the collected
+manifest. The executed revision and published revision have identical source
+trees and remain separately identified. This establishes native-command execution;
+the 32,768-token setting alone does not establish actual full-length training or
+numerical agreement. Its complete training-population analysis and supported
+step-2 recovery have separate acceptance requirements.
+
 While LUMI is unavailable, prioritize the end-to-end Prelude path on TensorWave
 and a separately pinned Poro-source async baseline. RL context is at least 32,768
 tokens; shorter smoke cases do not qualify that target. The [fixed math screen](../qualification/prime_rl/tensorwave/math-32k-timeout-20261222.json)

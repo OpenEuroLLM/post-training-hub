@@ -1,0 +1,117 @@
+{
+  "schema": "stock-async-evidence-summary-v1",
+  "status": "native-completed-audit-matched",
+  "simulation": false,
+  "qualification": false,
+  "source_revision": "46ef0b20f3227fcec9d1d66cba4e44b5e7677610",
+  "source": {
+    "schema": "prime-rl-stock-async-source-v1",
+    "revision": "46ef0b20f3227fcec9d1d66cba4e44b5e7677610",
+    "dependencies": {
+      "native/deps/pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+      "native/deps/renderers": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+      "native/deps/research-environments": "e40d32690f74f4cdefff9dec4cdb654d63a59170",
+      "native/deps/verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a"
+    },
+    "inventory": {
+      "bytes": 497011,
+      "sha256": "789889eea4828af8f2132bda65b60a1f2a63ddad69f097e30adcbb6f6abc3621"
+    }
+  },
+  "result": {
+    "bytes": 23400,
+    "sha256": "38f6ce34c3d10647cac5413bcdad71815d743f46ff09ab75f5a285dacb672589"
+  },
+  "audit": {
+    "bytes": 1151,
+    "sha256": "ae697b6f7e9a5f13093030805c216218281a48974cc57d789b404e8c63d04315"
+  },
+  "prepared_plan": {
+    "bytes": 2585,
+    "sha256": "214dae58ccc5e56e0843b80673145b252986a1ebe1d4e8f975ca1af83e09a7cd"
+  },
+  "launch": {
+    "bytes": 1021,
+    "sha256": "6ba8fa11859a73898e5b10d84f5f1125e4ec306fd94f0d2eb55206561db5f657"
+  },
+  "runtime_packages": {
+    "torch": "2.11.0+rocm7.2",
+    "vllm": "0.26.0+rocm722",
+    "transformers": "5.14.1",
+    "triton": "3.6.0",
+    "flash-attn": "2.8.3.post1"
+  },
+  "optimizer_steps": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "cleanup_completed": true,
+  "role_returncodes": {
+    "policy-0": 143,
+    "policy-1": 0,
+    "trainer": 0,
+    "orchestrator": 0
+  },
+  "accepted_exit_kinds": {
+    "policy-0": "supervised_policy_sigterm",
+    "policy-1": "zero_exit",
+    "trainer": "zero_exit",
+    "orchestrator": "zero_exit"
+  },
+  "completed_reload_versions": [
+    1,
+    2
+  ],
+  "sequence_length": {
+    "configured": 32768,
+    "maximum_exercised": null,
+    "scope": "Configured length only. Actual lengths require the separate complete population analysis; a short smoke does not validate a full-length 32,768-token run."
+  },
+  "retained_preflights": {
+    "preflight-failed.json": {
+      "bytes": 5053,
+      "sha256": "797cbb88bb0de4866f7e6c3e3b5a5257ccbc26e88c392836c543345501fde1d0"
+    },
+    "preflight-passed.json": {
+      "bytes": 7608,
+      "sha256": "e6728a564f8091cb37f833e191d4ef362b7172943ba1e7285a51d76f92cf1a93"
+    }
+  },
+  "scope": "Native four-update completion and matched native audit. Numerical, full-length, learning-quality and recovery claims require their separate analyses.",
+  "private_material": "Configs, runtime/input identities, role/protocol/readiness/cleanup receipts, native artifact pins, and full token/trace/transport evidence are retained in the private packet.",
+  "publication": {
+    "tested_revision": "46ef0b20f3227fcec9d1d66cba4e44b5e7677610",
+    "publication_revision": "239dd0d3a8198c1b24eb6571f7aa945129322a9b",
+    "identical_git_tree": "c4c337530147ac8c3314b4fc6518de500f1fbae8",
+    "receipt": {
+      "bytes": 1521,
+      "sha256": "e2ac1b98580fbbd972627d11128cbf471358f80937e2e7f5002f0e66783dca3e"
+    },
+    "scope": "Operator-retained identical-tree receipt. Executed revision remains the tested revision; publication changed only commit metadata. Collector did not rerun Git or execute the published commit."
+  },
+  "date": "2026-12-23",
+  "site": "TensorWave",
+  "execution_acceptance": "passed",
+  "release_eligible": false,
+  "native_pull_request": "https://github.com/LumiOpen/prime-rl/pull/10",
+  "evidence_packet": {
+    "files_verified": 110,
+    "archive": {
+      "bytes": 114176802,
+      "sha256": "0c0b086338f7e373f84d4e85713f5d03bd549cedbd0c74222e3999e3b134699d"
+    },
+    "manifest": {
+      "bytes": 20956,
+      "sha256": "2384453dc171dce8e5a8278fed8d62b2af366d617c5e1601c644ad8267e65719"
+    },
+    "private": true
+  },
+  "collection_review": {
+    "focused_cpu_tests": 26,
+    "independently_repeated": true,
+    "collector_sha256": "d44afa8f3c57e58fbcb70c3ccd1e60fc65ce8f53c9abc7ce9f53467aa875e3fe",
+    "scope": "Filesystem collection and receipt attribution; numerical and resume acceptance are separate."
+  }
+}
