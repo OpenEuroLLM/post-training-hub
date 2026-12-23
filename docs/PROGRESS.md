@@ -7,16 +7,17 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 
 ## Scoped qualification evidence, 23 December
 
-The [original Prelude v3 data subsets](../qualification/tensorwave/v3-data-subsets-20261223.json)
-now pass native token/mask checks for the three cooldowns and the separate
-FinePDFs diagnostic on TensorWave: 12 retained rows produce 14 matching
-assistant-prefix examples. All 153 selected rows from 51 files were preserved;
-Stage 1 stays blocked by two Dolci tool-result association failures. The first
-native preparation failed because its temporary socket path was too long; a
-fresh attempt with a short private temporary directory passed the four eligible
-subsets. Independent audit verified 133 collected files and recomputed the exact
-token/mask multisets. This qualifies subset preparation only, with dataset
-quality, licenses, full coverage, packing and model training still separate.
+Four eligible subsets of the [original Prelude v3 data](../qualification/tensorwave/v3-data-subsets-20261223.json)—
+long-context, safety, short-think and the separate FinePDFs diagnostic—now pass
+CPU-only native token/mask checks on TensorWave, with 12 rows yielding 14 matching
+assistant-prefix examples. The first native run failed on an overlong temporary
+socket path; a fresh retry using a short private temporary directory passed.
+Independent audit verified all 133 collected retry files and compared their
+sealed token/mask outputs. All 153 selected rows remain preserved, but Stage 1
+(141 rows) remains blocked without native preparation due to two ambiguous
+tool-result associations; one affected row also uses an unsupported hyphenated
+tool name. This covers only those four small subsets on CPU. Stage 1, broader
+corpus quality, licensing and coverage, packing and GPU training remain unqualified.
 
 The [complete CPU qualification at frozen `99b11a3`](reviews/hub-full-cpu-99b11a3-20261223.json)
 passed **6,151 tests with no failures, errors or skips** in 4,591.17 seconds.

@@ -44,7 +44,6 @@
         "selected_rows": 3,
         "examples": 3,
         "native_exit_code": 0,
-        "recomputed_exact_token_mask_multiset": true,
         "all_native_classifications_zero": true,
         "token_lengths": [
           2789,
@@ -55,14 +54,14 @@
           2195,
           2893,
           3177
-        ]
+        ],
+        "compared_sealed_token_mask_multiset": true
       },
       "long-context": {
         "status": "passed_subset_checks",
         "selected_rows": 3,
         "examples": 4,
         "native_exit_code": 0,
-        "recomputed_exact_token_mask_multiset": true,
         "all_native_classifications_zero": true,
         "token_lengths": [
           205,
@@ -75,14 +74,14 @@
           175,
           254,
           608
-        ]
+        ],
+        "compared_sealed_token_mask_multiset": true
       },
       "safety": {
         "status": "passed_subset_checks",
         "selected_rows": 3,
         "examples": 4,
         "native_exit_code": 0,
-        "recomputed_exact_token_mask_multiset": true,
         "all_native_classifications_zero": true,
         "token_lengths": [
           327,
@@ -95,14 +94,14 @@
           378,
           961,
           1317
-        ]
+        ],
+        "compared_sealed_token_mask_multiset": true
       },
       "short-think": {
         "status": "passed_subset_checks",
         "selected_rows": 3,
         "examples": 3,
         "native_exit_code": 0,
-        "recomputed_exact_token_mask_multiset": true,
         "all_native_classifications_zero": true,
         "token_lengths": [
           605,
@@ -113,7 +112,8 @@
           329,
           630,
           664
-        ]
+        ],
+        "compared_sealed_token_mask_multiset": true
       },
       "stage1": {
         "status": "blocked",
@@ -122,7 +122,7 @@
         "native_preparation_attempted": false
       }
     },
-    "comparison": "Independent Counter comparison of complete input-ID and assistant-mask tuples, preserving duplicate multiplicity; all 14 native classifications are zero.",
+    "comparison": "Independent Counter comparison of complete input-ID and assistant-mask tuples from sealed preparation/native outputs, preserving duplicate multiplicity; all 14 native classifications are zero. The audit does not re-tokenize.",
     "conditioning": "Existing v3 policy frozen over each complete selected stage subset; not the realized choices from historical full-corpus conditioning."
   },
   "preserved_failure": {
@@ -136,7 +136,6 @@
     "local_regression": "Same AF_UNIX error and parent EOF reproduced with a 129-character TMPDIR; manager round-trip passes at 29 characters. Synthetic local evidence only."
   },
   "stage1_blocker": {
-    "retained_rows": 141,
     "rejected_rows": 2,
     "member_aliases": [
       "stage1-00004",
@@ -145,8 +144,11 @@
     "physical_row_one_based": 1,
     "error_code": "data.tool_association",
     "cause": "Each assistant issues two Dolci calls followed by one environment message containing two concatenated result objects without explicit call IDs. Existing adapter refuses ambiguous association.",
-    "additional_observation": "One retained row also contains a declared hyphenated tool name that the current literal Python-call parser does not support.",
-    "disposition": "No replacement rows, survivor-only Stage1 input or invented call/result mapping. Stage1 remains blocked."
+    "additional_observation": "One of the already-rejected rows also contains a declared hyphenated tool name that would be refused later by the current literal Python-call parser; fixing association alone would not unblock it.",
+    "disposition": "No replacement rows, survivor-only Stage1 input or invented call/result mapping. Stage1 remains blocked.",
+    "selected_rows": 141,
+    "retained_typed_rows_including_rejections": 141,
+    "canonical_passes": 139
   },
   "runtime_versions": {
     "torch": "2.10.0a0+git449b176",
@@ -175,7 +177,12 @@
     "sample_rows_replayed": 153,
     "prepare02_collected_files_verified": 133,
     "prepare02_sealed_files_verified": 132,
-    "exact_native_examples_recomputed": 14
+    "audit_retokenizes": false,
+    "prepare02_archive_bytes_verified": true,
+    "original_source_policy_config_and_patch_pins_match_failed_attempt": true,
+    "native_examples_compared": 14,
+    "failed_attempt_archive_and_seal_verified": true,
+    "frozen_hub_source_files_verified": 103
   },
   "private_collections": {
     "sample_and_score": {

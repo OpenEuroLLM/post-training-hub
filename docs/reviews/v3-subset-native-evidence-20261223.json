@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "kind": "original_v3_subset_evidence_review",
+  "reviews": {
+    "review-opus": {
+      "actual_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "complete": true,
+      "tools_enabled": false,
+      "fresh_conversation": true,
+      "request_sha256": "ec11cf85946de67c7964f19f8e1233fde4062e790407b3a5d250f464c3a3d7a2",
+      "packet_sha256": "bbfea17bcfff5f4cb68b01aaf8fd428ad9eb7e02f27c580961a38a0499480cca",
+      "response_sha256": "eda78ecc10997530db564b46e9ca69a291724dd3ae94173ba56e8d4a92ef1eae",
+      "review_sha256": "526fb48dca88d1488d8d88036a8937b160dc34e64587a2b74559bc1b6352fdfd"
+    },
+    "review-neon": {
+      "actual_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "complete": true,
+      "tools_enabled": false,
+      "fresh_conversation": true,
+      "request_sha256": "5ec6a5384e56c395b603129cf0f7d15d772b11bcbaa0c42389913105a89ce46f",
+      "packet_sha256": "a756965153d280c7b9ce3790d1391a2b942e57acbc5ac81161d3d35b9a404ed2",
+      "response_sha256": "442a54b3e267908d0d310bc282540f9b19ab34886246ac661e9b0b9c9a32608d",
+      "review_sha256": "3e872bd61fb685b4ea1dcd4058fde5739cb0209b3a7340b8751f0c2eea2e873e"
+    },
+    "review-followup-opus": {
+      "actual_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "complete": true,
+      "tools_enabled": false,
+      "fresh_conversation": true,
+      "request_sha256": "bf003e05097a0b1c23440970eb476c1492cd1f6dcc18dc9b2c1d8bb877ce2d92",
+      "packet_sha256": "5534fa4d941887b0db649743f931b8a592ddcec93fe7f9e96c0d67f767a9868e",
+      "response_sha256": "9075ab32204880017c4887af5bd5c735edca827f9efcd9242eed3c4239192a9a",
+      "review_sha256": "4f1f96d4f6a3b364d852a71ee37d50f9c1e83a73e7bdd920fc85a8f772a5070e"
+    },
+    "review-followup-neon": {
+      "actual_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "complete": true,
+      "tools_enabled": false,
+      "fresh_conversation": true,
+      "request_sha256": "4e7465857eb009549672758a2bd7304533a8765e59304317050feddf5c47b379",
+      "packet_sha256": "fa8e0cdeffd380a7f7915a9cf65305038cf22d66bff76d8df7624814f872e0ae",
+      "response_sha256": "6739885ef439547d3a285260fd1f4b51ce762207691000cc535a2fc256269978",
+      "review_sha256": "a90030d4d502387f944b037447e00cac19a27bea2719cd8f0bd3bfede45c3637"
+    }
+  },
+  "disposition": [
+    "Opus follow-up accepts public progress and receipt scope. Its optional field-name and failed-attempt seal comments were addressed; original source/config/policy controls and both archive bytes are verified.",
+    "153-row replay code now verifies all103 frozen Hub source pins at4a7d00b; output comparisons do not claim retokenization.",
+    "Neon follow-up requested an explicit full Stage1 block and direct qualification boundary. Its proposed paragraph was adopted with minor line wrapping and punctuation; no additional model round claimed.",
+    "The two original Dolci refusals and the latent hyphenated-name incompatibility remain unchanged. The ordered-result source-format assumption is not adopted."
+  ],
+  "reviewers_executed_checks": false,
+  "author_validation": "Collection seals, archive bytes, source pins, canonicalization replay and exact output Counters were independently checked locally; no site calls or source-data edits."
+}
