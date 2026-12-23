@@ -131,6 +131,11 @@ site document. In place of `post_training_checkout`, its bindings require
 `master_port`, alongside the shared paths `model_path`, `tokenizer_path`,
 `train_data`, `chat_template`, `output_root` and `site_config`.
 
+Site `container.bind_mounts` accepts absolute paths, `source:target` pairs and
+explicit `source:target:ro` mounts for read-only runtime overlays. The shared
+Apptainer/Singularity launcher preserves the declared mode; other modifiers are
+unsupported. Keep overlay files pinned as part of the selected environment.
+
 `model_path` supplies the HF parent and conversion reference. Every bound
 safetensors weight shard must match the actual native
 parent receipt's `source_weight_shards`; missing, extra or changed shards fail

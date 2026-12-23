@@ -123,11 +123,12 @@ class Site:
                 or len(options) > 1 or options and not container):
             _fail("Container options accept one device binding: --rocm or --nv, with a container.", "site.container_options")
         binds = config.get("container_binds", [])
-        if (not isinstance(binds, list) or any(not isinstance(path, str) or len(path.split(":")) > 2
-                                              or any(not Path(part).is_absolute() for part in path.split(":"))
+        if (not isinstance(binds, list) or any(not isinstance(path, str) or len(path.split(":")) > 3
+                                              or len(path.split(":")) == 3 and path.split(":")[2] != "ro"
+                                              or any(not Path(part).is_absolute() for part in path.split(":")[:2])
                                               or any(char in path for char in ",\n\x00") for path in binds)
                 or binds and not container):
-            _fail("Container binds must be absolute paths or absolute source:target pairs, without commas or newlines, with a container.", "site.container_binds")
+            _fail("Container binds require absolute paths or source:target pairs, optionally source:target:ro, without commas or newlines, with a container.", "site.container_binds")
         if scheduler == "local" and (modules or container or config.get("partition") or config.get("account") or config.get("qos")):
             _fail("Local sites do not support modules, containers, partition, account or qos.", "site.scheduler",
                   "Use a Slurm site for rendering; CPU shims need no cluster software.")

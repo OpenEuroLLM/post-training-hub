@@ -375,7 +375,17 @@ def test_unresponsive_controller_has_bounded_cleanup(cluster, monkeypatch, vanis
     {"container_options": ["--rocm", "--nv"], "container": "/image.sif"}, {"container_options": ["--rocm"]},
     {"container_binds": "path"}, {"container_binds": ["relative"]}, {"container_binds": [None]},
     {"container_binds": ["/shared:bad"], "container": "/image.sif"},
-    {"container_binds": ["/shared:/short:ro"], "container": "/image.sif"},
+    {"container_binds": ["/shared:/short:rw"], "container": "/image.sif"},
+    {"container_binds": ["/shared:/short:ro:extra"], "container": "/image.sif"},
+    {"container_binds": ["/shared:/short:"], "container": "/image.sif"},
+    {"container_binds": ["/shared:/short:RO"], "container": "/image.sif"},
+    {"container_binds": ["/shared:relative:ro"], "container": "/image.sif"},
+    {"container_binds": ["relative:/short:ro"], "container": "/image.sif"},
+    {"container_binds": ["/shared::ro"], "container": "/image.sif"},
+    {"container_binds": ["/shared:ro"], "container": "/image.sif"},
+    {"container_binds": ["/shared:/short:ro,rw"], "container": "/image.sif"},
+    {"container_binds": ["/shared:/short:ro\n"], "container": "/image.sif"},
+    {"container_binds": ["/shared:/short:ro\x00"], "container": "/image.sif"},
     {"container_binds": ["/shared:"], "container": "/image.sif"},
     {"container_binds": [":/short"], "container": "/image.sif"},
     {"container_binds": ["/shared,bad"], "container": "/image.sif"},
@@ -415,6 +425,25 @@ def test_site_modules_container_options_and_quoted_runtime_render(cluster):
     assert "--bind /shared_silo --bind '/path with space'" in batch
     assert "--bind /owned/long/path:/hub-tmp" in batch
     assert site.identity() != cluster.site.identity()
+
+
+@pytest.mark.parametrize("runtime", ["apptainer", "singularity"])
+def test_readonly_container_binds_keep_permissions_in_both_launch_paths(cluster, runtime):
+    binds = ["/shared", "/source:/target", "/owned/te-utils.py:/opt/runtime/utils.py:ro",
+             "/owned/FA metadata:/opt/runtime/EGG-INFO:ro"]
+    values = site_config(cluster.site.work_root, container="/image.sif",
+                         container_runtime=runtime, container_binds=binds)
+    site = Site.from_dict(values)
+    assert list(site.container_binds) == binds
+    writable = Site.from_dict({**values, "container_binds": [value.removesuffix(":ro") for value in binds]})
+    assert site.identity() != writable.identity()
+    for rendered in (render_slurm(job(cluster), site),
+                     render_slurm_step(job(cluster), site, "42", cluster.site.work_root / "capture")):
+        assert "--bind /shared --bind /source:/target" in rendered
+        assert "--bind /owned/te-utils.py:/opt/runtime/utils.py:ro" in rendered
+        assert "--bind '/owned/FA metadata:/opt/runtime/EGG-INFO:ro'" in rendered
+        assert f"{runtime} exec --cleanenv" in rendered
+        assert subprocess.run(["/bin/bash", "-n"], input=rendered, text=True, capture_output=True).returncode == 0
 
 
 def test_container_runtime_is_explicit_and_keeps_default_site_identity(cluster):
