@@ -1,7 +1,8 @@
 schema_version: 1
 # These are intended authored combinations, not assertions about installed assets.
-# No private GPU evidence is imported until its exact scope and runtime are reviewed.
+# Scoped observations are visible without becoming eligible coverage assertions.
 evidence: []
+observations: [lumi-prelude9b-observations-20261218.json]
 run_roots: [../../models]
 profile_roots:
   - {path: ../../clusters, kind: site}

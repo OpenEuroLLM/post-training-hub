@@ -7,6 +7,9 @@ Check whether your training runs have reviewed runtime evidence on a target site
 From the hub root:
 
 ```bash
+./hub qualification check --targets qualification/environment/targets.yaml
+
+# The same matcher with CI annotations and a job-summary table:
 uv run python qualification/environment/check_registry.py \
   --targets qualification/environment/targets.yaml
 ```
@@ -25,7 +28,7 @@ Human output and GitHub warnings group capabilities with identical claims, inclu
 | `missing` | No relevant evidence record exists. |
 | `unknown` | Required runtime, workload, or architecture details are unavailable (including unsupported frameworks). |
 
-Matched and nearby results show measured scope, limits, and checkpoint IDs. Checked-in Prelude LUMI/TensorWave targets intentionally warn `unknown`—prior trials are not imported, and no GPU passes are fabricated.
+Matched and nearby results show measured scope, limits, and checkpoint IDs. Checked-in Prelude LUMI/TensorWave targets still produce 27 `unknown` results. Three historical LUMI observations are visible alongside them: startup, sparse 64K training, and dense two-node 64K training/continuation. Their missing host/runtime facts prevent them from satisfying coverage. They do not qualify the current FSDP2 recipes, another fork, a new host, RL, or a larger/differently supervised workload.
 
 ## How matching works
 
@@ -37,7 +40,20 @@ The checker loads your `run.yaml`, model/train/site configs, runtime declaration
 
 ## Updating evidence
 
-Evidence records are reviewed assertions, not live CI checks. Automatic receipt import and launch-time runtime verification remain pending. Inspect native receipts before recording them, keep private logs and secrets out of Git, and bundle target, config, and evidence changes in one PR. Keep failed records; clear a failure only with an explicit `resolves` reference on a passing rerun.
+Evidence records are reviewed assertions, not live CI checks. Keep strict reviewed records in `evidence`; keep imported partial observations in the separate `observations` list. Neither a content hash nor successful import authenticates a GPU claim or supplies missing runtime facts. Keep failed records; clear a failure only with an explicit `resolves` reference on a passing rerun.
+
+```bash
+./hub qualification import /path/to/stopped-native-collection --output /path/to/new-observations.json
+./hub qualification import docs/qualifications/lumi-prelude9b-20261218.json --output /path/to/new-ledger-observations.json
+```
+
+Imports are atomic, refuse overwrite, and never modify a collection. The collection adapter reuses the existing native observation review and exports sanitized scope/gaps; complete attachment/microstep observations still do not prove GPU execution or an optimizer update. The public ledger adapter preserves its three distinct scopes, exact source/patch identities, synthetic lineage, retained failures and limits. It indexes the public assertions without replaying their private artifacts. Other receipt formats, including RL, remain unsupported. Review output before adding its path to the catalog's `observations` list. `--json` shows full limits and pins. There is no automatic promotion into `evidence`.
+
+## Ordinary SFT advice
+
+`hub sft check RUN` reports declared coverage. Add `--bindings FILE` to select the existing site binding. `hub sft run RUN --bindings FILE --allocation JOB` shows the same advice before preparation and retains it in the attempt. Both commands accept `--qualification-targets FILE` for an explicit catalog; the default is this checkout's registry. Missing catalogs/pairings produce an unknown advisory; an explicitly supplied invalid catalog is an input error.
+
+Advice always leaves the current host, worker runtime and workload unverified. It describes declarations before native preparation, not resolved effective configuration or a live-site check. New host/container/source/workload identities require separate evidence; current runtime coverage cannot be inherited from a declaration match. Existing native preparation and source/site pin refusals continue independently. Full observed-runtime capture, automatic production of eligible reviewed assertions, and live runtime comparison remain future native/Hub integration work.
 
 To inspect retained native SFT runtime observations locally without changing qualification status, see [OBSERVATIONS.md](OBSERVATIONS.md).
 

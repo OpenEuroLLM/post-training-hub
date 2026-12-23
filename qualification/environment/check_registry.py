@@ -37,6 +37,16 @@ def scope_lines(result):
             f'Limits: {scope["limits"]}',
             f'Evidence: {scope["evidence"]}; outcome {scope["outcome"]}; simulation {scope["simulation"]}',
         ])
+    for scope in result.get("related_scopes", []):
+        lines.append(f'Related reviewed evidence (coverage unknown): {scope["evidence"]}; '
+                     f'{scope["native_scope"]}; checkpoint {scope["checkpoint_content_id"]}; '
+                     f'{scope["outcome"]}; simulation {scope["simulation"]}; {scope["limits"]}')
+    for observation in result.get("related_observations", []):
+        lines.append(f'Related observation (does not satisfy coverage): {observation["native_scope"]}; '
+                     f'{observation["outcome"]}; real GPU {observation["real_gpu_execution"]}; '
+                     f'simulation {observation["simulation"]}; cluster {observation["cluster"]}; '
+                     f'import {observation["import_id"]}; differs: {", ".join(observation["coverage_differences"]) or "none in available identities"}; '
+                     f'missing: {", ".join(observation["qualification_gaps"])}')
     return lines
 
 

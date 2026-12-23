@@ -48,6 +48,15 @@ def test_grouping_preserves_order_and_original_capability_results():
     assert rows == before
 
 
+def test_unknown_coverage_keeps_related_checkpoint_scope_explicit(monkeypatch, capsys):
+    report = {"results": [result(related_scopes=[scope()])]}
+    assert invoke(monkeypatch, report, "--github") == 0
+    text = capsys.readouterr().out
+    assert "coverage unknown" in text and "checkpoint checkpoint-a" in text
+    assert "Two synthetic steps only" in text and "simulation False" in text
+    assert "::warning" in text and "matched" not in text
+
+
 @pytest.mark.parametrize("changes", [
     {"target": "other"}, {"status": "failed"}, {"differences": ["runtime.hardware"]},
     {"basis": "reviewed_architecture"}, {"evidence": ["other-receipt"]},

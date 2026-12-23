@@ -469,12 +469,16 @@ def _execute(attempt, allocation, progress, run):
     return _finish(attempt, allocation, progress)
 
 
-def run_sft(path, bindings, allocation_id, *, data=None, progress=None):
+def run_sft(path, bindings, allocation_id, *, data=None, progress=None, qualification_targets=None):
+    from .qualification_advice import advice_for_run
+
     bindings = Path(bindings).resolve()
     implementation = binding_implementation(load_mapping(bindings))
     values, site = _configuration(bindings, data, implementation=implementation)
+    advice = advice_for_run(path, site=values["site_config"], targets=qualification_targets)
     attempt = _new(values, site, Path(path).absolute(), allocation_id, implementation=implementation)
     with _lock(attempt):
+        _save_record(attempt / "qualification-advice.json", advice)
         _progress(attempt, "created", progress)
         _snapshot_source(attempt)
         return _execute(attempt, allocation_id, progress, Path(path).absolute())
@@ -552,6 +556,8 @@ def status_sft(attempt):
             "logs": {"training": str(attempt / "training-logs"),
                      "workers": [str(p) for p in sorted((attempt / "workers").glob("*/logs"))]},
             "simulation": simulation, "release_eligible": False,
+            **({"qualification_advice": _record(attempt / "qualification-advice.json")}
+               if (attempt / "qualification-advice.json").exists() else {}),
             "claim": "Native attempt evidence; no automatic model-quality or release approval."}
 
 

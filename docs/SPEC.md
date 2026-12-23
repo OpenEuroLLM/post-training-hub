@@ -584,8 +584,14 @@ non-secret settings and identify documented operational exclusions. Credentials
 stay outside public snapshots and content hashes. Unclassified variables require
 classification before claiming runtime coverage, without printing their values.
 Prefer a controlled worker environment over inheriting arbitrary login-shell
-state. Automatic qualification import and launch-time comparison remain
-implementation work beyond the advisory SFT registry.
+state. `hub qualification import` now retains scoped observations from a stopped
+native SFT collection or the supported public LUMI ledger. These live in a separate
+observation channel and remain registry-ineligible; strict reviewed assertions
+still supply matching evidence. Unknown targets show related scope without
+turning it into a match. The ordinary SFT check/run frontdoors show and retain
+declared coverage advice, with current host/runtime/workload and effective
+configuration explicitly unverified. Automatic production of eligible
+qualification assertions and live observed-runtime comparison remain open.
 
 The local `qualification/environment/review_native.py COLLECTION` command reviews
 retained native SFT observations without accessing a site. It verifies the consumed

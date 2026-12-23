@@ -5,6 +5,22 @@ completion. **Updated 2026-12-23; tested commits are identified below.** Complet
 chronological history, superseded baselines, and earlier audit ledgers are
 preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HISTORY_20261220.md).
 
+## Scoped qualification evidence, 23 December
+
+The [qualification registry](../qualification/environment/REGISTRY.md) now imports
+scoped observations without promoting them into eligible coverage assertions.
+Three historical LUMI scopes are visible beside the unchanged 27 unknown entries;
+source/fork, site, workload and host/runtime gaps remain explicit. Public ledger
+import pins its reviewed assertions and does not replay private GPU artifacts.
+Stopped native collections use the existing sanitized observation reviewer.
+Ordinary SFT check/run commands show declared coverage advice, with effective
+configuration and the current host, worker runtime and workload unverified.
+Existing native source/site pin refusals remain independent of that advice.
+This adds no current FSDP2, new-host, RL or release qualification.
+Focused CPU validation passes 474 cases, with all 140 statements and 32 branches
+in the two new modules covered, and no missed changed statements/branches in
+existing first-party modules. The complete Hub CPU suite has not been rerun.
+
 ## Delivery focus, 22 December
 
 The [default CPU qualification at `c15fe73`](reviews/hub-full-cpu-c15fe73-20261222.json)

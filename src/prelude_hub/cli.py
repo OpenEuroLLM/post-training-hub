@@ -54,6 +54,8 @@ def parser() -> Parser:
     sft_commands = sft.add_subparsers(dest="sft_command", required=True)
     checked_sft = sft_commands.add_parser("check", help="Check run references and pins without runtime state")
     checked_sft.add_argument("path", type=Path, help="Run directory or standalone run.yaml")
+    checked_sft.add_argument("--bindings", type=Path, help="Optional existing bindings for selected-site coverage advice")
+    checked_sft.add_argument("--qualification-targets", type=Path, help="Explicit qualification catalog; advice never verifies the live runtime")
     prepared_sft = sft_commands.add_parser("prepare", help="Prepare a native handoff; does not submit or train")
     prepared_sft.add_argument("path", type=Path, help="Run directory or standalone run.yaml")
     prepared_sft.add_argument("--bindings", type=Path, required=True)
@@ -589,6 +591,9 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
                           f"Implementation: {result['implementation']['name']}",
                           f"Model pins: {result['model']}", result["claim"],
                           "Use --json for exact file pins."])
+        if "qualification_advice" in result:
+            from .qualification_advice import brief
+            lines.append(brief(result["qualification_advice"]))
         return "\n".join([*lines, "Next: " + result["next"]])
     if command in {"campaign", "sft"}:
         if result.get("kind") == "native_sft_collection":
@@ -896,7 +901,9 @@ def main(argv: list[str] | None = None) -> int:
                 result = collect_sft(workspace / args.path, workspace / args.output,
                                           execution_receipt=workspace / args.execution_receipt if args.execution_receipt else None)
             elif args.sft_command == "check":
-                result = check_sft_run(workspace / args.path)
+                result = check_sft_run(workspace / args.path,
+                    bindings=workspace / args.bindings if args.bindings is not None else None,
+                    qualification_targets=workspace / args.qualification_targets if args.qualification_targets is not None else None)
             else:
                 result = prepare_sft_run(workspace / args.path, workspace / args.bindings, workspace / args.output)
         elif args.command == "campaign":

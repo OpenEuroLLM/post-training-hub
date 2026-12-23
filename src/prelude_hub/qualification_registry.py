@@ -220,6 +220,16 @@ def match(target, records):
                   "claim": "Reviewed evidence index; CI does not verify private receipts or live runtime."}
         if target["unknown"]:
             result.update(status="unknown", differences=target["unknown"])
+            # Missing bindings must not hide existing reviewed GPU evidence.
+            # Related records remain separate from evidence satisfying a match.
+            result["related_scopes"] = [
+                {"evidence": record["id"], "outcome": record["outcome"],
+                 "checkpoint_content_id": record["checkpoint_content_id"],
+                 "native_scope": record["observation"]["native_scope"],
+                 "simulation": record["observation"]["simulation"], "limits": record["limits"]}
+                for record in records if record["capability"] == capability
+                and record["inputs"]["architecture"]["id"] == target["inputs"]["architecture"]["id"]
+            ]
             results.append(result)
             continue
         selected, nearby = [], []
@@ -277,18 +287,31 @@ def _discover(folder):
             yield candidate.resolve(), value
 
 
+def load_catalog(path):
+    path = Path(path).resolve()
+    config = load_mapping(path)
+    _need({"schema_version", "targets", "evidence"} <= set(config) <= {"schema_version", "targets", "evidence", "observations", "run_roots", "profile_roots"} and type(config["schema_version"]) is int
+          and config["schema_version"] == 1 and isinstance(config["targets"], list)
+          and isinstance(config["evidence"], list)
+          and all(isinstance(item, str) and item for item in config["evidence"]),
+          "Use a schema-1 target list with explicit evidence paths.")
+    records = [load_mapping(path.parent / item) for item in config["evidence"]]
+    validate_records(records)
+    return config, records
+
+
 def check_registry(path):
     """Read only the declared target/evidence lists; never enumerate a site matrix."""
     path = Path(path).resolve()
-    config = load_mapping(path)
-    _need({"schema_version", "targets", "evidence"} <= set(config) <= {"schema_version", "targets", "evidence", "run_roots", "profile_roots"} and type(config["schema_version"]) is int
-          and config["schema_version"] == 1 and isinstance(config["targets"], list)
-          and isinstance(config["evidence"], list), "Use a schema-1 target list with explicit evidence paths.")
-    records = [load_mapping(path.parent / item) for item in config["evidence"]]
-    validate_records(records)
+    config, records = load_catalog(path)
     targets = [load_target(target, path.parent) for target in config["targets"]]
     _need(len({target["id"] for target in targets}) == len(targets), "Qualification target names must be unique.")
     results = [result for target in targets for result in match(target, records)]
+    observations = load_observations(config, path.parent)
+    for target in targets:
+        for result in results:
+            if result["target"] == target["id"]:
+                result["related_observations"] = related_observations(target, observations)
     roots = config.get("run_roots", [])
     _need(isinstance(roots, list) and all(isinstance(root, str) and root for root in roots), "run_roots must list directories to scan for SFT descriptors.")
     registered = {(path.parent / target["run"]).resolve() for target in config["targets"]}
@@ -318,4 +341,33 @@ def check_registry(path):
             results.append({"target": root["path"], "capability": "profile_binding", "status": "unknown", "evidence": [],
                             "basis": None, "release_eligible": False, "unregistered_profiles": unregistered,
                             "differences": ["No intended pairing for: " + ", ".join(unregistered)]})
-    return {"schema_version": 1, "projection": PROJECTION, "results": results}
+    return {"schema_version": 1, "projection": PROJECTION, "results": results,
+            "observations": observations}
+
+
+def load_observations(config, base):
+    from .qualification_import import validate_import
+
+    references = config.get("observations", [])
+    _need(isinstance(references, list) and all(isinstance(item, str) and item for item in references),
+          "observations must list imported observation files.")
+    observations = []
+    for reference in references:
+        imported = validate_import(load_mapping(Path(base) / reference))
+        observations.extend({**item, "import_id": imported["import_id"], "source": imported["source"]}
+                            for item in imported["observations"])
+    return observations
+
+
+def related_observations(target, observations):
+    architecture = target["inputs"]["architecture"]["id"]
+    related = []
+    for item in observations:
+        if item["architecture_id"] != architecture:
+            continue
+        differences = _differences(target["inputs"]["framework"], item["framework"], "framework")
+        runtime = target["inputs"]["runtime"]
+        if runtime is None or runtime.get("cluster") != item["cluster"]:
+            differences.append("runtime.cluster")
+        related.append({**item, "coverage_differences": differences})
+    return related

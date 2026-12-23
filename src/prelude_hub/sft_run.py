@@ -54,7 +54,10 @@ def _run(path):
     return authored, documents, pins
 
 
-def check_sft_run(path: Path) -> dict:
+def check_sft_run(path: Path, *, bindings=None, qualification_targets=None) -> dict:
+    from .qualification_advice import advice_for_run
+    from .native_config_io import load_mapping
+
     authored, documents, pins = _run(path)
     implementation = resolve_implementation(authored)
     if implementation["framework"] == "trl":
@@ -62,10 +65,18 @@ def check_sft_run(path: Path) -> dict:
     else:
         _validate_model(documents["model"])
         validate_megatron_recipe(documents["training"]["config"])
+    site = None
+    if bindings is not None:
+        binding = load_mapping(bindings)
+        _need(isinstance(binding.get("site_config"), str) and bool(binding["site_config"]),
+              "Bind site_config to compare declared coverage.", bindings)
+        site = Path(bindings).resolve().parent / binding["site_config"]
+    advice = advice_for_run(path, site=site, targets=qualification_targets)
     return {"kind": "sft_run", "run": authored["name"], "status": "authored_plan",
             "ready_for_training": False, "ready_for_release": False, "files": pins,
             "model": authored["model"], "native_config": authored["native_config"], "owner": authored["owner"],
             "implementation": implementation,
+            "qualification_advice": advice,
             "claim": "References, pins and adapter contract checked. The native producer validates its configuration during prepare; input, runtime and release qualification remain separate.",
             "next": "Prepare this run with retained local assets and a private binding file."}
 

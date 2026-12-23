@@ -101,10 +101,13 @@ def test_one_command_prepares_trains_collects_and_keeps_site_separate(execution)
     progress = []
     result = service.run_sft(path, binding, "42", progress=lambda phase, attempt: progress.append(phase))
     assert result["status"] == "completed" and result["simulation"] is True
+    assert result["qualification_advice"]["runtime_verified"] is False
+    assert result["qualification_advice"]["results"][0]["status"] == "unknown"
     assert "collection_site" not in result
     assert progress == ["created", "prepare", "train", "observe", "collect", "collected"]
     assert [site.container is None for site, _ in state["calls"]] == [False, True, False]
     attempt = Path(result["attempt"])
+    assert (attempt / "qualification-advice.json.sha256").is_file()
     assert (attempt / "handoff/manifest.json").is_file()
     assert (attempt / "process-result.json").is_file()
     expected_data = str((binding.parent / yaml.safe_load(binding.read_text())["train_data"]).resolve())
@@ -225,6 +228,36 @@ def test_corrupted_worker_source_blocks_finish(execution):
     (attempt / "source/prelude_hub/sft_worker.py").write_text("changed\n")
     with pytest.raises(HubError, match="worker source changed"):
         service.finish_sft(attempt, "42")
+
+
+def test_public_run_advice_cannot_mask_retained_source_refusal(execution, tmp_path, capsys):
+    from prelude_hub import native_cli
+
+    path, binding, state = execution
+    catalog = tmp_path / "targets.json"
+    catalog.write_text('{"schema_version":1,"targets":[],"evidence":[]}')
+    state["fail_action"] = "collect"
+    assert native_cli.main(["sft", "run", str(path), "--bindings", str(binding),
+        "--qualification-targets", str(catalog), "--allocation", "42", "--json"]) == 2
+    output = capsys.readouterr()
+    assert "Declared qualification coverage: 1 unknown" in output.err
+    assert "current worker runtime unverified" in output.err
+    attempt = Path(json.loads(output.out)["error"]["location"]).parents[1]
+    status = service.status_sft(attempt)
+    assert status["qualification_advice"]["effective_config_verified"] is False
+    (attempt / "source/prelude_hub/sft_worker.py").write_text("changed\n")
+    calls = len(state["calls"])
+    assert native_cli.main(["sft", "finish", str(attempt), "--allocation", "42", "--json"]) == 2
+    assert "worker source changed" in capsys.readouterr().out
+    assert len(state["calls"]) == calls
+
+
+def test_invalid_explicit_catalog_refuses_before_attempt_creation(execution, tmp_path):
+    path, binding, state = execution
+    with pytest.raises(HubError, match="Explicit qualification catalog"):
+        service.run_sft(path, binding, "42", qualification_targets=tmp_path / "missing.json")
+    assert state["calls"] == []
+    assert not list(tmp_path.rglob(".hub-sft-attempts"))
 
 
 def test_controller_lock_is_exclusive_and_status_does_not_create_one(tmp_path):

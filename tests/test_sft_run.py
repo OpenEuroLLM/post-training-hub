@@ -33,6 +33,26 @@ def standalone(native):
     return root / "run.yaml", binding, output
 
 
+def test_check_frontdoor_shows_unpaired_selected_site_without_qualification(standalone, tmp_path, capsys):
+    path, binding, _ = standalone
+    catalog = tmp_path / "targets.json"
+    catalog.write_text(json.dumps({"schema_version": 1, "targets": [], "evidence": []}))
+    assert main(["sft", "check", str(path), "--bindings", str(binding),
+                 "--qualification-targets", str(catalog)]) == 0
+    text = capsys.readouterr().out
+    assert "Declared qualification coverage: 1 unknown" in text
+    assert "current worker runtime unverified" in text
+    result = sft_run.check_sft_run(path, bindings=binding, qualification_targets=catalog)
+    assert result["qualification_advice"]["runtime_verified"] is False
+    assert result["ready_for_training"] is False
+    catalog.write_text('{"schema_version":99,"targets":[],"evidence":[]}')
+    with pytest.raises(HubError, match="Explicit qualification catalog"):
+        sft_run.check_sft_run(path, qualification_targets=catalog)
+    binding.write_text('{}')
+    with pytest.raises(HubError, match="Bind site_config"):
+        sft_run.check_sft_run(path, bindings=binding)
+
+
 @pytest.mark.parametrize("use_directory", [False, True])
 def test_independent_run_needs_only_three_authored_files(standalone, tmp_path, capsys, monkeypatch, use_directory):
     path, binding, output = standalone

@@ -52,15 +52,15 @@ def handles(values):
     try:
         _, rest = normalized(values)
     except HubError:
-        return "sft" in values or "prime-rl" in values
+        return "sft" in values or "prime-rl" in values or "qualification" in values
     return not rest or rest in (["--help"], ["-h"]) or (
         rest[0] == "sft" and (len(rest) == 1 or rest[1] in COMMANDS | {"communication", "--help", "-h"})
-    ) or rest[0] == "prime-rl"
+    ) or rest[0] in {"prime-rl", "qualification"}
 
 
 class Parser(argparse.ArgumentParser):
     def error(self, message):
-        command = "prime-rl" if "prime-rl" in self.prog else "sft"
+        command = "qualification" if "qualification" in self.prog else "prime-rl" if "prime-rl" in self.prog else "sft"
         raise HubError("USAGE", message, "command", f"Run hub {command} --help.")
 
 
@@ -71,6 +71,13 @@ def parser():
     root.add_argument("--allocation", help="Existing owned Slurm allocation; no new nodes are requested")
     root.add_argument("--json", action="store_true", help="One JSON result on stdout; progress on stderr")
     commands = root.add_subparsers(dest="command", required=True)
+    qualification = commands.add_parser("qualification", help="Import scoped SFT observations or inspect declared coverage")
+    qualifications = qualification.add_subparsers(dest="action", required=True)
+    imported = qualifications.add_parser("import", help="Import a stopped native SFT collection or supported public GPU ledger; does not qualify a runtime")
+    imported.add_argument("path", type=Path)
+    imported.add_argument("--output", type=Path, required=True, help="New observation JSON file; existing files are preserved")
+    checked = qualifications.add_parser("check", help="Read the existing qualification registry without site access")
+    checked.add_argument("--targets", type=Path, required=True)
     sft = commands.add_parser("sft", help="Run, inspect, or continue an independent SFT experiment",
         epilog="Advanced handoff commands remain available: sft check / prepare / collect (installed hub environment).")
     actions = sft.add_subparsers(dest="action", required=True)
@@ -79,6 +86,7 @@ def parser():
     run.add_argument("path", type=Path, help="Run directory or run.yaml")
     run.add_argument("--bindings", type=Path, required=True, help="Private asset/site bindings (JSON needs no installation)")
     run.add_argument("--data", type=Path, help="Reviewed JSONL data; overrides train_data in bindings for this new run")
+    run.add_argument("--qualification-targets", type=Path, help="Explicit advisory catalog; defaults to this checkout's qualification/environment/targets.yaml")
     for name, description in (("resume", "Continue a stopped attempt using its retained science and inputs"),
                               ("status", "Show the saved attempt, progress and logs"),
                               ("finish", "Retry pending accounting/collection without running training again")):
@@ -210,6 +218,22 @@ def main(argv=None):
     try:
         options, rest = normalized(values)
         args = parser().parse_args(options + (rest or ["--help"]))
+        if args.command == "qualification":
+            if args.allocation:
+                raise HubError("USAGE", "Qualification import/check is local; omit --allocation.")
+            if args.action == "import":
+                from .qualification_import import import_receipt
+                result = import_receipt(args.workspace / args.path, args.workspace / args.output)
+                display = (f"Imported {len(result['observations'])} scoped observations: {args.output}\n"
+                           "Registry eligible: false. Review scope and gaps; add this file to the catalog's observations list.")
+            else:
+                from .qualification_registry import check_registry
+                from .qualification_advice import describe
+                result = check_registry(args.workspace / args.targets)
+                display = describe(result)
+            print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, allow_nan=False)
+                  if machine else display)
+            return 0
         if args.command == "sft" and args.action == "communication":
             from . import sft_communication as communication
 
@@ -262,8 +286,12 @@ def main(argv=None):
         def progress(phase, attempt):
             print(f"{phase}: {attempt}", file=sys.stderr, flush=True)
             if phase == "created":
-                for key, value in service.status_sft(attempt).get("selected", {}).items():
+                status = service.status_sft(attempt)
+                for key, value in status.get("selected", {}).items():
                     print(f"  {key.capitalize()}: {value}", file=sys.stderr, flush=True)
+                if "qualification_advice" in status:
+                    from .qualification_advice import brief
+                    print(brief(status["qualification_advice"]), file=sys.stderr, flush=True)
             elif phase == "train":
                 print(f"  Live logs: {attempt / 'training-logs'}", file=sys.stderr, flush=True)
 
@@ -273,7 +301,9 @@ def main(argv=None):
                 path = path / "run.yaml"
             result = service.run_sft(path, args.workspace / args.bindings, args.allocation,
                                      data=args.workspace / args.data if args.data is not None else None,
-                                     progress=progress)
+                                     progress=progress,
+                                     **({"qualification_targets": args.workspace / args.qualification_targets}
+                                        if args.qualification_targets is not None else {}))
         elif args.action == "status":
             result = service.status_sft(path)
         elif args.action == "resume":
