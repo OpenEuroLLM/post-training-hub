@@ -1,5 +1,15 @@
 # Independent reviews
 
+The [head-only #4474 ordinary comparison receipt](../qualification/prime_rl/tensorwave/prelude-head4474-ordinary64-20261223.json)
+received actual Opus 5.5 high review on 23 December. The first pass found that
+the progress wording overstated mode `true`'s tail failure and omitted the
+original `0.002` K3 limit. The second pass requested precise units for limit
+exceedance records and evidence for hardware and resolved configuration fields.
+The third pass approved the corrected receipt and progress wording. It confirmed
+that both modes miss the current `0.0001` mean K3 target while meeting the older
+`0.002` descriptive limit, with the original tail failures retained. Gateway
+receipts and full responses are retained privately.
+
 The [optional Prime-RL numerical package](../integrations/prime-rl/numerical-fixes/README.md)
 received an actual Opus 5.5 high review on 23 December. Its first pass requested
 an explicit patch/tree identity in the GPU receipt, the selected pytest commands,

@@ -33,6 +33,19 @@ is recorded below; the complete Hub suite has not been rerun for this migration.
 
 ## Scoped qualification evidence, 23 December
 
+The separate [head-only Prime-RL #4474 `c7bb8678` ordinary comparison](../qualification/prime_rl/tensorwave/prelude-head4474-ordinary64-20261223.json)
+completed one zero learning rate native forward/backward batch on four TensorWave
+GPUs (MI325X per a same-allocation unit step): 64 cases, 849,784 selected action
+tokens of 886,264 sequence tokens,
+including two actual 32,768 token sequences. Matched-weight trainer exports were
+compared with retained stock HTTP prompt scores; no new sampler call or learning
+occurred. Pooled K3 was `0.00018015` for retained mode `true` and
+`0.00039323` for mode `false`: both exceed the tightened `0.0001` target while
+meeting the original descriptive `0.002` limit. Mode `true` exceeded the
+original maximum absolute-delta limit; mode `false` exceeded the p99 and maximum
+absolute-delta limits. Numerical agreement failed against the current target;
+this is not a result for the combined `1a380732` candidate.
+
 The [optional Prime-RL numerical backports](../integrations/prime-rl/numerical-fixes/README.md)
 reconstruct the combined local `1a380732` candidate from historical `bd555379`
 without changing the active engineering recipe's stock source pin. On one
