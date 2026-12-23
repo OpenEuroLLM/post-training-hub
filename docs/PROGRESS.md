@@ -7,6 +7,17 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 
 ## Scoped qualification evidence, 23 December
 
+The [complete CPU qualification at frozen `99b11a3`](reviews/hub-full-cpu-99b11a3-20261223.json)
+passed **6,151 tests with no failures, errors or skips** in 4,591.17 seconds.
+Independent reanalysis confirms 100% configured statement and branch coverage
+across 97 modules (17,070 statements and 5,686 branches), with all 1,569 tracked
+files unchanged. The receipt discloses 11 tool-default excluded lines. Removing
+all exclusions leaves no missing statements and five unexecuted `Protocol`-stub
+return arcs, so the literal zero-exclusion gate is not satisfied; no implementation
+statements or branches are missing. The later read-only bind change has separately
+recorded author-reported focused counts and independently covered changed branches; this full run does not qualify later
+`b7c052f`, actual mounts, GPU execution or the full training pipeline.
+
 The [qualification registry](../qualification/environment/REGISTRY.md) now imports
 scoped observations without promoting them into eligible coverage assertions.
 Three historical LUMI scopes are visible beside the unchanged 27 unknown entries;
@@ -17,11 +28,13 @@ Ordinary SFT check/run commands show declared coverage advice, with effective
 configuration and the current host, worker runtime and workload unverified.
 Existing native source/site pin refusals remain independent of that advice.
 This adds no current FSDP2, new-host, RL or release qualification.
-The focused run and subsequent pairing repair pass 478 distinct CPU cases. The
-pairing repair passes 258 focused cases, with all 143 statements and 34 branches
-in the two new modules covered. The initial changed-path audit found no missed
-changed first-party statements/branches; native source/site checks are unchanged.
-The complete Hub CPU suite has not been rerun.
+The implementation reports 478 distinct CPU cases across the focused run and
+subsequent pairing repair, including 258 pairing-repair cases and coverage of all
+143 statements and 34 branches in the two new modules. Its initial changed-path
+audit reports no missed changed first-party statements or branches. These focused
+counts retain author-report attribution; native source/site checks are unchanged.
+The registry implementation at `9350771` and pairing repair at `99b11a3` are both
+included in the independently audited frozen qualification above.
 
 A [fresh Luna user trial](reviews/qualification-import-cold-luna-20261223.json)
 at frozen `99b11a3` completed in 11 turns and 14 tool calls, with 22/22 mechanical

@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "kind": "hub_full_cpu_qualification",
+  "date": "2026-12-23",
+  "tested_commit": "99b11a30422cd9c967538fa2459e99e4cb73ffe2",
+  "tested_tree": "d0e4309808f52d7e0c9993a390a70a342d85f496",
+  "status": "passed_with_disclosed_tool_default_exclusions",
+  "scope": "Complete default offline CPU suite (testpaths=[tests], no positional filters), with the native owner checkout and pinned Megatron archive explicitly bound. No native/GPU runtime, numerical, site or release qualification.",
+  "tests": {
+    "passed": 6151,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "unique_case_ids": 6151,
+    "warnings": 6,
+    "duration_seconds_stdout": 4591.17,
+    "duration_seconds_junit": 4590.975,
+    "exit_code": 0
+  },
+  "source": {
+    "tracked_files": 1569,
+    "tracked_files_unchanged": true,
+    "tracked_bytes_match_git_blobs": true,
+    "measured_modules": 97,
+    "all_first_party_modules_measured": true,
+    "raw_coverage_paths_in_frozen_checkout": true
+  },
+  "coverage": {
+    "statement_percent": 100.0,
+    "branch_percent": 100.0,
+    "statements": 17070,
+    "branches": 5686,
+    "missing_statements": 0,
+    "missing_branches": 0,
+    "measured_modules": 97,
+    "raw_database_reanalysis_matches_retained_json": true
+  },
+  "coverage_disclosure": {
+    "default_excluded_lines": 11,
+    "project_defined_exclusions": 0,
+    "omitted_first_party_modules": 0,
+    "protocol_method_stubs": 5,
+    "literal_zero_exclusion_gate_satisfied": false,
+    "zero_exclusion_statements": 17075,
+    "zero_exclusion_branches": 5696,
+    "zero_exclusion_missing_statements": 0,
+    "zero_exclusion_missing_protocol_stub_return_arcs": 5,
+    "missing_implementation_statements_or_branches": 0
+  },
+  "execution_details": {
+    "invocations": 1,
+    "native_reconstruction_cases_passed": 4,
+    "gpu_visibility": "CUDA, HIP and ROCR visibility variables explicitly empty",
+    "offline": true,
+    "warnings": "Four runpy RuntimeWarnings, one JUnit record_property compatibility warning and one multithreaded-fork DeprecationWarning.",
+    "lint": "Not run as part of this full-suite invocation."
+  },
+  "later_source": {
+    "reviewed_head": "b7c052f5fc7e5b428c1b0f4731cbda690ea18540",
+    "full_suite_executed_on_later_source": false,
+    "only_production_python_delta": [
+      "src/prelude_hub/execution.py"
+    ],
+    "read_only_bind_change": {
+      "reviewed_commit": "a89c7e16b477fd936ad2fa83ee9f4fc5063347ef",
+      "integrated_commit": "ba8a4f2eb60971abfdef28414bf6d3c888a381a2",
+      "reviewed_source_and_tests_equal_integrated": true,
+      "reported_focused_cases": 341,
+      "reported_targeted_parser_cases": 35,
+      "count_attribution": "Retained author report and Opus disposition; standalone focused pytest stdout/JUnit not located by this audit.",
+      "raw_targeted_coverage_reanalysis_matches": true,
+      "changed_lines_missing": [],
+      "changed_branches_missing": [],
+      "actual_mounts_executed": false,
+      "review": "Actual Opus 5.5 high approved the diff; the reviewer did not execute tests.",
+      "retained_validation": {
+        "sha256": "7a90f01cae285d90eb80e4acff4f9b2c57f7758a65551d9d9a9153c0ef6d6423",
+        "bytes": 534
+      },
+      "retained_disposition": {
+        "sha256": "a42a63a5bcfb286387664576a4d7643f21396fb446baa1e2691c20c1ad6b26f9",
+        "bytes": 1253
+      },
+      "raw_coverage": {
+        "sha256": "45e3bda0904acda1c9c6235e83d48e6a13e8954c5780c314a995cbd0e6f56b2d",
+        "bytes": 69632
+      }
+    }
+  },
+  "evidence": {
+    ".coverage": {
+      "sha256": "4cb0d63af561ce28c8fcd750de25a2cadbfdf5885d1d9d0b4af8f66eb7de7349",
+      "bytes": 1294336
+    },
+    "EXIT.json": {
+      "sha256": "47d720281bc02a407db21d8469be0fa5a981b631210609e36eaa88d4b75075d4",
+      "bytes": 341
+    },
+    "INVOCATION.json": {
+      "sha256": "b9e24ef4cafc840a722c86a241fa3cc5daffb6f849ef9209eaf8049571c37205",
+      "bytes": 2000
+    },
+    "coverage.json": {
+      "sha256": "1dca2781600c9f8f238b84caae6143bb0fbaa1a052e2576453fbec0c2dea4923",
+      "bytes": 1176842
+    },
+    "source-after.json": {
+      "sha256": "22d471852df8aab7abc087f665e130efd7134e12172c6d7d8f2a7f81f34ad2b7",
+      "bytes": 408975
+    },
+    "source-before.json": {
+      "sha256": "08aeb8e3237537ca0aae6968460261a76fe78f8506b7e869c44658790e43aaa9",
+      "bytes": 409005
+    },
+    "tests.log": {
+      "sha256": "3d3e7c469eac813f4a1ccfb4f24a44680facd79faee309f23945cad423d33a54",
+      "bytes": 17895
+    },
+    "tests.xml": {
+      "sha256": "f8b94ba5ea0e1927ab285ee8a9947e44b18018fbdb871d9c232aedc147b339fd",
+      "bytes": 874169
+    },
+    "SEALED.json": {
+      "sha256": "7fa1c86077945847a9b557f287881e220ecada66c8a9cbb16110429c99740de0",
+      "bytes": 1327
+    },
+    "run.py": {
+      "sha256": "60cc400e4a1b2914ebb32c41ce869430b0c6d83862f9b04ab99ac17a817d63d0",
+      "bytes": 5142
+    }
+  },
+  "independent_audit": {
+    "method": "Verified collection hashes, all JUnit cases, unchanged tracked bytes against Git blobs, complete first-party coverage membership and raw coverage recomputation. Reanalysed a copied database with default exclusions removed; no tests rerun.",
+    "receipt": {
+      "sha256": "ab896b8ea613bdf30e83c3d02c2dc5cf9c78fe8d429a29e96f549d6dbe19d834",
+      "bytes": 7684
+    },
+    "coverage_recomputed": {
+      "sha256": "906efbbed710272efe03c7eba46de88c2c965f440f705412d491f036fbf21563",
+      "bytes": 1176842
+    },
+    "zero_exclusion_reanalysis": {
+      "sha256": "3d7c97263133706745e251a15d5572a83baa391b9b6fe30dbe3ef85d8dc2b383",
+      "bytes": 1177256
+    }
+  },
+  "limits": [
+    "This full result belongs to frozen 99b11a3, not the later current head. Subsequent focused checks are separately attributed.",
+    "Coverage and passing CPU fixtures do not establish actual container mounts, native model arithmetic, GPU execution, full-pipeline training or release acceptance.",
+    "Four reconstruction checks require explicit local native source bindings; they passed here and were not skipped."
+  ],
+  "scope_review": {
+    "actual_model": "claude-opus-5-5",
+    "effort": "high",
+    "verdict": "ACCEPT",
+    "scope": "Compared supplied receipt and prose to supplied audit summaries; no tools, tests or independent raw-evidence inspection. Initial attribution and exclusion-wording requests resolved.",
+    "packet_sha256": "fec69ac24eacf985203082d3ea1d58d51ede6717273e14e248cda3f33223c022",
+    "review_sha256": "a8903db98ff9b60affaf6458894fa390c56d6bbe01c4630f25c7788213768935",
+    "response_sha256": "c2fa9fd64c4524e1998ec34f2760312189c3ae23ef0835fe5f7122e7e2bedb28"
+  }
+}
