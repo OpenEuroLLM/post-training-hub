@@ -131,7 +131,7 @@
       "max_abs_delta": false,
       "k3": true
     },
-    "scope": "First batch of this completed retry only; earlier attempt metrics remain separate. Processed scores do not establish raw-logprob sampling admission. Later batches were not numerically recomputed in this audit."
+    "scope": "First batch of this completed retry only; earlier attempt metrics remain separate. Processed scores do not establish raw-logprob sampling admission. Later batches mix policy versions and cannot establish stationary arithmetic agreement."
   },
   "history": {
     "original_async_attempt": "failed; subsequent artifact verification does not relabel it",
@@ -162,6 +162,75 @@
     "FIRST-BATCH-RETRY-SPOTCHECK.json": {
       "bytes": 1532,
       "sha256": "b56196b1c099db5fe48d1ae3e70dea40fb66a99e92024a61f6aaf55f105b1492"
+    }
+  },
+  "population_audit": {
+    "result": "all_actual_training_samples_joined",
+    "samples": 128,
+    "loss_tokens": 1237862,
+    "max_trained_sequence_tokens_by_step": {
+      "1": 16114,
+      "2": 17424,
+      "3": 22642,
+      "4": 18307
+    },
+    "join": "Every shipped TrainingBatch sample, MicroBatch slot and trainer token export; exact tokens, masks, positions, log probabilities and advantages. Step-4 queued overflow is accounted separately.",
+    "step_4": {
+      "finalized_window": 48,
+      "effective_window": 33,
+      "shipped_samples": 32,
+      "nonzero_advantage_rollouts_in_window": 32,
+      "nonzero_advantage_shipped_samples": 31,
+      "pending_overflow": 1
+    },
+    "confirmed_filter_issue": "Monitoring-only gibberish detection ends the stock filter loop before enforcing zero-advantage filtering; one zero-advantage sample shipped.",
+    "existing_fix_revision": "78baef28e40edabcc8ac3df57c9f7e12d77dc135",
+    "corrected_source_revision": "42498a67242d2d2614f6259ddd59eb307197efe2",
+    "fixed_filter_source_sha256": "6995fba8a0bef66ca51eb2bcc5d11ba56e0f690968c26604184582b420d1108a",
+    "replay_scope": "Exact retained case becomes ineligible under existing corrected filter; unchanged rollout, tokens, masks, scores, rewards and advantages. No replacement actual training cohort.",
+    "runtime_corroboration": {
+      "transformers": "5.14.1",
+      "tokenizers": "0.22.2",
+      "tokenizer_class": "LlamaTokenizer",
+      "base_vocabulary": 262144,
+      "total_vocabulary": 262145,
+      "scope": "CPU-only property/source check in actual container, original tokenizer hashes match preparation"
+    },
+    "preserved_failure": "Initial full-population audit assumed every effective trace shipped; failed before reconciliation. Original script and error retained.",
+    "qualification": false,
+    "artifacts": {
+      "analysis.json": {
+        "bytes": 182519,
+        "sha256": "9b1d33ccacc95b5accd4ef5540405cece87c93d41dc0518bf3ef4aadd9f5f438"
+      },
+      "analyze.py": {
+        "bytes": 15880,
+        "sha256": "cfe35641d7c5d0deb903ac5536539854d58e5fa147965722238d293d2b709539"
+      },
+      "POPULATION-CAUSE.json": {
+        "bytes": 12305,
+        "sha256": "07fe369640bd7498f238e2cbd933a51ee2036ea609d405ec028771284af5613a"
+      },
+      "explain_population.py": {
+        "bytes": 9716,
+        "sha256": "a60769ba8b29839c2776a9be0d118cb734c6d2f1b265c5021083e13df68ea94d"
+      },
+      "ALL-MICRO-SLOTS.json": {
+        "bytes": 25784,
+        "sha256": "96b43d7aa10deb3c6461b1ff591fdd5f3504d050c43ce14440832391f52da46f"
+      },
+      "EXISTING-FIX-REPLAY.json": {
+        "bytes": 3361,
+        "sha256": "8811a6222c4c435e9935efa684f39b616655d7f9b75be1f0a9f13e899fbb8c14"
+      },
+      "replay_existing_fix.py": {
+        "bytes": 5972,
+        "sha256": "17a4ff4516d622254b5d21f2ee9ced38956f9b055520fb7d81713836f07febd3"
+      },
+      "RUNTIME-CORROBORATION.json": {
+        "bytes": 2200,
+        "sha256": "86c8d41c3848ae281411aed3bfb98a1a474230c339706a9d5bb8db4a86d5a5a9"
+      }
     }
   }
 }

@@ -56,6 +56,13 @@ execution and the retry's initial collection failure remain retained separately.
 Configured 32K does not establish a full-length 32K sample, recovery or learning
 quality.
 
+The retry's follow-up population audit joins all 128 actual training samples
+and 1,237,862 loss tokens. One zero-advantage sample bypassed filtering because
+a monitoring check ended the stock filter loop. The existing native correction
+at `78baef28`, included in `42498a67`, excludes that exact retained case in replay.
+The original trained cohort and first-batch metrics remain unchanged. Its longest
+trained sequence was 22,642 tokens; full 32K execution still needs qualification.
+
 The native timeout/terminal-closure correction at `42498a67`, with verifiers
 `e9189ad7`, passed 178 CPU tests and Opus 5.5/high follow-up review. The unchanged
 64-rollout screen is running in a fresh attempt with the original budgets and
