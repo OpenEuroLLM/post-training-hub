@@ -38,7 +38,8 @@
     "sampler_process_group_cleanup_completed": true,
     "observed_owned_ports_closed": true,
     "inputs_unchanged": true,
-    "trainer_started": false
+    "trainer_started": false,
+    "port_observation_attribution": "Fresh compute-node follow-up at 2026-12-23T00:42:15Z, retained in closure_evidence; original archive port checks ran on login host."
   },
   "runtime_protocol_check": {
     "execution": "CPU-only in actual container; all GPU visibility selectors hidden",
@@ -58,5 +59,22 @@
     "Original HTTP response and raw authored request payload were not saved before the assertion. The retained native journal is partial evidence, not a replacement response.",
     "No complete four-case capture, acknowledged consistency closure or trainer forward/backward.",
     "No capacity, numerical, performance, learning or release qualification; no OOM conclusion."
-  ]
+  ],
+  "closure_evidence": {
+    "original_archive_port_observation": "Observed on login host; does not establish allocated compute-node port closure. Original archive remains unchanged.",
+    "compute_node_followup": {
+      "utc": "2026-12-23T00:42:15.637215+00:00",
+      "executed_in_owned_slurm_step": true,
+      "known_journal_pids_checked": 2,
+      "known_journal_pids_present": 0,
+      "scoped_owned_processes": 0,
+      "unreadable_owned_processes": 0,
+      "owned_ports_closed": true,
+      "scope": "Fresh read-only check on the actual allocated node; no whole-node or GPU-idleness claim.",
+      "artifact": {
+        "bytes": 473,
+        "sha256": "7155d375417a0add32c443d6f717c2b11701e46f2d5904d5eefa1d8a6a4fc7dc"
+      }
+    }
+  }
 }
